@@ -7,6 +7,10 @@ follows SemVer aligned to the template's major revisions.
 ## [Unreleased]
 
 ### Fixed
+- Marked the ISO/IEC 42001 Annex A table in the Statement of Applicability template
+  as unusable, because its control IDs and names do not match the standard. Several
+  other templates carry wrong Annex A references, which the README now says.
+  Corrected the CSRMC name in the CCV report template (SOS-180).
 - Codex starts generated projects in a read-only sandbox until Sprint Zero sign-off
   or a signed Human Director implementation override (AI-1176 / DEF-017).
   Before authority, `approval_policy = "on-request"` lets the human approve each

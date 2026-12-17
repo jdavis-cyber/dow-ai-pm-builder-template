@@ -65,7 +65,9 @@
 
 ## 3. Control Applicability Matrix - ISO 42001 Annex A
 
-*Instructions: Create a comprehensive control applicability table for all ISO 42001 controls. For each control, document applicability decision and justification. Organize by control clause (A.2 through A.18).*
+> **Do not use this section yet.** The control IDs and names below do not match ISO/IEC 42001:2023 Annex A, whose controls run from A.2 to A.10. Some IDs listed here do not exist in the standard, and some real controls are missing. Until it is corrected, take the control list from your own copy of the standard.
+
+*Instructions: Create a comprehensive control applicability table for all ISO 42001 controls. For each control, document applicability decision and justification. Organize by control clause (A.2 through A.10).*
 
 ### 3.1 ISO 42001 Section A.2 - Governance and Controls
 
