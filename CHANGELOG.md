@@ -7,6 +7,10 @@ follows SemVer aligned to the template's major revisions.
 ## [Unreleased]
 
 ### Fixed
+- Marked the ISO/IEC 42001 Annex A table in the Statement of Applicability template
+  as unusable, because its control IDs and names do not match the standard. Several
+  other templates carry wrong Annex A references, which the README now says.
+  Corrected the CSRMC name in the CCV report template (SOS-180).
 - Lock 0 checks both valid interpretations of an ambiguous Windows spec path.
 - Windows adapter waits now process console stops during a long dispatch. The
   required Windows CI job exercises six interruption and recovery scenarios.

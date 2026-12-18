@@ -370,7 +370,7 @@
 
 ## Standards Alignment Reference
 
-- **CSRMC CCV:** Continuous Compliance Validation cycle documented per DoD Cloud Security Requirements Management System
+- **CSRMC CCV:** Continuous Compliance Validation cycle documented per DoD Cybersecurity Risk Management Construct
 - **NIST SP 800-53 CA-7:** System Monitoring [CONTINUOUS] provides the foundation for CCV activities
 - **ISO 42001 Clause 9.1:** Monitoring & Measurement of the AI management system—CCV validates controls supporting this requirement
 
