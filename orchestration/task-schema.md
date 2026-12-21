@@ -34,10 +34,11 @@ A value may run over several lines, for example a bulleted list under `Acceptanc
 | `Backlog` | Proposed. Never dispatched until the operator sets it to `Ready` |
 | `Ready`, `Pending`, `In Progress` | Dispatched once its dependencies are done |
 | `Planned`, `Plan Approved` | See `Human Gate` below |
-| `Blocked: reason`, `On Hold: reason`, `Awaiting: reason` | Stopped. Set it to `Ready` once resolved |
+| `Blocked: reason`, `On Hold: reason`, `Awaiting: reason` | Stopped. Once resolved, set it to `Ready`, or `Plan Approved` if it was being built |
 | `Done`, `Complete`, `Approved` | Finished. Counts only if the latest factory run of the task passed |
 
-`Dependencies` lists task IDs or `None`.
+`Dependencies` lists task IDs or `None`. Put each `Evidence Required` path in backticks. Every one must exist and
+have content when the task is done, and at least one must have changed.
 
 `Gate Impact: advances gate` marks a decision only the operator makes. It counts as done only after
 `python3 automation/gatekeeper.py approve-gate TASK-001 <decision record>` signs it.
@@ -52,7 +53,8 @@ Valid owner agents are the 15 accountable agents in `.agent/AGENT-ROSTER.md`.
    to `Planned`, and stops. The plan-only run carries no authority.
 2. `Planned`: waiting for the Human Director. The Director reviews the plan and
    runs `python3 automation/gatekeeper.py approve-plan TASK-001 <plan path>`,
-   which records a signed approval of that exact plan, then sets `Plan Approved`.
+   which records a signed approval of that exact plan, then sets `Plan Approved`
+   and commits.
 3. `Plan Approved`: dispatched for implementation, with the normal authority
    checks. Editing the plan after approval invalidates it.
 

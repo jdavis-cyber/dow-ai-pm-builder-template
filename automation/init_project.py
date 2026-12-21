@@ -91,14 +91,26 @@ def main() -> None:
     target.mkdir(parents=True)
 
     # ── Factory scaffolding (copied verbatim) ──────────────────────────────
+    # Only what the template tracks: a checkout can also hold keys, notes and filled forms.
+    listed = subprocess.run(["git", "ls-files", "-z"], cwd=TEMPLATE_ROOT, capture_output=True, text=True, check=False)
+    tracked = {TEMPLATE_ROOT / f for f in listed.stdout.split("\0") if f}
+
+    def skip(folder: str, names: list[str]) -> set[str]:
+        """Names not to copy: caches, approvals and anything git doesn't track."""
+        dropped = {"__pycache__", "plan-approvals", "gate-decisions"}.intersection(names)
+        return dropped | {n for n in names if tracked and (Path(folder) / n).is_file()
+                          and Path(folder) / n not in tracked}
+
     for d in SCAFFOLD_DIRS:
         if args.smoke_fixture and d in {".governance", "memory"}:
             continue
         # Approvals belong to the project they were given in, never to a copy of it.
-        shutil.copytree(TEMPLATE_ROOT / d, target / d,
-                        ignore=shutil.ignore_patterns("__pycache__", "plan-approvals", "gate-decisions"))
+        shutil.copytree(TEMPLATE_ROOT / d, target / d, ignore=skip)
     for f in SCAFFOLD_FILES:
         shutil.copyfile(TEMPLATE_ROOT / f, target / f)
+
+    # Recorded digests cover exact bytes, so git must never convert line endings.
+    (target / ".gitattributes").write_text("* -text\n", encoding="utf-8")
 
     # Preserve provider parity in generated projects as well as the template.
     # All providers need to know how the operator starts a governed Codex session.
@@ -205,7 +217,8 @@ def main() -> None:
         "| `directives/`, `.agent/`, `subagents/` | The pinned factory process governing this build |\n\n"
         "## Getting started\n\n"
         "The workspace already exists, so skip the instantiation steps in `KICKOFF.md`.\n\n"
-        "1. Once per computer, create your signing key: `python3 automation/gatekeeper.py init-operator-key`.\n"
+        "1. Once, create your signing key: `python3 automation/gatekeeper.py init-operator-key`. On a second\n"
+        "   computer, copy it instead (see `orchestration/OPERATING.md`).\n"
         "2. Open this directory in your AI coding agent — **Claude Code, Codex, or\n"
         "   Gemini CLI all work**; the matching coordination file (`CLAUDE.md`,\n"
         "   `CODEX.md`, `GEMINI.md`) carries the same governance protocol, so you can\n"

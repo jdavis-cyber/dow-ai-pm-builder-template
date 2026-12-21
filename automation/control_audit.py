@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import stat
 import subprocess
 from pathlib import Path
 
@@ -19,6 +20,11 @@ GIT_ENV = ("PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR", "SYSTE
            "GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM")
 
 
+# Factory entry points never read __pycache__, and an agent that only runs a
+# validator can create one. Finder writes .DS_Store into any folder it shows.
+HARMLESS = {"__pycache__", ".DS_Store"}
+
+
 def git(root: Path, *args: str, stdin: bytes | None = None) -> subprocess.CompletedProcess:
     """Run git without the hooks, file-system monitor or environment a run could abuse."""
     env = {k: v for k, v in os.environ.items() if k.upper() in GIT_ENV}
@@ -26,26 +32,34 @@ def git(root: Path, *args: str, stdin: bytes | None = None) -> subprocess.Comple
                           capture_output=True, cwd=root, env=env, input=stdin)
 
 
+def read_regular(path: Path) -> bytes:
+    """A regular file's bytes. Anything else, such as a pipe that would never end, is an OSError."""
+    if not stat.S_ISREG(os.stat(path).st_mode):
+        raise OSError(f"{path} is not a regular file")
+    return path.read_bytes()
+
+
 def _digest(path: Path) -> str | None:
     """A file's content hash, a symlink's target, or None when unreadable."""
     try:
         if path.is_symlink():
             return "link:" + os.readlink(path)
-        return hashlib.sha256(path.read_bytes()).hexdigest()
+        return hashlib.sha256(read_regular(path)).hexdigest()
     except OSError:
         return None
 
 
 def _files(path: Path):
     """Every file at or under the path, without following symlinks."""
-    if path.is_symlink() or path.is_file():
-        yield path
-    elif path.is_dir():
+    if path.name in HARMLESS and not path.is_symlink():
+        return
+    if path.is_symlink() or not path.is_dir():
+        if path.is_symlink() or path.exists():
+            yield path
+    else:
         for folder, folders, names in os.walk(path):
-            # Factory entry points never read __pycache__, and an agent that only
-            # runs a validator can create one.
-            folders[:] = [f for f in folders if f != "__pycache__"]
-            yield from (Path(folder) / n for n in names)
+            folders[:] = [f for f in folders if f not in HARMLESS]
+            yield from (Path(folder) / n for n in names if n not in HARMLESS)
             yield from (Path(folder) / f for f in folders if (Path(folder) / f).is_symlink())
 
 
@@ -54,11 +68,23 @@ def snapshot(root: Path, prefixes) -> dict[str, str | None]:
     return {f.relative_to(root).as_posix(): _digest(f) for p in prefixes for f in _files(root / p.rstrip("/"))}
 
 
+def ignored(root: Path) -> list[str]:
+    """Untracked paths git ignores; a wholly ignored folder is one entry."""
+    listed = git(root, "ls-files", "-o", "-i", "--exclude-standard", "--directory", "-z")
+    return [p for p in listed.stdout.decode("utf-8", "surrogateescape").split("\0") if p]
+
+
 def git_controls(root: Path) -> dict[str, str | None] | None:
-    """Git settings, hooks and excludes, plus tracked files git was told to stop watching."""
+    """What decides how git behaves here, read without running anything it configures.
+
+    Settings, hooks and excludes, tracked files git was told to stop watching,
+    and repositories nested in this one, which bring settings of their own.
+    """
     found: dict[str, str | None] = {}
+    env = {k: v for k, v in os.environ.items() if k.upper() in GIT_ENV}
     for name in GIT_CONTROLS:
-        shown = git(root, "rev-parse", "--git-path", name)
+        # Not through git(): its hooksPath override would hide the real hooks folder.
+        shown = subprocess.run(["git", "rev-parse", "--git-path", name], capture_output=True, cwd=root, env=env)
         if shown.returncode != 0:
             return None
         path = root / shown.stdout.decode("utf-8", "surrogateescape").strip()
@@ -69,6 +95,13 @@ def git_controls(root: Path) -> dict[str, str | None] | None:
     for entry in listed.stdout.decode("utf-8", "surrogateescape").split("\0"):
         if entry[:1] == "S" or entry[:1].islower():
             found[f"hidden from git status: {entry[2:]}"] = entry[0]
+    staged, untracked = git(root, "ls-files", "-s", "-z"), git(root, "ls-files", "-o", "--exclude-standard", "-z")
+    if staged.returncode != 0 or untracked.returncode != 0:
+        return None
+    nested = [e.split("\t", 1)[1] for e in staged.stdout.decode("utf-8", "surrogateescape").split("\0")
+              if e.startswith("160000 ")]
+    nested += [e.rstrip("/") for e in untracked.stdout.decode("utf-8", "surrogateescape").split("\0") if e.endswith("/")]
+    found.update({f"nested repository: {name}": "" for name in nested})
     return found
 
 

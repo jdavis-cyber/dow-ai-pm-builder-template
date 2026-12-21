@@ -25,6 +25,7 @@ if __name__ == "__main__":
     # .pyc would otherwise run in place of the reviewed source.
     sys.dont_write_bytecode, sys.pycache_prefix = True, os.devnull
 
+import control_audit
 import task_board
 
 ROOT = Path.cwd()
@@ -61,6 +62,13 @@ CONTROL_PREFIXES = (
     "TEMPLATE_PROVENANCE.md",
     "factory.config.json",
     "factory.config.example.json",
+)
+# Files that grant an agent permissions, steer it, or make an editor, shell or git
+# run something on its own. Tools read them in any folder, so any folder counts.
+TOOL_SETTINGS = (
+    ".claude", ".codex", ".gemini", ".cursor", ".opencode", ".agents", ".vscode", ".idea", ".mcp.json",
+    ".envrc", "opencode.json", "CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "AGENTS.override.md",
+    "CODEX.md", "GEMINI.md", ".git", ".gitmodules", ".gitattributes",
 )
 PLANNING_PREFIXES = (
     "docs/",
@@ -218,15 +226,36 @@ def project_id() -> str:
     return hashlib.sha256(identity).hexdigest()[:24]
 
 
-def _latest_signature_path() -> Path:
-    """Operator-side note of the newest signed gate state, so an older one can't return."""
-    return operator_key_path().parent / "signed-states" / f"{project_id()}.txt"
+def _newest_signatures_path() -> Path:
+    """Operator-side note of when each record was last signed, so an older one can't return."""
+    return operator_key_path().parent / "signed-states" / f"{project_id()}.json"
+
+
+def _record_key(record: dict) -> str:
+    """Which record this is: the gate state, or one task's plan approval or gate decision."""
+    kind = "plan" if "plan" in record else "gate" if "decision_record_sha256" in record else ""
+    return f"{kind}:{record.get('task_id')}" if kind else "gate state"
+
+
+def _newest_signature(record: dict) -> str:
+    """When this computer last saw the record signed; empty when it hasn't."""
+    return str((_load_record(_newest_signatures_path()) or {}).get(_record_key(record), ""))
+
+
+def note_signature(record: dict) -> None:
+    """Remember a valid signature unless a newer one is already known."""
+    path = _newest_signatures_path()
+    known = _load_record(path) or {}
+    known[_record_key(record)] = max(str(record.get("signed_at_utc", "")), _newest_signature(record))
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    path.write_text(json.dumps(known, indent=2) + "\n", encoding="utf-8")
 
 
 def sign_state(state: dict, key: bytes) -> dict:
     """The state with a signature that is valid for this project only."""
     signed = {k: v for k, v in state.items() if k != SIGNATURE_FIELD}
     signed["project_id"] = project_id()
+    signed["signed_at_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
     signed[SIGNATURE_FIELD] = {
         "alg": "hmac-sha256",
         "value": hmac.new(key, _signed_payload(signed), hashlib.sha256).hexdigest(),
@@ -251,15 +280,15 @@ def signature_error(state: dict) -> str:
         return "cannot verify operator signature: " + problem
     expected = hmac.new(key, _signed_payload(state), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected, str(sig.get("value"))):
-        return "operator signature does not match the gate state; the state was changed after signing"
-    if state.get("project_id") != project_id():
+        return ("operator signature does not match the gate state; the state was changed after signing, or was "
+                "signed with a different operator key")
+    if "project_id" not in state:
+        return ("gate state was signed by an earlier version of the factory; review it, then run "
+                "`gatekeeper.py sign` as the operator")
+    if state["project_id"] != project_id():
         return ("gate state was signed for another project; review it, then run "
                 "`gatekeeper.py sign` here as the operator")
-    try:
-        latest = _latest_signature_path().read_text(encoding="utf-8").strip()
-    except OSError:
-        latest = ""  # nothing signed with this key store yet
-    if latest and latest != sig.get("value"):
+    if str(state.get("signed_at_utc", "")) < _newest_signature(state):
         return ("gate state is not the one the operator signed most recently; review it, then run "
                 "`gatekeeper.py sign` as the operator")
     return ""
@@ -276,6 +305,8 @@ def _signed_record_error(record: dict, what: str) -> str:
         return f"{what} is not signed by the operator"
     if record.get("project_id") != project_id():
         return f"{what} was signed for another project"
+    if str(record.get("signed_at_utc", "")) < _newest_signature(record):
+        return f"{what} was replaced by a newer one; approve it again if it should count"
     return ""
 
 
@@ -292,7 +323,7 @@ def _project_file_digest(path: str) -> str | None:
     """SHA-256 of a non-empty project file; None when missing, empty or outside the project."""
     file = ROOT / path
     try:
-        raw = file.read_bytes()
+        raw = control_audit.read_regular(file)
     except (OSError, ValueError):
         return None
     return hashlib.sha256(raw).hexdigest() if raw.strip() and _inside_project(file) else None
@@ -306,7 +337,7 @@ def plan_approval_error(task_id: str, plan_path: str) -> str:
     """Empty when the operator signed an approval of this exact plan."""
     record = _load_record(plan_approval_path(task_id))
     if record is None:
-        return f"no operator plan approval for {task_id}; run `gatekeeper.py approve-plan {task_id} <plan>`"
+        return f"no operator plan approval for {task_id}; run `python3 automation/gatekeeper.py approve-plan {task_id} <plan>`"
     digest = _project_file_digest(plan_path)
     if digest is None:
         return f"plan {plan_path} for {task_id} is missing"
@@ -324,7 +355,8 @@ def gate_decision_error(task_id: str) -> str:
     """Empty when the operator signed the decision record of this gate task."""
     record = _load_record(gate_decision_path(task_id))
     if record is None:
-        return f"no operator gate decision for {task_id}; run `gatekeeper.py approve-gate {task_id} <decision record>`"
+        return (f"no operator gate decision for {task_id}; run "
+                f"`python3 automation/gatekeeper.py approve-gate {task_id} <decision record>`")
     digest = _project_file_digest(str(record.get("decision_record", "")))
     if record.get("task_id") != task_id or digest is None or record.get("decision_record_sha256") != digest:
         return f"the decision record for {task_id} changed after it was signed, is missing, or is for another task"
@@ -340,26 +372,70 @@ def completion_error(task: dict) -> str:
     return plan_approval_error(task["Task ID"], task_board.plan_path(task)) if task_board.human_gate(task) else ""
 
 
-def operator_records() -> set[str]:
-    """Governance files that carry the operator's own valid signature."""
+def operator_records(since: str = "") -> set[str]:
+    """Governance files the operator validly signed at or after ``since`` (UTC, ISO 8601)."""
     signed = set()
+
+    def fresh(record: dict) -> bool:
+        return str(record.get("signed_at_utc", ""))[:19] >= since[:19]
+
     for folder in ("plan-approvals", "gate-decisions"):
         for path in (ROOT / ".governance" / folder).glob("*.json"):
             record = _load_record(path)
-            if record is not None and not path.is_symlink() and not _signed_record_error(record, path.name):
+            if (record is not None and fresh(record) and not path.is_symlink()
+                    and not _signed_record_error(record, path.name)):
                 signed.add(path.relative_to(ROOT).as_posix())
+                decision = str(record.get("decision_record", ""))
+                if decision and _project_file_digest(decision) == record.get("decision_record_sha256"):
+                    signed.add(decision)
     state = _load_record(GATE_STATE)
-    if state and SIGNATURE_FIELD in state and not signature_error(state) and not GATE_STATE.is_symlink():
+    if (state and SIGNATURE_FIELD in state and fresh(state) and not signature_error(state)
+            and not GATE_STATE.is_symlink()):
         signed.add(GATE_STATE.relative_to(ROOT).as_posix())
         if _project_file_digest(OVERRIDE_REGISTER.as_posix()) == state.get("override_register_sha256"):
             signed.add(OVERRIDE_REGISTER.as_posix())
+        # Signing refreshes the generated Codex settings.
+        import codex_config
+        if codex_config.is_current(implementation_permission(state)):
+            signed.add(codex_config.CODEX_CONFIG_PATH.as_posix())
     return signed
+
+
+def note_current_signatures() -> None:
+    """Learn the newest valid signatures from records that arrived from another computer."""
+    folders = [ROOT / ".governance" / name for name in ("plan-approvals", "gate-decisions")]
+    for path in (p for folder in folders for p in folder.glob("*.json")):
+        record = _load_record(path)
+        if record is not None and not _signed_record_error(record, path.name):
+            note_signature(record)
+    state = _load_record(GATE_STATE)
+    if state and SIGNATURE_FIELD in state and not signature_error(state):
+        note_signature(state)
+
+
+def _register_problem(state: dict) -> str:
+    """Why the override register may hold rows the operator hasn't signed; empty when it can't."""
+    try:
+        now = hashlib.sha256((ROOT / OVERRIDE_REGISTER).read_bytes()).hexdigest()
+    except OSError:
+        now = None
+    known = {state.get("override_register_sha256")} if SIGNATURE_FIELD in state else {None}
+    if SIGNATURE_FIELD not in state:
+        try:
+            blank = ROOT / "automation/templates/override-register.md"
+            known.add(hashlib.sha256(blank.read_bytes()).hexdigest())
+        except OSError:
+            pass
+    return "" if now in known else (f"{OVERRIDE_REGISTER.as_posix()} changed since you last signed it; review it, run "
+                                    "`python3 automation/gatekeeper.py sign`, then approve the gate")
 
 
 def _write_signed(path: Path, record: dict, key: bytes) -> None:
     """Sign a record with the operator's key and save it."""
+    signed = sign_state(record, key)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(sign_state(record, key), indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(signed, indent=2) + "\n", encoding="utf-8")
+    note_signature(signed)
 
 
 def approve_plan(task_id: str, plan_path: str) -> int:
@@ -373,7 +449,7 @@ def approve_plan(task_id: str, plan_path: str) -> int:
         print(f"REFUSAL: plan {plan_path} is missing or empty, or {task_id} is not a task ID")
         return 2
     _write_signed(plan_approval_path(task_id), {"task_id": task_id, "plan": plan_path, "plan_sha256": digest}, key)
-    print(f"plan approved for {task_id}: {plan_path}; set the task status to Plan Approved")
+    print(f"plan approved for {task_id}: {plan_path}; set the task status to Plan Approved and commit the change")
     return 0
 
 
@@ -400,7 +476,7 @@ def approve_gate(task_id: str, record_path: str, authorize: str) -> int:
         return 2
     if granted:
         state = load_state()
-        problem = signature_error(state)
+        problem = signature_error(state) or _register_problem(state)
         if problem:
             print("REFUSAL: " + problem)
             return 2
@@ -477,7 +553,9 @@ def is_authority_path(path: str) -> bool:
 
 def is_control_path(path: str) -> bool:
     """Whether the path is one of the factory's own files, which no authority opens."""
-    return any(name == "." or _under(name, CONTROL_PREFIXES) for name in project_paths(path) or [])
+    settings = {name.casefold() for name in TOOL_SETTINGS}
+    return any(name == "." or _under(name, CONTROL_PREFIXES) or not settings.isdisjoint(name.casefold().split("/"))
+               for name in project_paths(path) or [])
 
 
 def is_protected_source_path(path: str) -> bool:
@@ -636,6 +714,11 @@ def sign(state: dict | None = None) -> int:
         for problem in problems:
             print("REFUSAL: nothing signed: " + problem)
         return 2
+    import codex_config
+    problem = codex_config.ownership_problem() if (ROOT / codex_config.CODEX_CONFIG_PATH).exists() else ""
+    if problem:
+        print("REFUSAL: nothing signed: " + problem)
+        return 2
     try:
         digest = hashlib.sha256((ROOT / OVERRIDE_REGISTER).read_bytes()).hexdigest()
     except FileNotFoundError:
@@ -647,14 +730,13 @@ def sign(state: dict | None = None) -> int:
     signed = sign_state(state, key)
     GATE_STATE.parent.mkdir(parents=True, exist_ok=True)
     GATE_STATE.write_text(json.dumps(signed, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    _latest_signature_path().parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    _latest_signature_path().write_text(signed[SIGNATURE_FIELD]["value"] + "\n", encoding="utf-8")
+    note_signature(signed)
     granted = [flag for flag in AUTHORITY_FLAGS if signed.get(flag)]
+    if implementation_override(signed):
+        granted.append(f"implementation through an override row in {OVERRIDE_REGISTER.as_posix()}")
     print(f"gate state signed: {GATE_STATE.relative_to(ROOT)}; approval_state {signed.get('approval_state')}; "
           f"grants {', '.join(granted) or 'nothing'}")
-    from codex_config import refresh_if_present
-
-    return refresh_if_present()
+    return codex_config.refresh_if_present()
 
 
 def main(argv: list[str] | None = None) -> int:

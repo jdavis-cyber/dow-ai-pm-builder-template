@@ -117,18 +117,20 @@ class PostDispatchDetectiveControlTests(unittest.TestCase):
 
 
     def test_run_result_is_persisted(self):
-        import json, tempfile, pathlib as pl
-        orig = governed_factory.LOG_DIR
+        import json, os, tempfile, pathlib as pl
+        from unittest import mock
+        orig = governed_factory.LOG_DIR, governed_factory.ROOT
         try:
-            with tempfile.TemporaryDirectory() as td:
-                governed_factory.LOG_DIR = pl.Path(td)
+            with (tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as store,
+                  mock.patch.dict(os.environ, {"FACTORY_CHAIN_ANCHOR_DIR": store})):
+                governed_factory.LOG_DIR = governed_factory.ROOT = pl.Path(td)
                 task = {"Task ID": "TASK-TEST"}
                 path = governed_factory.write_run_result(task, {"record_type": "factory-run-result", "outcome": "pass"})
                 data = json.loads(path.read_text(encoding="utf-8"))
                 self.assertEqual(data["outcome"], "pass")
                 self.assertTrue(path.name.endswith("TASK-TEST-result.json"))
         finally:
-            governed_factory.LOG_DIR = orig
+            governed_factory.LOG_DIR, governed_factory.ROOT = orig
 
 
 class AuthorityStoreTests(unittest.TestCase):

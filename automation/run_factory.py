@@ -24,7 +24,7 @@ if __name__ == "__main__":
     safe_console.make_console_safe()
     raise SystemExit(
         subprocess.call(
-            [sys.executable, str(ROOT / "automation" / "governed_factory.py"), "--adapter", "assisted"],
+            [sys.executable, str(ROOT / "automation" / "governed_factory.py"), "--adapter", "assisted", *sys.argv[1:]],
             cwd=ROOT,
         )
     )

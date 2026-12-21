@@ -66,6 +66,9 @@ jobs:
           python -m pytest -q tests/test_run_record_truth.py -k "AdapterIdentityTests or InterruptionTests"
           python -m pytest -q tests/test_lock0.py
           python -m pytest -q tests/test_requirement_acceptance.py -k "NSR01 or adapter_timeout or SR11 or SR12 or SR16"
+      - name: End-to-end record and approval tests
+        if: runner.os == 'macOS'
+        run: python -m pytest -q tests/test_records_tell_the_truth.py
       - name: Whole-template validation and full suite (informational)
         continue-on-error: true
         run: |

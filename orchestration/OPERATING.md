@@ -14,12 +14,27 @@ the gate state is valid only for the project it was made in. Never commit the ke
 
 ### Working on one project from two computers
 
-1. Copy your key, `~/.config/dow-factory/operator.key`, to the second computer yourself.
-2. Finish and commit a started task on the computer that started it, then push and pull as usual.
-3. On the computer you switch to, run `python3 automation/governed_factory.py --accept-history`. It lists the
-   results added elsewhere and refuses if any earlier result was removed or changed.
-4. In a fresh clone, also run
-   `python3 automation/install_subagents.py subagents/install-config.json .codex/agents`.
+Once: copy your key, `~/.config/dow-factory/operator.key`, to the second computer yourself. Do not create a new
+one there. In a fresh clone, also run
+`python3 automation/install_subagents.py subagents/install-config.json .codex/agents`.
+
+Each time you switch:
+
+1. Finish the task you started, then run `python3 automation/run_factory.py --check`. It records the finished
+   work without handing out the next task.
+2. Commit, push, and pull on the other computer as usual.
+3. There, run `python3 automation/governed_factory.py --accept-history`. It lists the results added elsewhere and
+   refuses if any earlier result was removed or changed.
+
+### Upgrading a project made with an earlier version
+
+1. Finish and commit open work. Replace the project's `automation/` folder, `orchestration/task-schema.md` and
+   `orchestration/OPERATING.md` with the new ones.
+2. Run `python3 automation/validate_tasks.py` and correct any value it names.
+3. Review `.governance/gate_state.json`, then run `python3 automation/gatekeeper.py sign`.
+4. For each gate already marked `Done`, run `approve-gate` with its decision record (see Gates below), and
+   `approve-plan` for each approved plan.
+5. Commit.
 
 ## The loop
 
@@ -32,14 +47,18 @@ python3 automation/run_factory.py
    `Blocked: <reason>`.
 3. Review the work.
 4. Run the command again. It checks the finished task, records the result and prints the next one. Commit
-   the work and its record together.
+   the work and its record together. If you edit the board yourself, commit that before running the factory,
+   or the edit is taken for the agent's.
 
 To have the factory call the agent itself, set an adapter. The agent must be able to edit files and run the
-task's test command without asking, so allow the commands your stack uses:
+task's test command without asking. Allow only the commands your stack needs:
 
 ```bash
-FACTORY_ADAPTER=shell FACTORY_ADAPTER_COMMAND='claude -p --permission-mode acceptEdits --allowedTools "Bash(python3 *)"' ./automation/factory.sh
+FACTORY_ADAPTER=shell FACTORY_ADAPTER_COMMAND='claude -p --permission-mode acceptEdits --allowedTools "Bash(python3 -m unittest *)"' ./automation/factory.sh
 ```
+
+The agent runs as you. Tests it writes can read anything you can, including your signing key, whatever the list
+says. For unattended work on content you don't fully trust, run the adapter in a separate account or container.
 
 For Codex use `codex exec -` with the project trusted. Before Gate 1 grants `implementation`, Codex is
 read-only on purpose and can't write evidence unattended, so do Sprint Zero in an interactive session.
@@ -52,9 +71,22 @@ task adds new tasks so you can review them.
 | Result | Exit | Meaning | What to do |
 |---|---|---|---|
 | pass | 0 | Evidence exists and is new, the status is right and nothing outside the task changed | Commit |
-| blocked | 5 | The agent could not finish | Resolve the reason and set the task to `Ready` |
-| violation | 3 | A check failed. The record says which | Correct it, set the task to `Ready` and run it again |
+| blocked | 5 | The agent could not finish | Resolve the reason, reopen the task |
+| violation | 3 | A check failed. The record says which | Correct it, reopen the task and run it again |
+| interrupted | 128 or more | You or the system stopped the run | Review what it wrote, reopen the task |
 | refused | 2 | The task never started | Fix what the message names |
+
+To reopen a task, set it to `Ready`, or to `Plan Approved` if it was being built from an approved plan. The agent
+must verify again and add the new output to the evidence, because unchanged evidence fails.
+
+Other exit codes: 4 means a loop reached its limit or a run proposed new tasks, 75 means another run is still
+going, 124 means the agent ran out of time. If the agent command itself fails, its own exit code is returned.
+
+If the factory reports a broken evidence trail:
+
+- A run deleted or changed an earlier result: `python3 automation/governed_factory.py --restore-history`.
+- The project moved from another computer or folder: `python3 automation/governed_factory.py --accept-history`.
+- It names a file the factory did not write: review it, then delete it.
 
 A task marked `Done` counts only if its latest run passed. Setting it to `Done` by hand after a violation or
 a block stops the factory. A task you did yourself, without the factory, has no run and is accepted.
@@ -72,8 +104,10 @@ python3 automation/gatekeeper.py approve-gate TASK-014 \
 `--authorize` updates and signs the gate state. Leave it out when the decision grants nothing. Then set the
 task to `Done` and commit. Changing the decision record afterwards cancels the signature.
 
-`implementation` lets agents write anywhere in the project except the factory's own files: `automation/`,
-`.governance/`, `.agent/`, `subagents/`, provider settings and factory configuration. Deployment, real data
+`implementation` lets agents write anywhere in the project except the factory's own files (`automation/`,
+`.governance/`, `.agent/`, `subagents/`, its configuration) and files that steer or empower a tool, such as
+`CLAUDE.md`, `.mcp.json`, `.claude/`, `.vscode/` and `.gitattributes`. Review CI workflows and package scripts an
+agent writes before you push or install. Deployment, real data
 and the other authorities are separate.
 
 ## Building
@@ -88,12 +122,13 @@ Developers may not start until failing tests exist, so split each feature in two
 2. **Backend or Frontend Developer** depends on that task and makes the tests pass. The evidence is the passing run.
 
 For work that needs your approval first, use `Human Gate: yes` with a `Plan` path: the agent writes
-the plan, you run `approve-plan`, and only then does it build.
+the plan, you run `approve-plan`, set the task to `Plan Approved`, commit, and only then does it build.
 
 ## Commands
 
 | Command | Use |
 |---|---|
+| `python3 automation/run_factory.py --check` | Record finished work without starting more |
 | `python3 automation/validate_tasks.py` | Check the board after editing it |
 | `python3 automation/validate_spec.py orchestration/system_spec.md` | Check whether the spec can be locked |
 | `python3 automation/gatekeeper.py status` | See what is authorized |

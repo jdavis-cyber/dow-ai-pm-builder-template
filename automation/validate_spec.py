@@ -52,16 +52,19 @@ TEMPLATE = pathlib.Path(__file__).resolve().parent.parent / 'orchestration' / 's
 
 
 def _sections(txt):
-    """Text under each heading, up to the next heading of any level."""
-    sections, current, fenced = {}, None, False
+    """Text under each heading, including the text under its own subheadings."""
+    sections, open_headings, fenced = {}, [], False
     for line in txt.splitlines():
         if line.lstrip().startswith(('```', '~~~')):
             fenced = not fenced
-        heading = None if fenced else re.match(r'#{1,6}\s+(.*)', line)
+        heading = None if fenced else re.match(r'(#{1,6})\s+(.*)', line)
         if heading:
-            current = sections.setdefault(heading.group(1).strip().lower(), [])
-        elif current is not None and line.strip() not in {'', '---'}:
-            current.append(line.strip())
+            level = len(heading.group(1))
+            open_headings = [(n, text) for n, text in open_headings if n < level]
+            open_headings.append((level, sections.setdefault(heading.group(2).strip().lower(), [])))
+        elif line.strip() not in {'', '---'}:
+            for _, text in open_headings:
+                text.append(line.strip())
     return sections
 
 

@@ -141,6 +141,12 @@ def _task_problems(task: dict) -> list[str]:
         misplaced = re.match(r"\s*(?:[-*+]\s+)?\*\*([^*:]+?)\s*:\s*\*\*", line)
         if misplaced and misplaced.group(1).strip() in FIELDS:
             problems.append(f"{misplaced.group(1).strip()} must be written as **{misplaced.group(1).strip()}**: value")
+        # A field that decides who approves or what is allowed must not be lost to its spelling.
+        lookalike = re.match(r"[\s*+_-]*(human gate|requires authority|gate impact|dependencies)[\s*_]*:", line, re.I)
+        exact = FIELD_LINE_RE.match(line)
+        if lookalike and not misplaced and not (exact and exact.group(1).strip() in FIELDS):
+            field = lookalike.group(1).title()
+            problems.append(f"{field} must be written as **{field}**: value")
     if not TASK_ID_RE.fullmatch(name):
         problems.append("Task ID must look like TASK-123")
     elif "Task ID" in task and values.get("Task ID", [name])[0] != name:

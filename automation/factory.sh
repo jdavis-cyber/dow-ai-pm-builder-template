@@ -9,7 +9,7 @@ set -euo pipefail
 #
 # Examples:
 #   ./automation/factory.sh
-#   FACTORY_ADAPTER=shell FACTORY_ADAPTER_COMMAND='claude -p --permission-mode acceptEdits' ./automation/factory.sh
+#   FACTORY_ADAPTER=shell FACTORY_ADAPTER_COMMAND='claude -p --permission-mode acceptEdits --allowedTools "Bash(python3 -m unittest *)"' ./automation/factory.sh
 #   FACTORY_ADAPTER=shell FACTORY_ADAPTER_COMMAND='codex exec -' ./automation/factory.sh
 # The command must let the agent edit files and run the task's tests without asking;
 # see orchestration/OPERATING.md.
