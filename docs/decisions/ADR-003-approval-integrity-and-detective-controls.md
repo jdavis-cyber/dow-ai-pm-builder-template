@@ -27,7 +27,8 @@ no signed path led from Gate 1 to a build task.
   factory's own files, and files that steer or empower a tool in any folder, stay denied under every authority.
 - **Every stop has a way forward.** Copies of results and packets outside the project allow a restore, and a check
   that breaks is recorded as a violation.
-- **A control violation stays open** until the operator undoes it, so a second run can't start from it.
+- **A control violation stays open** until each changed control is back to its value before the run, or the operator
+  accepts it. The earlier values are kept outside the project, and also cover a run that kills the factory.
 
 ## Threat model
 
@@ -51,10 +52,11 @@ The factory assumes an agent that is mistaken or manipulated by content it reads
   run the adapter under a separate account or in a container, as `SECURITY.md` says.
 - A process that detaches into its own session outlives the run on macOS and Linux. What it writes to ignored files
   or git settings afterwards is not reported.
-- A run that kills the factory is recorded as interrupted, but its writes are not checked. The message tells the
-  operator what to review.
-- In assisted mode changed git settings and hooks are reported as a note, and provider settings are not watched,
-  because a person working in an assistant changes both.
+- A run that kills the factory is recorded as interrupted. Its changes to controls and git settings stop the next
+  run, but its other writes are not checked. The message tells the operator what to review.
+- In assisted mode hooks and most git settings are reported as a note, and provider settings are not watched,
+  because a person working in an assistant changes both. A git setting that makes reading the project run a command
+  or hides files is a violation in both modes.
 - Changes inside a repository that was already nested in the project, such as a submodule, are not audited.
 - A run that changes a finished task's evidence is noted in its result, not refused.
 - Ignored files outside the control paths are not audited, including any an agent hides with its own `.gitignore`.

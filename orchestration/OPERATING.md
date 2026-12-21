@@ -94,7 +94,10 @@ If the factory reports a broken evidence trail:
 
 - A run deleted or changed an earlier result: `python3 automation/governed_factory.py --restore-history`.
 - The project moved from another computer or folder: `python3 automation/governed_factory.py --accept-history`.
-- It says an earlier run's changes are still in place: undo them, for example a planted git hook.
+- It lists controls that are not back to what they were: undo each one, for example delete a planted git hook or
+  run `git config --unset <name>`. If you made or want the change, delete the file the message names to accept it.
+- JetBrains editors rewrite `.idea/workspace.xml` themselves, and it can start programs, so a change to it during an
+  autonomous run is a violation. Close the project in the editor first.
 - It names a file the factory did not write: review it, then delete it.
 
 A task marked `Done` counts only if its latest run passed. Setting it to `Done` by hand after a violation or

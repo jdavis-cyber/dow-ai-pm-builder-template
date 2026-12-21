@@ -145,7 +145,7 @@ def _task_problems(task: dict) -> list[str]:
             problems.append(f"{misplaced.group(1).strip()} must be written as **{misplaced.group(1).strip()}**: value")
         # A field that decides who approves or what is allowed must not be lost to its spelling.
         # A plain list item is a value, such as an acceptance criterion about dependencies.
-        lookalike = re.match(r"\s*(?:[-*+]\s+)?(?:\*\*|__)?\s*(human gate|requires authority|gate impact|dependencies)"
+        lookalike = re.match(r"[\s*+_-]*(human gate|requires authority|gate impact|dependencies)"
                              r"[\s*_]*:", line, re.I)
         if lookalike and re.match(r"\s*[-*+]\s+\w", line) and lookalike.group(1).lower() != "human gate":
             lookalike = None

@@ -10,11 +10,13 @@ from __future__ import annotations
 import hashlib
 import itertools
 import os
+import re
+import secrets
 import stat
 import subprocess
 from pathlib import Path
 
-GIT_CONTROLS = ("config", "config.worktree", "info", "hooks")
+GIT_CONTROLS = ("config.worktree", "info", "hooks")
 # What git needs from the operator's environment. Credentials stay out of it.
 GIT_ENV = ("PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR", "SYSTEMROOT", "SYSTEMDRIVE",
            "COMSPEC", "PATHEXT", "WINDIR", "TEMP", "TMP", "USERPROFILE", "APPDATA", "LOCALAPPDATA",
@@ -23,15 +25,15 @@ GIT_ENV = ("PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR", "SYSTE
 
 # Factory entry points never read __pycache__, and an agent that only runs a
 # validator can create one. Finder writes .DS_Store into any folder it shows.
-# Editors rewrite workspace.xml by themselves.
-HARMLESS = {"__pycache__", ".DS_Store", "workspace.xml"}
+HARMLESS = {"__pycache__", ".DS_Store"}
 GIT_TIMEOUT = 60  # seconds; a planted pipe in place of a file git reads would otherwise hang it
 _unusable: set[Path] = set()  # projects where git hung or its own files can't be read; not tried again
 
 
 def git(root: Path, *args: str, stdin: bytes | None = None) -> subprocess.CompletedProcess:
     """Run git without the hooks, file-system monitor, network or environment a run could abuse."""
-    return _run(root, ["-c", "core.fsmonitor=false", "-c", f"core.hooksPath={os.devnull}", *args], stdin)
+    return _run(root, ["-c", "core.fsmonitor=false", "-c", f"core.hooksPath={os.devnull}",
+                      "-c", "log.showSignature=false", *args], stdin)
 
 
 def _run(root: Path, args: list[str], stdin: bytes | None = None) -> subprocess.CompletedProcess:
@@ -67,7 +69,7 @@ def put(root: Path, path: Path, raw: bytes) -> None:
         folder.mkdir(exist_ok=True)
     if path.is_symlink() or (path.exists() and not path.is_file()):
         displace(path)
-    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    temporary = path.with_name(f".{path.name}.{secrets.token_hex(8)}.tmp")
     with open(temporary, "xb") as handle:
         handle.write(raw)
     os.replace(temporary, path)
@@ -104,6 +106,11 @@ def _files(path: Path):
             yield from (Path(folder) / f for f in folders if (Path(folder) / f).is_symlink())
 
 
+def current(root: Path, path: str) -> str | None:
+    """One file as ``snapshot`` would list it, or "absent"."""
+    return _digest(root / path) if os.path.lexists(root / path) else "absent"
+
+
 def snapshot(root: Path, prefixes) -> dict[str, str | None]:
     """Digest of every file under the given project paths, ignored or not."""
     return {f.relative_to(root).as_posix(): _digest(f) for p in prefixes for f in _files(root / p.rstrip("/"))}
@@ -113,6 +120,33 @@ def ignored(root: Path) -> list[str]:
     """Untracked paths git ignores; a wholly ignored folder is one entry."""
     listed = git(root, "ls-files", "-o", "-i", "--exclude-standard", "--directory", "-z")
     return [p for p in listed.stdout.decode("utf-8", "surrogateescape").split("\0") if p]
+
+
+def _settings(root: Path) -> dict[str, str] | None:
+    """Every git setting in effect: this repository's one by one, the rest as one entry.
+
+    One by one, a push that records an upstream branch can't be mistaken for
+    undoing another change. The operator's own settings stay out of the record.
+    """
+    located = _run(root, ["rev-parse", "--git-path", "config"])
+    path = root / located.stdout.decode("utf-8", "surrogateescape").strip()
+    if located.returncode != 0 or _digest(path) is None:
+        _unusable.add(root)
+        return None
+    listed = _run(root, ["config", "--list", "--show-origin", "--includes", "-z"])
+    if listed.returncode != 0:
+        return None
+    fields = listed.stdout.decode("utf-8", "surrogateescape").split("\0")
+    values: dict[str, list[str]] = {}
+    if path.is_symlink():
+        values["git:config is a link"] = [os.readlink(path)]
+    for origin, setting in zip(fields[::2], fields[1::2]):
+        key, _, value = setting.partition("\n")
+        ours = origin.startswith("file:") and (root / origin[5:]).resolve() == path.resolve()
+        # A setting's name can hold an address with a password in it.
+        name = "git:config " + re.sub(r"//[^/@]*@", "//***@", key) if ours else "git:config outside this repository"
+        values.setdefault(name, []).append(value if ours else origin + "\0" + setting)
+    return {name: hashlib.sha256("\0".join(v).encode("utf-8", "surrogateescape")).hexdigest() for name, v in values.items()}
 
 
 def git_controls(root: Path) -> dict[str, str | None] | None:
@@ -132,11 +166,10 @@ def git_controls(root: Path) -> dict[str, str | None] | None:
     if None in found.values():
         _unusable.add(root)  # git would wait on the same file
         return None
-    # Includes files a setting pulls in from elsewhere.
-    settings = _run(root, ["config", "--list", "--show-origin", "--includes"])
-    if settings.returncode != 0:
+    settings = _settings(root)
+    if settings is None:
         return None
-    found["git:settings in effect"] = hashlib.sha256(settings.stdout).hexdigest()
+    found.update(settings)
     listed = git(root, "ls-files", "-v", "-z")
     if listed.returncode != 0:
         return None

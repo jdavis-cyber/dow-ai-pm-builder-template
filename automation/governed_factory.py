@@ -517,7 +517,7 @@ def select_next_task(tasks: list[dict]) -> tuple[dict | None, str]:
                       + "; implementation needs sign-off")
             record_refusal(task, state, "denied task paths", reason, {"task_paths": {"denied": denied}})
             return None, reason
-        unkept = [p for p in evidence_paths(task) if _git("check-ignore", "-q", "--", p).returncode == 0]
+        unkept = ignored_evidence(task)
         if unkept:
             return None, (f"REFUSAL: {task['Task ID']} declares evidence that git ignores, so it would never be "
                           f"committed: {', '.join(unkept)}; name another file or change .gitignore")
@@ -732,6 +732,9 @@ def packet_seal_problem(seal) -> str:
     """Why a sealed packet no longer matches its digest; empty when it does."""
     if not isinstance(seal, dict) or not isinstance(seal.get("path"), str):
         return "task packet seal is malformed"
+    # The path comes from a record a run or another computer could have written.
+    if (ROOT / seal["path"]).parent != LOG_DIR or (ROOT / seal["path"]).is_symlink():
+        return f"task packet {seal['path']} is not a file in {LOG_DIR.relative_to(ROOT).as_posix()}"
     if _fingerprint(seal["path"]) != seal.get("sha256"):
         return f"task packet {seal['path']} was changed or removed after dispatch"
     return ""
@@ -1329,8 +1332,8 @@ def _recorded_packet_seals() -> list[dict]:
     seals = []
     for path in _chain_records():
         try:
-            seal = json.loads(path.read_text(encoding="utf-8")).get("task_packet")
-        except (OSError, json.JSONDecodeError, AttributeError):
+            seal = json.loads(control_audit.read_regular(path)).get("task_packet")
+        except (OSError, ValueError, RecursionError, AttributeError):
             continue
         if isinstance(seal, dict):
             seals.append(seal)
@@ -1534,6 +1537,7 @@ def control_snapshot(state: dict, adapter: str) -> dict:
     if adapter == "shell":
         prefixes |= provider | (set(gatekeeper.TOOL_SETTINGS) - {".git"})
         prefixes |= {p for p in control_audit.ignored(ROOT) if gatekeeper.is_control_path(p)}
+        prefixes.add(_pending_dir().relative_to(ROOT).as_posix())
     if not state.get("implementation_authorized"):
         prefixes |= set(gatekeeper.PROTECTED_SOURCE_PREFIXES)
     return control_audit.snapshot(ROOT, prefixes)
@@ -1557,6 +1561,11 @@ def evidence_paths(task: dict) -> list[str]:
     tokens = [tok.strip() for tok in re.findall(r"`([^`]+)`", field)]
     # `docs/my notes.md` is a path; `pytest tests/ -q` and `requests.get` are not.
     return [tok for tok in tokens if "/" in (tok.split() or [""])[0] or EVIDENCE_FILE_RE.fullmatch(tok)]
+
+
+def ignored_evidence(task: dict) -> list[str]:
+    """Declared evidence git ignores, which would never be committed."""
+    return [p for p in evidence_paths(task) if _git("check-ignore", "-q", "--", p).returncode == 0]
 
 
 def missing_evidence(task: dict) -> list[str]:
@@ -1589,6 +1598,12 @@ def _chain_records() -> list[Path]:
     return sorted(LOG_DIR.glob("*-result.json")) if LOG_DIR.is_dir() else []
 
 
+def _store(path: Path, text: str) -> None:
+    """Write a file in the operator store whole, or not at all."""
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    control_audit.put(path.parent, path, text.encode())
+
+
 def _read_anchor() -> dict | None:
     """This computer's copy of the chain head; None when it has never recorded one."""
     try:
@@ -1604,8 +1619,7 @@ def _write_anchor(name: str | None, digest: str | None) -> str:
     """Record the chain head outside the project, and return its text."""
     head = json.dumps({"latest_result": name or None, "latest_result_sha256": digest}, indent=2) + "\n"
     anchor = chain_anchor_path()
-    anchor.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    anchor.write_text(head, encoding="utf-8")
+    _store(anchor, head)
     return head
 
 
@@ -1668,7 +1682,8 @@ def verify_run_chain(check_anchor: bool = True) -> list[str]:
     try:
         anchor = _read_anchor()
     except (OSError, ValueError):
-        return problems + [f"chain anchor {chain_anchor_path()} unreadable"]
+        return problems + [f"chain anchor {chain_anchor_path()} unreadable. Review the project's history, delete "
+                           "that file, then run: python3 automation/governed_factory.py --accept-history"]
     if anchor is None and chained:
         problems.append(f"chain anchor {chain_anchor_path()} is missing although results are chained. If this "
                         "project was last run on another computer or in another folder, review its history, "
@@ -1703,11 +1718,12 @@ def restore_history() -> int:
         anchor = _read_anchor() or {}
     except (OSError, ValueError):
         anchor = {}
-    elsewhere = [p.name for p in _chain_records() if p.name > str(anchor.get("latest_result") or "")
-                 and _is_chained_result(p)]
+    kept = {p.name for p in (_copies_dir() / LOG_DIR.relative_to(ROOT)).glob("*-result.json")}
+    elsewhere = [p.name for p in _chain_records() if p.name not in kept and _is_chained_result(p)
+                 and p.name > min(kept, default=str(anchor.get("latest_result") or ""))]
     if elsewhere:
-        print("REFUSAL: nothing restored: results were added on another computer: " + ", ".join(elsewhere)
-              + "; use --accept-history")
+        print("REFUSAL: nothing restored: this computer did not record " + ", ".join(elsewhere)
+              + ". If another computer did, use --accept-history; if none did, delete it and run this again")
         return 2
     restored = []
     for copy in sorted(p for p in _copies_dir().rglob("*") if p.is_file()):
@@ -1747,7 +1763,8 @@ def accept_history(replace: bool = False) -> int:
     try:
         anchor = _read_anchor() or {}
     except (OSError, ValueError):
-        problems.append(f"chain anchor {chain_anchor_path()} unreadable")
+        problems.append(f"chain anchor {chain_anchor_path()} unreadable; review the history, delete that file and "
+                        "run this again")
         anchor = {}
     digests = {path.name: _fingerprint(path.relative_to(ROOT).as_posix()) for path in _chain_records()}
     known = anchor.get("latest_result")
@@ -2084,21 +2101,24 @@ def post_dispatch_checks(task: dict, state: dict, before,
     git_after = None
     if git_controls_before is not NOT_AUDITED:
         git_after = control_audit.git_controls(ROOT)
-        git_moved = (["git settings unavailable"] if git_controls_before is None or git_after is None
+        git_moved = ([GIT_UNAVAILABLE] if git_controls_before is None or git_after is None
                      else sorted(control_audit.changed(git_controls_before, git_after)))
+        if assisted:  # a person pushes, branches and configures git while a task is open
+            ordinary = [n for n in git_moved if not n.startswith((*GIT_RUNS_OR_HIDES, GIT_UNAVAILABLE))]
+            git_moved = [n for n in git_moved if n not in ordinary]
+            if ordinary:
+                result["git_controls_noted"] = ordinary
+                print("NOTE: git settings or hooks changed while this task was open: " + ", ".join(ordinary)
+                      + "; if you did not change them, restore them before using git")
         result["checks"]["git_controls"] = {"changed": git_moved} if git_moved else "pass"
     git_unsafe = any(not name.startswith(("hidden from git status", "git:info:exclude")) for name in git_moved)
 
-    if git_moved and not assisted:
+    if git_moved:
         print("STOP: the run changed git settings, hooks or what git tracks: " + ", ".join(git_moved)
               + "; inspect and restore them before running git or the factory again")
         violation("git settings changed")
-        note_unresolved([n for n in git_moved if n != "git settings unavailable"], git_after)
-    elif git_moved:
-        git_unsafe = False  # a person pushes, branches and configures git while a task is open
-        print("NOTE: git settings or hooks changed while this task was open: " + ", ".join(git_moved)
-              + "; if you did not change them, restore them before using git")
 
+    to_undo = set(git_moved)
     git_kinds: list[str] = []
     committed: set[str] = set()
     if git_before is not NOT_AUDITED:
@@ -2132,8 +2152,7 @@ def post_dispatch_checks(task: dict, state: dict, before,
             print("STOP: unauthorized writes detected after dispatch: " + ", ".join(viol))
             violation("unauthorized writes")
             if not assisted:
-                note_unresolved([*(p for p in viol if gatekeeper.is_control_path(p)),
-                                 *(n for n in git_moved if n != "git settings unavailable")], git_after)
+                to_undo |= {p for p in viol if gatekeeper.is_control_path(p)}
         if audited:
             touched = adapter_changes(before, after)
             others = sorted({p for t in board_before or [] if t["Task ID"] != task["Task ID"]
@@ -2141,6 +2160,12 @@ def post_dispatch_checks(task: dict, state: dict, before,
             if others:
                 result["other_evidence_changed"] = others
                 print("NOTE: the run changed evidence of finished tasks: " + ", ".join(others) + "; review it")
+    if to_undo:
+        base = git_before["head"] if isinstance(git_before, dict) else ""
+        note_unresolved(to_undo, git_controls_before if isinstance(git_controls_before, dict) else None,
+                        {p: _before_run(p, controls_before or {}, before, base) for p in to_undo - set(git_moved)})
+    elif not assisted:
+        _unresolved_path().unlink(missing_ok=True)
     if verified_before is not None and before is not None and after is not None:
         head = git_before["head"] if isinstance(git_before, dict) else ""
         added = added_verified_labels(adapter_changes(before, after) | committed, verified_before, head)
@@ -2190,6 +2215,11 @@ def post_dispatch_checks(task: dict, state: dict, before,
     if missing and not blocked:
         print(f"STOP: required evidence missing or empty after dispatch for {task['Task ID']}: " + ", ".join(missing))
         violation("missing evidence")
+    unkept = [] if git_unsafe else ignored_evidence(task)
+    if unkept:
+        result["checks"]["evidence_kept"] = {"ignored by git": unkept}
+        print("STOP: git now ignores required evidence, so it would never be committed: " + ", ".join(unkept))
+        violation("evidence ignored by git")
     result["evidence_sha256"] = {p: _fingerprint(p) for p in declared}
     if evidence_before is not None and declared and not missing and not blocked:
         unchanged = all(evidence_before.get(p) == result["evidence_sha256"][p] for p in declared)
@@ -2363,7 +2393,6 @@ def record_assisted_dispatch(task: dict, state: dict, packet_seal: dict | None =
     """Remember what the tree looked like when a task went to a human, so the
     same detective checks run when the human finishes it (JER-46)."""
     path = _pending_dir() / f"{task['Task ID']}.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
     raw = json.dumps({
         "task_id": task["Task ID"],
         "dispatched_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -2379,10 +2408,8 @@ def record_assisted_dispatch(task: dict, state: dict, packet_seal: dict | None =
         "dispatch_phase": "plan" if task.get("_plan_only") else "implement",
         **({"task_packet": packet_seal} if packet_seal else {}),
     }, indent=2) + "\n"
-    path.write_text(raw, encoding="utf-8")
-    seal = _pending_seal_path(task["Task ID"])
-    seal.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    seal.write_text(hashlib.sha256(raw.encode()).hexdigest() + "\n", encoding="utf-8")
+    control_audit.put(ROOT, path, raw.encode())
+    _store(_pending_seal_path(task["Task ID"]), hashlib.sha256(raw.encode()).hexdigest() + "\n")
     print(f"ASSISTED MODE: detective checks run when {task['Task ID']} leaves Ready; "
           f"rerun the factory after completing it ({path.relative_to(ROOT)})")
     return path
@@ -2435,7 +2462,11 @@ def check_assisted_completions(tasks: list[dict]) -> tuple[int, set[str]]:
     if not directory.is_dir():
         return 0, still_pending
     for path in sorted(directory.glob("*.json")):
-        raw = path.read_text(encoding="utf-8")
+        try:
+            raw = control_audit.read_regular(path).decode("utf-8")
+        except (OSError, UnicodeError):
+            print(f"STOP: {path.relative_to(ROOT)} is not a readable file, so the factory did not write it; delete it")
+            return 3, still_pending
         seal = _pending_seal_path(path.stem)
         try:
             sealed = seal.read_text(encoding="utf-8").strip()
@@ -2522,35 +2553,60 @@ def unproven_completions(tasks: list[dict]) -> list[str]:
     return problems
 
 
+# Settings that make reading the repository run a command, or read a different one.
+GIT_RUNS_OR_HIDES = tuple("git:config " + name for name in (
+    "is a link", "filter.", "include", "core.attributesfile", "core.excludesfile", "core.worktree", "trace2."))
+GIT_UNAVAILABLE = "git settings unavailable"
+
+
 def _unresolved_path() -> Path:
-    """Operator-side note of control changes a run made that nobody has undone yet."""
+    """Operator-side record of the controls before a run whose changes nobody has undone yet."""
     return chain_anchor_path().with_suffix("") / "unresolved.json"
 
 
-def _control_digest(name: str, git_now: dict) -> str:
-    """The current state of one watched file or git setting."""
-    if name in git_now:
-        return str(git_now[name])
-    path = ROOT / name
-    return "link" if path.is_symlink() else str(_fingerprint(name))
+def note_unresolved(names, git_before: dict | None, files_before: dict, implementing: bool = False) -> None:
+    """Keep what the named controls were before a run, so the next one can't start from a change to them.
 
-
-def note_unresolved(names, git_now: dict | None) -> None:
-    """Remember what a violating run changed, so the next run can't start from it."""
-    noted = {name: _control_digest(name, git_now or {}) for name in names}
-    if noted:
-        _unresolved_path().parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        _unresolved_path().write_text(json.dumps(noted, indent=2) + "\n", encoding="utf-8")
+    ``names`` is None while the run is going on: if the factory is killed, every
+    control is compared.
+    """
+    _store(_unresolved_path(), json.dumps({"names": None if names is None else sorted(names), "git": git_before,
+                                           "files": files_before, "implementing": implementing}, indent=2) + "\n")
 
 
 def unresolved_changes() -> list[str]:
-    """Control changes from an earlier violation that are still in place."""
+    """Controls an earlier run changed that are not back to what they were."""
     try:
-        noted = json.loads(_unresolved_path().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        note = json.loads(control_audit.read_regular(_unresolved_path()))
+        names, git_before, files = note["names"], note["git"], note["files"]
+    except FileNotFoundError:
         return []
-    git_now = control_audit.git_controls(ROOT) or {}
-    return sorted(name for name, digest in noted.items() if _control_digest(name, git_now) == digest)
+    except (OSError, ValueError, KeyError, TypeError):
+        return ["unknown controls (the record of them is unreadable)"]
+    watched = [] if names is None else names
+    left: set[str] = set()
+    if git_before is not None and (names is None or any(n not in files for n in watched)):
+        git_now = control_audit.git_controls(ROOT)
+        moved = {GIT_UNAVAILABLE} if git_now is None else control_audit.changed(git_before, git_now)
+        # A person pushes and branches between runs.
+        everything = names is None or GIT_UNAVAILABLE in watched
+        left |= {n for n in moved if n in watched or n == GIT_UNAVAILABLE
+                 or everything and not n.startswith("git:config branch.")}
+    if names is None:
+        left |= control_audit.changed(files, control_snapshot({"implementation_authorized": note.get("implementing")}, "shell"))
+    else:
+        left |= {n for n in watched if n in files and control_audit.current(ROOT, n) != files[n]}
+    return sorted(left)
+
+
+def _before_run(path: str, controls: dict, dirty: dict | None, head: str) -> str | None:
+    """What a file was before the run: its digest, or "absent"."""
+    if path in controls:
+        return controls[path]
+    if dirty and path in dirty:
+        return dirty[path] or "absent"
+    shown = _git("show", f"{head}:{path}") if head else None
+    return hashlib.sha256(shown.stdout).hexdigest() if shown and shown.returncode == 0 else "absent"
 
 
 def once(adapter: str, check_only: bool = False) -> int:
@@ -2586,12 +2642,6 @@ def _once(adapter: str, check_only: bool = False) -> int:
         for problem in problems:
             print("REFUSAL: " + problem)
         return 2
-    left = unresolved_changes()
-    if left:
-        print("STOP: an earlier run changed these and they are still in place: " + ", ".join(left)
-              + f". Restore them before using git or the factory. To keep them, delete {_unresolved_path()}")
-        return 2
-    _unresolved_path().unlink(missing_ok=True)
     consistency = gatekeeper.verify_consistency()
     if consistency != 0:
         return consistency
@@ -2624,6 +2674,12 @@ def _once(adapter: str, check_only: bool = False) -> int:
               "recorded. The factory that started it was stopped; wait for the adapter to exit, or stop it, "
               "then run again.")
         return DISPATCH_IN_PROGRESS_EXIT
+    left = unresolved_changes()
+    if left:
+        print("STOP: these changed during an earlier run and are not back to what they were: " + ", ".join(left)
+              + f". Restore them before using git or the factory. To accept them as they are now, delete {_unresolved_path()}")
+        return 2
+    _unresolved_path().unlink(missing_ok=True)
     if recover_interrupted_dispatches():
         return 3
     try:
@@ -2684,6 +2740,7 @@ def _once(adapter: str, check_only: bool = False) -> int:
         verified_before = verified_labels_baseline(before)
         controls_before = control_snapshot(state, "shell")
         git_controls_before = control_audit.git_controls(ROOT)
+        note_unresolved(None, git_controls_before, controls_before, bool(state.get("implementation_authorized")))
         run_info: dict = {}
         interrupted = None
         try:
@@ -2694,6 +2751,7 @@ def _once(adapter: str, check_only: bool = False) -> int:
             code, interrupted = 0, (f"operator stop ({_signal_name(stop.signum)}) during dispatch",
                                     128 + stop.signum)
         if "_refused" in run_info:
+            _unresolved_path().unlink(missing_ok=True)
             kind, reason = run_info.pop("_refused")
             record_refusal(task, state, kind, reason, {}, **run_info)
             return code

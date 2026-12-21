@@ -30,8 +30,8 @@ Changed (existing projects may stop once with a message that says what to do)
 - A blocked task is recorded as `blocked` (exit 5), not as a pass. A task refused before it starts is recorded as
   `refused` and left out of the pass rate.
 - A loop that runs out of ready tasks exits 0.
-- If a run changes a factory control or git setting, later runs stop until the change is undone or the operator
-  accepts it.
+- If a run changes a factory control or git setting, later runs stop until it is back to its earlier value or the
+  operator accepts it. This also covers a run that kills the factory.
 - Declared evidence that git ignores is refused, because it would never reach the repository.
 - `init_project.py` needs a git checkout to tell private files apart. `--allow-untracked` overrides that for a
   downloaded copy.
