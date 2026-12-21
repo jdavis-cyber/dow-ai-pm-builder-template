@@ -12,7 +12,8 @@ Added
 - `gatekeeper.py approve-gate` signs a gate decision and the authority it grants, so a project can move past
   Gate 1 into building.
 - `governed_factory.py --accept-history` continues a project on a second computer after checking that nothing
-  recorded earlier was removed or changed.
+  recorded earlier was removed or changed. `--replace` gives up this computer's own later results
+  when both computers recorded some.
 - `--restore-history` puts back run results or packets a run deleted, and `run_factory.py --check` records
   finished work without starting the next task.
 - `orchestration/OPERATING.md`, the operator's daily guide, with upgrade steps for existing projects.
@@ -29,6 +30,11 @@ Changed (existing projects may stop once with a message that says what to do)
 - A blocked task is recorded as `blocked` (exit 5), not as a pass. A task refused before it starts is recorded as
   `refused` and left out of the pass rate.
 - A loop that runs out of ready tasks exits 0.
+- If a run changes a factory control or git setting, later runs stop until the change is undone or the operator
+  accepts it.
+- Declared evidence that git ignores is refused, because it would never reach the repository.
+- `init_project.py` needs a git checkout to tell private files apart. `--allow-untracked` overrides that for a
+  downloaded copy.
 
 Fixed
 - A run could approve other tasks, hide writes with git settings, hooks, nested repositories or symlinks, or plant

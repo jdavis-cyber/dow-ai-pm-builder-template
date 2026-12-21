@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import control_audit
+
 REQUIRED = ["Task ID", "Phase", "Status", "Owner Agent", "Required Inputs", "Dependencies",
             "Acceptance Criteria", "Evidence Required", "Verification Command or Method",
             "Handoff Target", "Gate Impact", "Requires Authority"]
@@ -46,7 +48,7 @@ FIELD_LINE_RE = re.compile(r"^\*\*([^*\n]+)\*\*:[ \t]*(.*)$")
 
 def read_board(path: Path) -> str:
     """Board text. A byte-order mark would otherwise hide the first task."""
-    return path.read_text(encoding="utf-8-sig")
+    return control_audit.read_regular(path).decode("utf-8-sig").replace("\r\n", "\n")
 
 
 def _blocks(text: str) -> list[str]:
@@ -142,11 +144,15 @@ def _task_problems(task: dict) -> list[str]:
         if misplaced and misplaced.group(1).strip() in FIELDS:
             problems.append(f"{misplaced.group(1).strip()} must be written as **{misplaced.group(1).strip()}**: value")
         # A field that decides who approves or what is allowed must not be lost to its spelling.
-        lookalike = re.match(r"[\s*+_-]*(human gate|requires authority|gate impact|dependencies)[\s*_]*:", line, re.I)
+        # A plain list item is a value, such as an acceptance criterion about dependencies.
+        lookalike = re.match(r"\s*(?:[-*+]\s+)?(?:\*\*|__)?\s*(human gate|requires authority|gate impact|dependencies)"
+                             r"[\s*_]*:", line, re.I)
+        if lookalike and re.match(r"\s*[-*+]\s+\w", line) and lookalike.group(1).lower() != "human gate":
+            lookalike = None
         exact = FIELD_LINE_RE.match(line)
         if lookalike and not misplaced and not (exact and exact.group(1).strip() in FIELDS):
             field = lookalike.group(1).title()
-            problems.append(f"{field} must be written as **{field}**: value")
+            problems.append(f"{field} must be written as **{field}**: value; if {line.strip()!r} is not that field, reword it")
     if not TASK_ID_RE.fullmatch(name):
         problems.append("Task ID must look like TASK-123")
     elif "Task ID" in task and values.get("Task ID", [name])[0] != name:

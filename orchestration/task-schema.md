@@ -37,7 +37,7 @@ A value may run over several lines, for example a bulleted list under `Acceptanc
 | `Blocked: reason`, `On Hold: reason`, `Awaiting: reason` | Stopped. Once resolved, set it to `Ready`, or `Plan Approved` if it was being built |
 | `Done`, `Complete`, `Approved` | Finished. Counts only if the latest factory run of the task passed |
 
-`Dependencies` lists task IDs or `None`. Put each `Evidence Required` path in backticks. Every one must exist and
+`Dependencies` lists task IDs or `None`. Put each `Evidence Required` path in backticks; text without them is not checked. Every one must exist and
 have content when the task is done, and at least one must have changed.
 
 `Gate Impact: advances gate` marks a decision only the operator makes. It counts as done only after

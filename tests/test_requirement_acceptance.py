@@ -753,7 +753,7 @@ class RequirementAcceptanceTests(unittest.TestCase):
 
     def test_generated_project_validation_commands_work(self):
         parent = Path(self.tmp.name) / "generated-validate"
-        self.expect(self.cli("init_project", "validate-me", str(parent)), 0)
+        self.expect(self.cli("init_project", "validate-me", str(parent), "--allow-untracked"), 0)
         project = parent / "validate-me"
         self.expect(self.run_command(sys.executable, "automation/validate_template.py", cwd=project), 0,
                     "whole-template validation passed")
@@ -888,7 +888,8 @@ class RequirementAcceptanceTests(unittest.TestCase):
     def test_NSR01_stdlib_only_instantiation_on_macos(self):
         # -I ignores environment/user site; -S disables site-packages entirely.
         parent = Path(self.tmp.name) / "stdlib"
-        self.expect(self.run_command(sys.executable, "-I", "-S", "automation/init_project.py", "stdlib-fixture", str(parent)), 0)
+        self.expect(self.run_command(sys.executable, "-I", "-S", "automation/init_project.py", "stdlib-fixture", str(parent),
+                                     "--allow-untracked"), 0)
         self.assertTrue((parent / "stdlib-fixture/.codex/agents/runtime-manifest.json").exists())
 
     def test_NSR01_cross_platform_adapter_contract(self):

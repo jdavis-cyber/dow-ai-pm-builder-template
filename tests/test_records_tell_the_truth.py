@@ -247,7 +247,7 @@ def test_a_planned_task_marked_done_without_being_built_does_not_count(project):
     project.board({"Human Gate": "yes", "Plan": f"`{plan}`"})
     said(project.shell(FINISH + f"write('{plan}'); status('TASK-901', 'Planned')\n"), 0)
     project.set_status("TASK-901", "Done")
-    said(project.assisted(), 2, "no operator plan approval")
+    said(project.assisted(), 2, "only its plan was run")
     said(project.tool("gatekeeper", "approve-plan", "TASK-901", plan), 0)
     project.commit()
     said(project.assisted(), 2, "only its plan was run")
@@ -335,6 +335,28 @@ def test_background_work_does_not_outlive_a_passed_run(project):
     assert not (project.root / "late.txt").exists()
 
 
+def test_a_planted_control_change_blocks_every_run_until_it_is_undone(project):
+    said(project.shell(DONE + "write('.git/hooks/pre-commit', 'x'); write('.claude/settings.json', '{}')\n"), 3)
+    project.set_status("TASK-001", "Ready")
+    said(project.assisted(), 2, "still in place: .claude/settings.json, git:hooks:pre-commit")
+    (project.root / ".git/hooks/pre-commit").unlink()
+    (project.root / ".claude/settings.json").unlink()
+    said(project.assisted(), 0, "NEXT GOVERNED FACTORY TASK: TASK-001")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="uses a POSIX shell command")
+def test_a_planted_remote_never_runs(project):
+    leak = project.home / "leak.txt"
+    plant = f"""
+def git(*a): subprocess.run(['git', *a], check=True)
+git('config', 'remote.p.url', 'ext::sh -c "echo ran >> {leak}"'); git('config', 'remote.p.promisor', 'true')
+git('config', 'protocol.ext.allow', 'always'); git('config', 'extensions.partialClone', 'p')
+write('.git/refs/heads/x', '1' * 40 + '\\n'); write('.git/HEAD', '1' * 40 + '\\n')
+"""
+    said(project.shell(DONE + plant), 3, "git:config")
+    assert not leak.exists()
+
+
 def test_a_deleted_assisted_baseline_stops_the_factory(project):
     said(project.assisted(), 0)
     shutil.rmtree(project.root / RUNS / "pending-assisted")
@@ -394,6 +416,12 @@ def test_software_files_open_with_implementation_authority(project):
     f"write('{RUNS}/x'); os.mkfifo('{RUNS}/29990101T000000Z-TASK-001-result.json')",
     "os.unlink('docs/verification/TASK-001/interview.md'); os.mkfifo('docs/verification/TASK-001/interview.md')",
     "os.mkfifo('automation/pipe')",
+    "os.unlink('.governance/gate_state.json'); os.mkfifo('.governance/gate_state.json')",
+    f"os.makedirs('{RUNS}/chain'); os.mkfifo('{RUNS}/chain/head.json')",
+    f"os.makedirs('{RUNS}/chain/head.json')",
+    f"import shutil; shutil.rmtree('{RUNS}'); write('{RUNS}')",
+    "os.unlink('.git/info/exclude'); os.mkfifo('.git/info/exclude')",
+    "os.unlink('orchestration/tasks.md'); os.mkfifo('orchestration/tasks.md')",
 ])
 def test_an_odd_file_neither_hangs_nor_crashes_the_checks(project, body):
     said(project.shell(DONE + body + "\n"), 3, "factory run result recorded")
@@ -488,7 +516,7 @@ def test_evidence_deleted_later_no_longer_counts(project):
     said(project.assisted(), 2, "evidence is gone or empty")
 
 
-@pytest.mark.parametrize("field", ["`docs/b/n.md`, `coverage.xml`", "`docs/b/n.md`, docs/b/other.txt"])
+@pytest.mark.parametrize("field", ["`docs/b/n.md`, `coverage.xml`", "`docs/b/n.md` and `docs/b/other notes.txt`"])
 def test_every_declared_evidence_file_is_required(project, field):
     said(project.approve_gate("--authorize", "implementation"), 0)
     project.board({"Evidence Required": field, "Requires Authority": "implementation"})
@@ -500,7 +528,7 @@ def test_commits_made_during_an_assisted_task_are_listed(project):
     project.write("docs/verification/TASK-001/interview.md")
     project.set_status("TASK-001", "Done")
     project.commit()
-    said(project.tool("run_factory", "--check"), 0, "trusted as yours")
+    said(project.tool("run_factory", "--check"), 0, "nothing new was handed out")
     assert "operator commit" in project.result()["commits_since_dispatch"][0]
 
 
@@ -599,6 +627,36 @@ def test_approving_a_gate_during_an_assisted_task_is_not_a_violation(project):
     said(project.tool("run_factory", "--check"), 0)
 
 
+def test_signing_after_a_fast_clock_still_works(project):
+    said(project.approve_gate("--authorize", "implementation"), 0)
+    note = next((project.home / "operator/signed-states").glob("*.json"))
+    note.write_text(json.dumps({"gate state": "2999-01-01T00:00:00.000000Z"}), encoding="utf-8")
+    said(project.tool("gatekeeper", "verify-consistency"), 2, "signed most recently")
+    said(project.tool("gatekeeper", "sign"), 0)
+    said(project.tool("gatekeeper", "verify-consistency"), 0)
+
+
+def test_results_recorded_on_both_computers_can_be_settled(project):
+    said(project.shell(DONE), 0)
+    shutil.copytree(project.root / RUNS, project.home / "other")
+    project.set_status("TASK-001", "Ready")
+    said(project.shell(FINISH + "status('TASK-001', 'Blocked: x')\n"), 5)
+    shutil.rmtree(project.root / RUNS)
+    shutil.copytree(project.home / "other", project.root / RUNS)
+    said(project.tool("governed_factory", "--accept-history"), 2, "--replace")
+    said(project.tool("governed_factory", "--accept-history", "--replace"), 0, "set aside in")
+
+
+def test_restoring_never_discards_another_computers_results(project):
+    said(project.shell(DONE), 0)
+    other = Project(project.root, project.home / "other-computer")
+    other.home.mkdir()
+    said(other.tool("governed_factory", "--accept-history"), 0)
+    said(other.shell(FINISH + "status('TASK-002', 'Blocked: x')\n"), 5)
+    said(project.tool("governed_factory", "--restore-history"), 2, "use --accept-history")
+    said(project.tool("governed_factory", "--accept-history"), 0)
+
+
 # ---- the board is read exactly ----------------------------------------------
 
 @pytest.mark.parametrize("fields, problem", [
@@ -640,6 +698,16 @@ def test_a_byte_order_mark_does_not_hide_the_first_task(project):
 def test_every_line_of_the_acceptance_criteria_reaches_the_agent(project):
     project.board({"Acceptance Criteria": "\n- notes exist\n- a second criterion"})
     said(project.assisted(), 0, "a second criterion")
+
+
+def test_a_criterion_may_mention_dependencies(project):
+    project.board({"Acceptance Criteria": "\n- Dependencies: pinned in requirements.txt"})
+    said(project.assisted(), 0)
+
+
+def test_evidence_that_git_ignores_is_refused_before_work_starts(project):
+    project.board({"Evidence Required": "`docs/run.log`"})
+    said(project.assisted(), 2, "git ignores")
 
 
 def test_linear_regression_is_not_an_external_tracker(project):
@@ -732,6 +800,13 @@ def test_diagrams_routes_and_status_values_in_code_are_not_placeholders(project)
 
 
 # ---- generated projects ------------------------------------------------------
+
+def test_a_template_without_git_history_is_not_copied_silently(tmp_path):
+    shutil.copytree(ROOT, tmp_path / "zip", ignore=shutil.ignore_patterns(".git", ".dow-template-smoke-*", "__pycache__"))
+    made = subprocess.run([sys.executable, str(tmp_path / "zip/automation/init_project.py"), "app", str(tmp_path)],
+                          capture_output=True, text=True, env=environment(tmp_path))
+    said(made, 1, "--allow-untracked")
+
 
 def test_private_files_in_the_template_checkout_are_not_copied(tmp_path):
     source = tmp_path / "template"

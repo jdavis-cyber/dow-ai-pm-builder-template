@@ -77,6 +77,8 @@ def main() -> None:
     parser.add_argument("parent", nargs="?", type=Path, default=TEMPLATE_ROOT.parent)
     parser.add_argument("--smoke-fixture", action="store_true",
                         help="initialize a disposable validation project without operator records")
+    parser.add_argument("--allow-untracked", action="store_true",
+                        help="copy every file when the template is not its own git checkout, private ones included")
     args = parser.parse_args()
     project_name = args.project_name
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", project_name):
@@ -87,14 +89,17 @@ def main() -> None:
     if target.exists():
         raise SystemExit(f"ERROR: {target} already exists — refusing to overwrite.")
 
+    # Only what the template tracks is copied: a checkout can also hold keys, notes and filled forms.
+    listed = subprocess.run(["git", "ls-files", "-z"], cwd=TEMPLATE_ROOT, capture_output=True, text=True, check=False)
+    tracked = {TEMPLATE_ROOT / f for f in listed.stdout.split("\0") if f}
+    if not tracked and not args.allow_untracked:
+        raise SystemExit("ERROR: the template is not a git checkout, so private files in it can't be told apart. "
+                         "Clone it with git, or check the folder and add --allow-untracked.")
+
     print(f"▶ Instantiating project '{project_name}' from template...")
     target.mkdir(parents=True)
 
     # ── Factory scaffolding (copied verbatim) ──────────────────────────────
-    # Only what the template tracks: a checkout can also hold keys, notes and filled forms.
-    listed = subprocess.run(["git", "ls-files", "-z"], cwd=TEMPLATE_ROOT, capture_output=True, text=True, check=False)
-    tracked = {TEMPLATE_ROOT / f for f in listed.stdout.split("\0") if f}
-
     def skip(folder: str, names: list[str]) -> set[str]:
         """Names not to copy: caches, approvals and anything git doesn't track."""
         dropped = {"__pycache__", "plan-approvals", "gate-decisions"}.intersection(names)

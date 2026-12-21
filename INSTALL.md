@@ -6,6 +6,8 @@
 - Git
 - To run the test suite: pytest, on the Python version `requirements-ci.txt` supports
 
+Clone the template with git. A ZIP download has no history, so the generator can't tell private files apart.
+
 ## Validate the Template
 
 ```bash

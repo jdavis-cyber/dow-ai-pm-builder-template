@@ -27,6 +27,7 @@ no signed path led from Gate 1 to a build task.
   factory's own files, and files that steer or empower a tool in any folder, stay denied under every authority.
 - **Every stop has a way forward.** Copies of results and packets outside the project allow a restore, and a check
   that breaks is recorded as a violation.
+- **A control violation stays open** until the operator undoes it, so a second run can't start from it.
 
 ## Threat model
 
@@ -37,7 +38,7 @@ The factory assumes an agent that is mistaken or manipulated by content it reads
 | Agent grants itself authority or approves a gate | Signatures made with a key outside the project |
 | Agent writes outside its authority | Checked before dispatch, then compared after the run |
 | Agent hides a write (ignore rules, index flags, symlinks) | Direct hashing of control paths and git settings |
-| Agent plants code the factory runs later | Cached bytecode never loaded. Git settings, hooks and nested repositories checked before git reads any file |
+| Agent plants code the factory runs later | Cached bytecode never loaded. Git settings, hooks and nested repositories checked first, with git unable to fetch |
 | Agent leaves files that hang or crash the checks | Only regular files are read, and a failed check is recorded |
 | Agent slips an override row in before the operator signs | Changed register refused, granted rows named |
 | Approval copied to another project, or an old one restored | Project identifier and latest-signature record |
@@ -52,6 +53,10 @@ The factory assumes an agent that is mistaken or manipulated by content it reads
   or git settings afterwards is not reported.
 - A run that kills the factory is recorded as interrupted, but its writes are not checked. The message tells the
   operator what to review.
+- In assisted mode changed git settings and hooks are reported as a note, and provider settings are not watched,
+  because a person working in an assistant changes both.
+- Changes inside a repository that was already nested in the project, such as a submodule, are not audited.
+- A run that changes a finished task's evidence is noted in its result, not refused.
 - Ignored files outside the control paths are not audited, including any an agent hides with its own `.gitignore`.
 - Commits made while an assisted task is open are trusted as the operator's. The result lists them.
 - CI workflows, package scripts and tests are ordinary software files, so an agent with `implementation` can write

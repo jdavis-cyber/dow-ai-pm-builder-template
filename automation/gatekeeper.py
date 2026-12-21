@@ -17,7 +17,7 @@ import os
 import re
 import secrets
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 if __name__ == "__main__":
@@ -67,7 +67,8 @@ CONTROL_PREFIXES = (
 # run something on its own. Tools read them in any folder, so any folder counts.
 TOOL_SETTINGS = (
     ".claude", ".codex", ".gemini", ".cursor", ".opencode", ".agents", ".vscode", ".idea", ".mcp.json",
-    ".envrc", "opencode.json", "CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "AGENTS.override.md",
+    ".envrc", ".devcontainer", ".zed", ".windsurf", ".windsurfrules", ".cursorrules", ".aider.conf.yml",
+    "copilot-instructions.md", ".gitconfig", "opencode.json", "opencode.jsonc", "CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "AGENTS.override.md",
     "CODEX.md", "GEMINI.md", ".git", ".gitmodules", ".gitattributes",
 )
 PLANNING_PREFIXES = (
@@ -116,7 +117,7 @@ def implementation_override(state: dict) -> bool:
     if not state.get("override_register_sha256") or not state.get(SIGNATURE_FIELD) or signature_error(state):
         return False
     try:
-        content_bytes = (ROOT / OVERRIDE_REGISTER).read_bytes()
+        content_bytes = control_audit.read_regular(ROOT / OVERRIDE_REGISTER)
         if hashlib.sha256(content_bytes).hexdigest() != state["override_register_sha256"]:
             return False
         content = content_bytes.decode("utf-8")
@@ -255,7 +256,13 @@ def sign_state(state: dict, key: bytes) -> dict:
     """The state with a signature that is valid for this project only."""
     signed = {k: v for k, v in state.items() if k != SIGNATURE_FIELD}
     signed["project_id"] = project_id()
-    signed["signed_at_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    signed.pop("signed_at_utc", None)
+    moment = datetime.now(timezone.utc)
+    newest = _newest_signature(signed)
+    if newest:
+        # Always newer than the last one, even if that was signed by a computer whose clock is ahead.
+        moment = max(moment, parse_iso8601(newest) + timedelta(microseconds=1))
+    signed["signed_at_utc"] = moment.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
     signed[SIGNATURE_FIELD] = {
         "alg": "hmac-sha256",
         "value": hmac.new(key, _signed_payload(signed), hashlib.sha256).hexdigest(),
@@ -313,8 +320,8 @@ def _signed_record_error(record: dict, what: str) -> str:
 def _load_record(path: Path) -> dict | None:
     """A signed record as a dict, or None when missing or malformed."""
     try:
-        record = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        record = json.loads(control_audit.read_regular(path))
+    except (OSError, ValueError, RecursionError):
         return None
     return record if isinstance(record, dict) else None
 
@@ -508,7 +515,10 @@ def initial_state() -> dict:
 def load_state() -> dict:
     if not GATE_STATE.exists():
         return initial_state()
-    return json.loads(GATE_STATE.read_text(encoding="utf-8"))
+    try:
+        return json.loads(control_audit.read_regular(GATE_STATE))
+    except (OSError, RecursionError) as exc:
+        raise ValueError(f"gate state is unreadable: {exc}") from exc
 
 
 def rel(path: str) -> str:
@@ -673,7 +683,13 @@ def state_problems(state: dict) -> list[str]:
 
 
 def verify_consistency() -> int:
-    state = load_state()
+    try:
+        state = load_state()
+        if not isinstance(state, dict):
+            raise ValueError("gate state must be a JSON object")
+    except ValueError as exc:
+        print(f"CONSISTENCY ERROR: {exc}; restore {GATE_STATE.relative_to(ROOT).as_posix()} from git")
+        return 2
     errors = state_problems(state)
     problem = signature_error(state)
     if problem:

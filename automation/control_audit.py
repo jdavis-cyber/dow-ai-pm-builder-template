@@ -8,6 +8,7 @@ the files themselves before and after a run.
 from __future__ import annotations
 
 import hashlib
+import itertools
 import os
 import stat
 import subprocess
@@ -22,14 +23,54 @@ GIT_ENV = ("PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR", "SYSTE
 
 # Factory entry points never read __pycache__, and an agent that only runs a
 # validator can create one. Finder writes .DS_Store into any folder it shows.
-HARMLESS = {"__pycache__", ".DS_Store"}
+# Editors rewrite workspace.xml by themselves.
+HARMLESS = {"__pycache__", ".DS_Store", "workspace.xml"}
+GIT_TIMEOUT = 60  # seconds; a planted pipe in place of a file git reads would otherwise hang it
+_unusable: set[Path] = set()  # projects where git hung or its own files can't be read; not tried again
 
 
 def git(root: Path, *args: str, stdin: bytes | None = None) -> subprocess.CompletedProcess:
-    """Run git without the hooks, file-system monitor or environment a run could abuse."""
+    """Run git without the hooks, file-system monitor, network or environment a run could abuse."""
+    return _run(root, ["-c", "core.fsmonitor=false", "-c", f"core.hooksPath={os.devnull}", *args], stdin)
+
+
+def _run(root: Path, args: list[str], stdin: bytes | None = None) -> subprocess.CompletedProcess:
+    """Run git with a small environment and no way to fetch; a hang is a failure."""
+    if root in _unusable:
+        return subprocess.CompletedProcess(args, 124, b"", b"git is not usable here")
     env = {k: v for k, v in os.environ.items() if k.upper() in GIT_ENV}
-    return subprocess.run(["git", "-c", "core.fsmonitor=false", "-c", f"core.hooksPath={os.devnull}", *args],
-                          capture_output=True, cwd=root, env=env, input=stdin)
+    # A repository can name a command as the remote that supplies missing objects.
+    env.update(GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="none")
+    try:
+        return subprocess.run(["git", *args], capture_output=True, cwd=root, env=env, input=stdin, timeout=GIT_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        _unusable.add(root)
+        return subprocess.CompletedProcess(args, 124, b"", b"git timed out")
+
+
+def displace(path: Path) -> None:
+    """Move aside whatever sits where a record belongs, keeping it for review."""
+    for n in itertools.count(1):
+        aside = path.with_name(f"{path.name}.displaced-{n}")
+        if not os.path.lexists(aside):
+            os.rename(path, aside)
+            return
+
+
+def put(root: Path, path: Path, raw: bytes) -> None:
+    """Write a file inside the project without following a link or touching what one points to."""
+    folder = root
+    for part in path.parent.relative_to(root).parts:
+        folder = folder / part
+        if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
+            displace(folder)
+        folder.mkdir(exist_ok=True)
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        displace(path)
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    with open(temporary, "xb") as handle:
+        handle.write(raw)
+    os.replace(temporary, path)
 
 
 def read_regular(path: Path) -> bytes:
@@ -81,14 +122,21 @@ def git_controls(root: Path) -> dict[str, str | None] | None:
     and repositories nested in this one, which bring settings of their own.
     """
     found: dict[str, str | None] = {}
-    env = {k: v for k, v in os.environ.items() if k.upper() in GIT_ENV}
     for name in GIT_CONTROLS:
         # Not through git(): its hooksPath override would hide the real hooks folder.
-        shown = subprocess.run(["git", "rev-parse", "--git-path", name], capture_output=True, cwd=root, env=env)
+        shown = _run(root, ["rev-parse", "--git-path", name])
         if shown.returncode != 0:
             return None
         path = root / shown.stdout.decode("utf-8", "surrogateescape").strip()
         found.update({f"git:{name}:{f.relative_to(path).as_posix()}": _digest(f) for f in _files(path)})
+    if None in found.values():
+        _unusable.add(root)  # git would wait on the same file
+        return None
+    # Includes files a setting pulls in from elsewhere.
+    settings = _run(root, ["config", "--list", "--show-origin", "--includes"])
+    if settings.returncode != 0:
+        return None
+    found["git:settings in effect"] = hashlib.sha256(settings.stdout).hexdigest()
     listed = git(root, "ls-files", "-v", "-z")
     if listed.returncode != 0:
         return None

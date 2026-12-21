@@ -15,7 +15,7 @@ the gate state is valid only for the project it was made in. Never commit the ke
 ### Working on one project from two computers
 
 Once: copy your key, `~/.config/dow-factory/operator.key`, to the second computer yourself. Do not create a new
-one there. In a fresh clone, also run
+one there. If it already has a different key, back that up first, and sign the projects approved with it again. In a fresh clone, also run
 `python3 automation/install_subagents.py subagents/install-config.json .codex/agents`.
 
 Each time you switch:
@@ -24,17 +24,25 @@ Each time you switch:
    work without handing out the next task.
 2. Commit, push, and pull on the other computer as usual.
 3. There, run `python3 automation/governed_factory.py --accept-history`. It lists the results added elsewhere and
-   refuses if any earlier result was removed or changed.
+   refuses if any earlier result was removed or changed. Do this before starting work there.
+
+If both computers recorded results, keep the `docs/verification/factory-runs/` folder of one, run
+`--accept-history --replace` on the other, and set the tasks whose results you gave up to `Ready`.
+
+An approval signed on a branch is the newest one. Merge that branch before running the factory on another.
 
 ### Upgrading a project made with an earlier version
 
-1. Finish and commit open work. Replace the project's `automation/` folder, `orchestration/task-schema.md` and
-   `orchestration/OPERATING.md` with the new ones.
+1. Finish and commit open work. Generate a new project beside it with the same name, and copy over `automation/`,
+   `directives/`, `.gitattributes`, `CLAUDE.md`, `CODEX.md`, `AGENTS.md`, `GEMINI.md`,
+   `orchestration/task-schema.md` and `orchestration/OPERATING.md`. Keep your own edits to those files. Create a key
+   if you have none.
 2. Run `python3 automation/validate_tasks.py` and correct any value it names.
 3. Review `.governance/gate_state.json`, then run `python3 automation/gatekeeper.py sign`.
 4. For each gate already marked `Done`, run `approve-gate` with its decision record (see Gates below), and
    `approve-plan` for each approved plan.
-5. Commit.
+5. Commit, then run the factory. If it says a finished task's evidence is gone, restore the file or correct that
+   task's Evidence Required.
 
 ## The loop
 
@@ -86,6 +94,7 @@ If the factory reports a broken evidence trail:
 
 - A run deleted or changed an earlier result: `python3 automation/governed_factory.py --restore-history`.
 - The project moved from another computer or folder: `python3 automation/governed_factory.py --accept-history`.
+- It says an earlier run's changes are still in place: undo them, for example a planted git hook.
 - It names a file the factory did not write: review it, then delete it.
 
 A task marked `Done` counts only if its latest run passed. Setting it to `Done` by hand after a violation or

@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-import hashlib, json, pathlib, sys
+import hashlib, json, os, pathlib, sys
+if __name__ == '__main__':
+    sys.dont_write_bytecode, sys.pycache_prefix = True, os.devnull  # see gatekeeper.py
+import control_audit
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ACCOUNTABLE = ["requirements-ba","user-story-ba","ui-ux-designer","architecture-se","database-engineer","backend-developer","frontend-developer","pipeline-devops","performance-devops","qa-engineer","automation-test-engineer","scrum-master","program-analyst","documentation-se","security-compliance-officer"]
 
 def sha256_file(path):
-    return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
+    return hashlib.sha256(control_audit.read_regular(pathlib.Path(path))).hexdigest()
 
 def validate(path):
     path = pathlib.Path(path)
-    m = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        m = json.loads(control_audit.read_regular(path))
+    except (OSError, ValueError, RecursionError) as exc:
+        print(f"ERROR: runtime manifest unreadable: {exc}"); return False
     ok = True
     def err(msg):
         nonlocal ok
