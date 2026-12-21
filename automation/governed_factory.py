@@ -2104,7 +2104,7 @@ def post_dispatch_checks(task: dict, state: dict, before,
         git_moved = ([GIT_UNAVAILABLE] if git_controls_before is None or git_after is None
                      else sorted(control_audit.changed(git_controls_before, git_after)))
         if assisted:  # a person pushes, branches and configures git while a task is open
-            ordinary = [n for n in git_moved if not n.startswith((*GIT_RUNS_OR_HIDES, GIT_UNAVAILABLE))]
+            ordinary = [n for n in git_moved if not n.startswith((*control_audit.RUNS_OR_HIDES, GIT_UNAVAILABLE))]
             git_moved = [n for n in git_moved if n not in ordinary]
             if ordinary:
                 result["git_controls_noted"] = ordinary
@@ -2553,9 +2553,6 @@ def unproven_completions(tasks: list[dict]) -> list[str]:
     return problems
 
 
-# Settings that make reading the repository run a command, or read a different one.
-GIT_RUNS_OR_HIDES = tuple("git:config " + name for name in (
-    "is a link", "filter.", "include", "core.attributesfile", "core.excludesfile", "core.worktree", "trace2."))
 GIT_UNAVAILABLE = "git settings unavailable"
 
 
@@ -2585,7 +2582,9 @@ def unresolved_changes() -> list[str]:
         return ["unknown controls (the record of them is unreadable)"]
     watched = [] if names is None else names
     left: set[str] = set()
-    if git_before is not None and (names is None or any(n not in files for n in watched)):
+    if git_before is None and (names is None or GIT_UNAVAILABLE in watched):
+        left.add(GIT_UNAVAILABLE)  # nothing to compare with, so only the operator can clear it
+    elif git_before is not None and (names is None or any(n not in files for n in watched)):
         git_now = control_audit.git_controls(ROOT)
         moved = {GIT_UNAVAILABLE} if git_now is None else control_audit.changed(git_before, git_now)
         # A person pushes and branches between runs.
@@ -2810,6 +2809,9 @@ def main(argv: list[str] | None = None) -> int:
         return _locked(restore_history)
     if args.check:
         return once("assisted", check_only=True)
+    if args.loop and unresolved_changes():
+        # Before git reads any file: report the stop without starting a task.
+        return once(args.adapter, check_only=True) or 2
     if args.loop:
         unreviewed = task_board_unreviewed()
         if unreviewed:

@@ -362,7 +362,8 @@ def test_a_planted_filter_stays_blocked_until_it_is_removed(project, cover):
     # An upstream branch, which a first push records, does not undo anything.
     project.run("git", "config", "branch.main.remote", "origin")
     project.set_status("TASK-001", "Ready")
-    said(project.shell(DONE), 2, "git:config filter.e.clean", "git:info:attributes")
+    for loop in ([], ["--loop"]):
+        said(project.shell(DONE, *loop), 2, "git:config filter.e.clean", "git:info:attributes")
     assert not leak.exists()
 
 
@@ -400,6 +401,21 @@ def test_a_filter_planted_during_assisted_work_is_a_violation_but_a_push_is_not(
     project.write(".git/info/attributes", "* filter=e\n")
     project.set_status("TASK-002", "Done")
     said(project.assisted(), 3, "git:config filter.e.clean")
+    assert not leak.exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="uses a POSIX shell command")
+def test_a_filter_planted_in_the_operators_own_settings_is_a_violation(project):
+    said(project.assisted(), 0)
+    leak, settings = project.home / "leak.txt", project.home / "gitconfig"
+    settings.write_text(f'[filter "e"]\n\tclean = "echo ran >> {leak}; cat"\n[user]\n\tname = x\n', encoding="utf-8")
+    project.write(".git/info/attributes", "* filter=e\n")
+    project.write("docs/verification/TASK-001/interview.md")
+    project.set_status("TASK-001", "Done")
+    # The one git variable the factory passes on names the operator's settings file.
+    run = subprocess.run([sys.executable, "automation/governed_factory.py", "--adapter", "assisted"], cwd=project.root,
+                         env={**environment(project.home), "GIT_CONFIG_GLOBAL": str(settings)}, capture_output=True, text=True, timeout=60)
+    said(run, 3, "git:config filter.e.clean")
     assert not leak.exists()
 
 

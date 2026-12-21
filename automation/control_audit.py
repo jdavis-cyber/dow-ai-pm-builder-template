@@ -26,6 +26,9 @@ GIT_ENV = ("PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR", "SYSTE
 # Factory entry points never read __pycache__, and an agent that only runs a
 # validator can create one. Finder writes .DS_Store into any folder it shows.
 HARMLESS = {"__pycache__", ".DS_Store"}
+# Settings that make reading the repository run a command, or read a different one.
+RUNS_OR_HIDES = tuple("git:config " + name for name in (
+    "is a link", "filter.", "include", "core.attributesfile", "core.excludesfile", "core.worktree", "trace2."))
 GIT_TIMEOUT = 60  # seconds; a planted pipe in place of a file git reads would otherwise hang it
 _unusable: set[Path] = set()  # projects where git hung or its own files can't be read; not tried again
 
@@ -126,7 +129,8 @@ def _settings(root: Path) -> dict[str, str] | None:
     """Every git setting in effect: this repository's one by one, the rest as one entry.
 
     One by one, a push that records an upstream branch can't be mistaken for
-    undoing another change. The operator's own settings stay out of the record.
+    undoing another change. The operator's own settings stay out of the record,
+    except the names of those that could run a command.
     """
     located = _run(root, ["rev-parse", "--git-path", "config"])
     path = root / located.stdout.decode("utf-8", "surrogateescape").strip()
@@ -144,7 +148,9 @@ def _settings(root: Path) -> dict[str, str] | None:
         key, _, value = setting.partition("\n")
         ours = origin.startswith("file:") and (root / origin[5:]).resolve() == path.resolve()
         # A setting's name can hold an address with a password in it.
-        name = "git:config " + re.sub(r"//[^/@]*@", "//***@", key) if ours else "git:config outside this repository"
+        name = "git:config " + re.sub(r"//[^/@]*@", "//***@", key)
+        if not ours and not name.startswith(RUNS_OR_HIDES):
+            name = "git:config outside this repository"
         values.setdefault(name, []).append(value if ours else origin + "\0" + setting)
     return {name: hashlib.sha256("\0".join(v).encode("utf-8", "surrogateescape")).hexdigest() for name, v in values.items()}
 
