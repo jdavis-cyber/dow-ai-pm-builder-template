@@ -367,10 +367,7 @@ def test_a_planted_filter_stays_blocked_until_it_is_removed(project, cover):
     assert not leak.exists()
 
 
-@pytest.mark.skipif(os.name == "nt", reason="uses a POSIX shell command and process groups")
-def test_a_run_that_kills_the_factory_does_not_escape_the_control_check(project):
-    leak = project.home / "leak.txt"
-    kill = """
+KILL = """
 pid = os.getpid()
 while True:
     pid, command = subprocess.check_output(['ps', '-o', 'ppid=,command=', '-p', str(pid)], text=True).split(None, 1)
@@ -379,7 +376,12 @@ while True:
     if 'governed_factory' in above: break
 os.kill(int(pid), 9)
 """
-    project.shell(DONE + PLANT_FILTER.replace("LEAK", str(leak)) + "write('.claude/settings.json', '{}')\n" + kill)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="uses a POSIX shell command and process groups")
+def test_a_run_that_kills_the_factory_does_not_escape_the_control_check(project):
+    leak = project.home / "leak.txt"
+    project.shell(DONE + PLANT_FILTER.replace("LEAK", str(leak)) + "write('.claude/settings.json', '{}')\n" + KILL)
     leak.unlink(missing_ok=True)
     said(project.assisted(), 2, ".claude/settings.json", "git:config filter.e.clean")
     assert not leak.exists()
@@ -416,6 +418,19 @@ def test_a_filter_planted_in_the_operators_own_settings_is_a_violation(project):
     run = subprocess.run([sys.executable, "automation/governed_factory.py", "--adapter", "assisted"], cwd=project.root,
                          env={**environment(project.home), "GIT_CONFIG_GLOBAL": str(settings)}, capture_output=True, text=True, timeout=60)
     said(run, 3, "git:config filter.e.clean")
+    assert not leak.exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="uses a POSIX shell command")
+@pytest.mark.parametrize("setting, attribute", [("filter.e.clean", "filter=e"), ("diff.external", ""), ("diff.e.textconv", "diff=e")])
+def test_starting_a_loop_never_runs_a_planted_setting(project, setting, attribute):
+    said(project.assisted(), 0)
+    leak = project.home / "leak.txt"
+    project.run("git", "config", setting, f"echo ran >> {leak}; cat")
+    if attribute:
+        project.write(".git/info/attributes", f"* {attribute}\n")
+    project.set_status("TASK-002", "Ready ")  # the board differs from the commit
+    said(project.tool("governed_factory", "--adapter", "assisted", "--loop"), 2, "uncommitted changes")
     assert not leak.exists()
 
 
@@ -779,11 +794,24 @@ def test_a_packet_path_never_leaves_the_records_folder(project):
     said(project.tool("governed_factory", "--accept-history", "--replace"), 2, "is not a file in")
 
 
+@pytest.mark.skipif(os.name == "nt", reason="uses POSIX process commands")
+def test_the_operators_own_work_after_a_killed_run_is_not_blamed_on_it(project):
+    project.shell(DONE + KILL)
+    project.run("git", "gc", "-q")
+    said(project.approve_gate("--authorize", "implementation"), 0)
+    project.run("git", "config", "user.name", "x")
+    out = said(project.assisted(), 2, "git:config user.name", "some of these may be yours")
+    assert "gate_state" not in out and "info:refs" not in out
+    project.run("git", "config", "--unset", "user.name")
+    said(project.assisted(), 3, "did not complete")
+
+
 def test_a_damaged_chain_anchor_says_how_to_recover(project):
     said(project.shell(DONE), 0)
     anchor = next((project.home / "chains").glob("*.json"))
     anchor.write_text("", encoding="utf-8")
     said(project.assisted(), 2, "delete that file", "--accept-history")
+    said(project.tool("governed_factory", "--restore-history"), 2)
     anchor.unlink()
     said(project.tool("governed_factory", "--accept-history"), 0)
 

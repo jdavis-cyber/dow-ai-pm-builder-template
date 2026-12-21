@@ -1731,7 +1731,7 @@ def restore_history() -> int:
         if _fingerprint(path.relative_to(ROOT).as_posix()) != hashlib.sha256(copy.read_bytes()).hexdigest():
             control_audit.put(ROOT, path, copy.read_bytes())
             restored.append(path.relative_to(ROOT).as_posix())
-    if chain_anchor_path().is_file():
+    if anchor:
         control_audit.put(ROOT, LOG_DIR / CHAIN_HEAD, chain_anchor_path().read_bytes())
     print("Restored: " + (", ".join(restored) or "nothing was missing or changed"))
     problems = verify_run_chain()
@@ -1874,7 +1874,7 @@ def commit_audit(before, after) -> tuple[object, list[str], set[str]]:
             r = _git("rev-list", f"{head_before}..{head_after}")
             new_commits = r.stdout.decode().split() if r.returncode == 0 else None
         empty = _empty_tree() if not (head_before and head_after) else ""
-        diff = _git("diff", "--name-only", "-z", "--no-renames",
+        diff = _git("diff", "--no-ext-diff", "--no-textconv", "--name-only", "-z", "--no-renames",
                     head_before or empty or "", head_after or empty or "")
         if empty is None or new_commits is None or diff.returncode != 0:
             return "fail: git history unreadable", ["commit audit unavailable"], set()
@@ -2496,7 +2496,7 @@ def check_assisted_completions(tasks: list[dict]) -> tuple[int, set[str]]:
         operator_records = frozenset(gatekeeper.operator_records(since=record.get("dispatched_at_utc") or ""))
         print(f"ASSISTED MODE: checking completed {'planning for' if planning else 'task'} {task['Task ID']}")
         commits = _commits_since(record.get("head"))
-        listed = _git("log", "--format=", "--name-only", "-z", f"{record.get('head')}..HEAD") if commits else None
+        listed = _git("log", "--no-ext-diff", "--no-textconv", "--format=", "--name-only", "-z", f"{record.get('head')}..HEAD") if commits else None
         steering = sorted({p for p in listed.stdout.decode("utf-8", "replace").split("\0")
                            if p.strip() and gatekeeper.is_control_path(p.strip())}) if listed else []
         if steering:
@@ -2568,7 +2568,8 @@ def note_unresolved(names, git_before: dict | None, files_before: dict, implemen
     control is compared.
     """
     _store(_unresolved_path(), json.dumps({"names": None if names is None else sorted(names), "git": git_before,
-                                           "files": files_before, "implementing": implementing}, indent=2) + "\n")
+                                           "files": files_before, "implementing": implementing,
+                                           "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}, indent=2) + "\n")
 
 
 def unresolved_changes() -> list[str]:
@@ -2593,6 +2594,10 @@ def unresolved_changes() -> list[str]:
                  or everything and not n.startswith("git:config branch.")}
     if names is None:
         left |= control_audit.changed(files, control_snapshot({"implementation_authorized": note.get("implementing")}, "shell"))
+        left -= set(gatekeeper.operator_records(since=str(note.get("at") or "")))
+        if left:
+            print("NOTE: the factory was stopped during a run, so its changes were never checked. If you have worked "
+                  "on the project since, some of these may be yours")
     else:
         left |= {n for n in watched if n in files and control_audit.current(ROOT, n) != files[n]}
     return sorted(left)
@@ -2773,8 +2778,14 @@ def task_board_unreviewed() -> str:
     tracked = _git("ls-files", "--error-unmatch", rel_board)
     if tracked.returncode != 0:
         return f"{rel_board} is not committed (or git is unavailable); review and commit it first"
-    diff = _git("diff", "--quiet", "HEAD", "--", rel_board)
-    if diff.returncode != 0:
+    # Compared here, because git diff can run a filter or diff program a run configured.
+    committed = _git("show", f"HEAD:{rel_board}")
+    try:
+        on_disk = control_audit.read_regular(TASKS_FILE)
+    except OSError:
+        on_disk = None
+    if committed.returncode != 0 or on_disk is None or (
+            on_disk.replace(b"\r\n", b"\n") != committed.stdout.replace(b"\r\n", b"\n")):
         return f"{rel_board} has uncommitted changes; review the diff and commit it first"
     return ""
 

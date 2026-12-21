@@ -169,6 +169,7 @@ def git_controls(root: Path) -> dict[str, str | None] | None:
             return None
         path = root / shown.stdout.decode("utf-8", "surrogateescape").strip()
         found.update({f"git:{name}:{f.relative_to(path).as_posix()}": _digest(f) for f in _files(path)})
+    found.pop("git:info:refs", None)  # a list git gc writes for old web servers
     if None in found.values():
         _unusable.add(root)  # git would wait on the same file
         return None
