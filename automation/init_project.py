@@ -21,6 +21,7 @@ handed to the customer for accreditation review and deployment.
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -31,11 +32,14 @@ from pathlib import Path
 TEMPLATE_ROOT = Path(__file__).resolve().parent.parent
 
 SCAFFOLD_DIRS = ["directives", "subagents", "automation", ".agent", "memory", ".governance"]
-SCAFFOLD_FILES = ["CLAUDE.md", "CODEX.md", "GEMINI.md", "PROJECT.md", "KICKOFF.md", "SECURITY.md", "factory.config.example.json", "LICENSE", ".gitignore"]
+SCAFFOLD_FILES = ["CLAUDE.md", "CODEX.md", "GEMINI.md", "PROJECT.md", "KICKOFF.md", "SECURITY.md", "factory.config.example.json", "LICENSE",
+                  "THIRD_PARTY_LICENSES.md", ".gitignore"]
 ORCHESTRATION_FILES = [
     "system-spec-template.md",
     "task-board-template.md",
+    "task-schema.md",
     "sprint-zero-playbook.md",
+    "OPERATING.md",
     "escalation-template.md",
     "circuit-breaker-alert.md",
 ]
@@ -90,7 +94,9 @@ def main() -> None:
     for d in SCAFFOLD_DIRS:
         if args.smoke_fixture and d in {".governance", "memory"}:
             continue
-        shutil.copytree(TEMPLATE_ROOT / d, target / d)
+        # Approvals belong to the project they were given in, never to a copy of it.
+        shutil.copytree(TEMPLATE_ROOT / d, target / d,
+                        ignore=shutil.ignore_patterns("__pycache__", "plan-approvals", "gate-decisions"))
     for f in SCAFFOLD_FILES:
         shutil.copyfile(TEMPLATE_ROOT / f, target / f)
 
@@ -116,16 +122,12 @@ def main() -> None:
         (target / d / ".gitkeep").touch()
 
     # ── Authority store + override register start fail-closed ──────────────
-    if args.smoke_fixture:
-        import gatekeeper
-        (target / ".governance/gate_state.json").write_text(
-            json.dumps(gatekeeper.initial_state(), indent=2) + "\n", encoding="utf-8")
-        shutil.copyfile(TEMPLATE_ROOT / "automation/templates/override-register.md",
-                        target / gatekeeper.OVERRIDE_REGISTER)
-    else:
-        shutil.copyfile(TEMPLATE_ROOT / ".governance/gate_state.json", target / ".governance/gate_state.json")
-        shutil.copyfile(TEMPLATE_ROOT / ".governance/security-compliance/override-register.md",
-                        target / ".governance/security-compliance/override-register.md")
+    # Never from this checkout's own records: a copy would arrive already approved.
+    import gatekeeper
+    (target / ".governance/gate_state.json").write_text(
+        json.dumps(gatekeeper.initial_state(), indent=2) + "\n", encoding="utf-8")
+    shutil.copyfile(TEMPLATE_ROOT / "automation/templates/override-register.md",
+                    target / gatekeeper.OVERRIDE_REGISTER)
     shutil.copyfile(
         TEMPLATE_ROOT / "docs" / "architecture" / "adr-template.md",
         target / "docs" / "architecture" / "adr-template.md",
@@ -136,6 +138,7 @@ def main() -> None:
         "docs/handoff/project-continuation-guide.md",
         "docs/handoff/project-instantiation-checklist.md",
         "docs/handoff/repo-controls-checklist.md",
+        "docs/product/project-classification-inputs.md",
         "docs/templates/artifact-status-block.md",
         "docs/verification/evidence-index.md",
     ]:
@@ -145,6 +148,14 @@ def main() -> None:
         dst = target / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, dst)
+
+    project_md = target / "PROJECT.md"
+    project_md.write_text(project_md.read_text(encoding="utf-8").replace(
+        "# DoW AI PM Builder Template\n\n**Status**: Template / Scaffold",
+        f"# {project_name}\n\n**Status**: Draft / Not Approved\n"
+        "**Built with**: DoW AI PM Builder Template (see `TEMPLATE_PROVENANCE.md`)", 1).replace(
+        "This repo is the authoritative template package. Each generated project contains",
+        "This repo is one generated project. It contains", 1), encoding="utf-8")
 
     # ── Project memory starts blank ─────────────────────────────────────────
     (target / "memory").mkdir(exist_ok=True)
@@ -193,15 +204,21 @@ def main() -> None:
         "| `orchestration/` | System spec (single source of truth) and task board |\n"
         "| `directives/`, `.agent/`, `subagents/` | The pinned factory process governing this build |\n\n"
         "## Getting started\n\n"
-        "1. Open this directory in your AI coding agent — **Claude Code, Codex, or\n"
+        "The workspace already exists, so skip the instantiation steps in `KICKOFF.md`.\n\n"
+        "1. Once per computer, create your signing key: `python3 automation/gatekeeper.py init-operator-key`.\n"
+        "2. Open this directory in your AI coding agent — **Claude Code, Codex, or\n"
         "   Gemini CLI all work**; the matching coordination file (`CLAUDE.md`,\n"
         "   `CODEX.md`, `GEMINI.md`) carries the same governance protocol, so you can\n"
         "   switch providers mid-project without losing process state.\n"
-        '2. Instruct: **"Start a new project from the DoW AI PM Builder Template and begin Sprint Zero."**\n'
-        "3. Follow `KICKOFF.md`; the Sprint Zero / Phase 0 interview collects the\n"
-        "   mission, objectives, inputs, files, links, constraints, and authority\n"
-        "   boundaries. Implementation remains blocked until the spec is locked and\n"
-        "   Gate 1 clears.\n\n"
+        '3. Instruct: **"This project is already instantiated. Begin Sprint Zero."** The interviews collect\n'
+        "   the mission, objectives, inputs, constraints and authority boundaries.\n\n"
+        "## Working day to day\n\n"
+        "`orchestration/OPERATING.md` has the full loop. In short:\n\n"
+        "1. `python3 automation/run_factory.py` prints the next task. Your agent does it.\n"
+        "2. Review the work and commit it.\n"
+        "3. Run it again. It checks the finished task, records the result and prints the next one.\n"
+        "4. At a gate it stops for you. `python3 automation/gatekeeper.py approve-gate` signs your decision\n"
+        "   and the authority it grants. Source writes stay blocked until Gate 1 grants `implementation`.\n\n"
         "## Delivery\n\n"
         "This entire repository is the deliverable: deployable source plus the\n"
         "complete evidence package needed for security accreditation review.\n", encoding="utf-8"
@@ -234,7 +251,7 @@ def main() -> None:
     print("✔ Fresh git repo with initial commit; agent bundle materialized")
     print()
     print(f"Next: open {target} in your AI coding agent (Claude Code, Codex, or Gemini)")
-    print('  and instruct: "Start a new project from the DoW AI PM Builder Template and begin Sprint Zero."')
+    print('  and instruct: "This project is already instantiated. Begin Sprint Zero."')
     print("  Codex: review CODEX.md and trust .codex/config.toml; source starts read-only.")
 
 
@@ -242,6 +259,7 @@ if __name__ == "__main__":
     # Survive a console that is not UTF-8, e.g. cp1252 on Windows (AI-1151).
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     sys.dont_write_bytecode = True  # leave no __pycache__ behind in the project
+    sys.pycache_prefix = os.devnull  # never run cached bytecode; see gatekeeper.py
     import safe_console
     safe_console.make_console_safe()
     main()

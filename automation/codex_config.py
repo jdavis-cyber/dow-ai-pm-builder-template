@@ -13,6 +13,9 @@ from pathlib import Path
 import sys
 import tempfile
 
+if __name__ == "__main__":
+    sys.dont_write_bytecode, sys.pycache_prefix = True, os.devnull  # see gatekeeper.py
+
 import gatekeeper
 
 CODEX_CONFIG_PATH = Path(".codex/config.toml")
@@ -102,7 +105,6 @@ def main(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     # Survive a console that is not UTF-8, e.g. cp1252 on Windows (AI-1151).
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    sys.dont_write_bytecode = True  # leave no __pycache__ behind in the project
     import safe_console
     safe_console.make_console_safe()
     sys.exit(main())

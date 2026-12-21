@@ -44,13 +44,52 @@ def unresolved_label(line):
     return any(rx.search(line) for rx in UNRESOLVED_LABEL_RES)
 
 
+# Sections a locked spec must answer, by the start of their heading in the template.
+LOCKED_SECTIONS = ['Purpose & Problem Statement', 'Target Users & Permissions', 'Success Metrics & Constraints',
+                   'Technology Stack', 'Architecture Diagram', 'Non-Functional Requirements',
+                   'Database Schema', 'API Endpoints', 'Component Interfaces']
+TEMPLATE = pathlib.Path(__file__).resolve().parent.parent / 'orchestration' / 'system-spec-template.md'
+
+
+def _sections(txt):
+    """Text under each heading, up to the next heading of any level."""
+    sections, current, fenced = {}, None, False
+    for line in txt.splitlines():
+        if line.lstrip().startswith(('```', '~~~')):
+            fenced = not fenced
+        heading = None if fenced else re.match(r'#{1,6}\s+(.*)', line)
+        if heading:
+            current = sections.setdefault(heading.group(1).strip().lower(), [])
+        elif current is not None and line.strip() not in {'', '---'}:
+            current.append(line.strip())
+    return sections
+
+
+def unanswered_sections(txt):
+    """Required sections that are missing, empty, or still only the template's own text."""
+    template = {line.strip() for line in TEMPLATE.read_text(encoding='utf-8').splitlines()}
+    sections = _sections(txt)
+    return [name for name in LOCKED_SECTIONS
+            if not any(line not in template for title, lines in sections.items()
+                       if title.startswith(name.lower()) for line in lines)]
+
+
 def locked_problems(txt):
     """Lock readiness problems in a spec's text; empty when it can be locked."""
-    errors = []
+    errors = [f"lock readiness: section '{name}' is missing or has no project content; "
+              "answer it, or write N/A with the reason" for name in unanswered_sections(txt)]
+    if not re.search(r'^\**Project Name\**:\**[ \t]*\S', txt, re.M):
+        errors.append('lock readiness: Project Name is missing')
+    fenced = False
     for i, line in enumerate(txt.splitlines(), 1):
-        if PLACEHOLDER_RE.search(line) or 'TBD' in line or 'TODO' in line:
+        if line.lstrip().startswith(('```', '~~~')):
+            fenced = not fenced
+        # Brackets and words inside code are content: a Mermaid node, a route
+        # such as `[id]`, a status value such as `Pending`.
+        prose = '' if fenced else re.sub(r'`[^`]*`', '', line)
+        if PLACEHOLDER_RE.search(re.sub(r'\[[xX]\]', '', prose)) or 'TBD' in line or 'TODO' in line:
             errors.append(f"lock readiness line {i}: unresolved placeholder/TBD/TODO")
-        if unresolved_label(line):
+        if unresolved_label(prose):
             errors.append(f"lock readiness line {i}: unresolved status label remains")
     return errors
 
@@ -86,6 +125,7 @@ if __name__ == '__main__':
     # Survive a console that is not UTF-8, e.g. cp1252 on Windows (AI-1151).
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
     sys.dont_write_bytecode = True  # leave no __pycache__ behind in the project
+    sys.pycache_prefix = '/dev/null'  # never run cached bytecode; see gatekeeper.py
     import safe_console
     safe_console.make_console_safe()
     ap = argparse.ArgumentParser()

@@ -42,11 +42,14 @@ class GatekeeperAuthorizedWriteTests(unittest.TestCase):
         ok, _ = gatekeeper.check_action("write", "docs/x.md", {})
         self.assertTrue(ok)
 
-    def test_unknown_path_write_fails_closed_even_when_authorized(self):
-        ok, _ = gatekeeper.check_action(
-            "write", "random/x", {"implementation_authorized": True}
-        )
-        self.assertFalse(ok)
+    def test_authorized_build_covers_the_whole_project_but_not_the_factory(self):
+        for path in ["tests/test_app.py", ".github/workflows/ci.yml", "package.json", "Dockerfile"]:
+            self.assertFalse(gatekeeper.check_action("write", path, {})[0], path)
+            self.assertTrue(gatekeeper.check_action("write", path, {"implementation_authorized": True})[0], path)
+        for path in ["automation/gatekeeper.py", ".governance/gate_state.json", ".Governance/x", ".agent/souls/x.md",
+                     "subagents/x.toml", ".claude/settings.json", ".codex/config.toml", ".git/config", "CLAUDE.md",
+                     "factory.config.json", "../elsewhere.py", "docs/../automation/x.py"]:
+            self.assertFalse(gatekeeper.check_action("write", path, {"implementation_authorized": True})[0], path)
 
 
 class TaskNeedsHumanGateTests(unittest.TestCase):

@@ -22,7 +22,25 @@ Each machine-readable task block must use this Markdown shape:
 checks before dispatch. Use `none`, or a comma-separated list of:
 `implementation`, `source-admission`, `external-write`, `tracker-write`,
 `deploy`, `real-data`, `cdrl-submit`, `risk-accept`, `control-close`.
-Free text elsewhere in the task never adds or removes an authority check.
+Free text elsewhere in the task never removes an authority check. Wording that describes a controlled action,
+such as deploying, adds one.
+
+A value may run over several lines, for example a bulleted list under `Acceptance Criteria`.
+
+`Status` is one of:
+
+| Status | Meaning |
+|---|---|
+| `Backlog` | Proposed. Never dispatched until the operator sets it to `Ready` |
+| `Ready`, `Pending`, `In Progress` | Dispatched once its dependencies are done |
+| `Planned`, `Plan Approved` | See `Human Gate` below |
+| `Blocked: reason`, `On Hold: reason`, `Awaiting: reason` | Stopped. Set it to `Ready` once resolved |
+| `Done`, `Complete`, `Approved` | Finished. Counts only if the latest factory run of the task passed |
+
+`Dependencies` lists task IDs or `None`.
+
+`Gate Impact: advances gate` marks a decision only the operator makes. It counts as done only after
+`python3 automation/gatekeeper.py approve-gate TASK-001 <decision record>` signs it.
 
 Valid owner agents are the 15 accountable agents in `.agent/AGENT-ROSTER.md`.
 

@@ -14,6 +14,11 @@ def validate(path):
         nonlocal ok
         print(f"ERROR: {msg}")
         ok = False
+    try:
+        pinned = json.loads((ROOT / 'subagents/runtime-package-digests.json').read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pinned = {}
+        err('subagents/runtime-package-digests.json is missing or unreadable')
     agents = m.get('accountable_agents', [])
     names = [a.get('name') if isinstance(a, dict) else a for a in agents]
     if names != ACCOUNTABLE:
@@ -36,6 +41,9 @@ def validate(path):
         elif not a.get('sha256'):
             err(f"no sha256 recorded for {a.get('name')}; reinstall the runtime bundle")
         else:
+            # The manifest is generated and ignored by git; the committed digests decide.
+            if pinned.get(str(a.get('source', '')).removeprefix('subagents/')) != a['sha256']:
+                err(f"{a.get('name')} does not match the digest committed in runtime-package-digests.json")
             if sha256_file(materialized) != a['sha256']:
                 err(f"materialized {a.get('name')}.toml was modified after install")
             if src.exists() and sha256_file(src) != a['sha256']:
@@ -66,6 +74,7 @@ if __name__ == '__main__':
     # Survive a console that is not UTF-8, e.g. cp1252 on Windows (AI-1151).
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
     sys.dont_write_bytecode = True  # leave no __pycache__ behind in the project
+    sys.pycache_prefix = '/dev/null'  # never run cached bytecode; see gatekeeper.py
     import safe_console
     safe_console.make_console_safe()
     target = sys.argv[1] if len(sys.argv) > 1 else '.codex/agents/runtime-manifest.json'

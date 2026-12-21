@@ -1,7 +1,6 @@
 """AI-1152: locked specs reject every unresolved status label, and the
 dispatcher runs Lock 0 itself instead of trusting a verify.md.
 """
-import json
 from pathlib import Path
 import re
 import subprocess
@@ -13,6 +12,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from test_commit_audit import ShellAdapterFixture  # noqa: E402
+from filled_spec import filled_spec  # noqa: E402
 import governed_factory  # noqa: E402
 import validate_spec  # noqa: E402
 
@@ -20,11 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LOCK0 = "`python3 automation/validate_spec.py --mode locked orchestration/system_spec.md`"
 
 
-def resolved_spec() -> str:
-    """The spec template with every placeholder answered, as Lock 0 expects."""
-    text = (ROOT / "orchestration/system-spec-template.md").read_text(encoding="utf-8")
-    text = text.replace("[Draft / Validated]", "Validated")
-    return validate_spec.PLACEHOLDER_RE.sub("synthetic value", text)
+resolved_spec = filled_spec
 
 
 class LockedLabelTests(unittest.TestCase):
@@ -70,14 +66,14 @@ class LockedLabelTests(unittest.TestCase):
     def test_unresolved_labels_fail_locked_mode(self):
         for value in self.UNRESOLVED:
             with self.subTest(value=value):
-                result = self.check("Purpose: record synthetic notes\n" + value + "\n")
+                result = self.check(resolved_spec() + value + "\n")
                 self.assertEqual(result.returncode, 1, result.stdout)
-                self.assertIn("lock readiness line 2", result.stdout)
+                self.assertIn(f"lock readiness line {len(resolved_spec().splitlines()) + 1}:", result.stdout)
 
     def test_resolved_prose_passes_locked_mode(self):
         for value in self.RESOLVED:
             with self.subTest(value=value):
-                result = self.check(value + "\n")
+                result = self.check(resolved_spec() + value + "\n")
                 self.assertEqual(result.returncode, 0, result.stdout)
 
     def test_filled_template_passes_and_raw_template_fails(self):
@@ -143,7 +139,7 @@ class LockedLabelTests(unittest.TestCase):
         root = Path(tmp.name)
         for rel in ("orchestration/system_spec.md", *files):
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
-            (root / rel).write_text("spec\n", encoding="utf-8")
+            (root / rel).write_text(resolved_spec(), encoding="utf-8")
         patcher = mock.patch.object(governed_factory, "ROOT", root)
         patcher.start()
         self.addCleanup(patcher.stop)

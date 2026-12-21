@@ -133,9 +133,10 @@ def test_template_provider_files_document_codex_boundary():
 
 
 def test_init_project_surfaces_config_refusal(project, tmp_path):
-    # A generated project is itself a self-contained template. Corrupt its
-    # input state to exercise the real child's refusal during instantiation.
-    (project / ".governance/gate_state.json").write_text("[]", encoding="utf-8")
+    # The template's own state is never copied, so hand the new project a broken
+    # starting state to exercise the real child's refusal during instantiation.
+    with (project / "automation/gatekeeper.py").open("a", encoding="utf-8") as handle:
+        handle.write("\n\ndef initial_state():\n    return []\n")
     result = subprocess.run(
         [sys.executable, str(project / "automation/init_project.py"),
          "refused-project", str(tmp_path)],
@@ -401,7 +402,8 @@ def test_invalid_signature_and_incomplete_signoff_do_not_open_source(project, au
         {"approval_state": "approved", "implementation_authorized": "true", "decision": "wrong type"},
     ):
         (project / ".governance/gate_state.json").write_text(json.dumps(state), encoding="utf-8")
-        assert cli(project, "gatekeeper.py", "sign").returncode == 0
+        refused = cli(project, "gatekeeper.py", "sign")
+        assert refused.returncode == 2 and "nothing signed" in refused.stdout
         assert refresh_config(project) == 0
         assert_source_access(project, "read")
     path = project / ".governance/gate_state.json"

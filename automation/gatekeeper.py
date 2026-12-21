@@ -20,6 +20,13 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+if __name__ == "__main__":
+    # Neither read nor write cached bytecode: git ignores __pycache__, so a planted
+    # .pyc would otherwise run in place of the reviewed source.
+    sys.dont_write_bytecode, sys.pycache_prefix = True, os.devnull
+
+import task_board
+
 ROOT = Path.cwd()
 GATE_STATE = ROOT / ".governance" / "gate_state.json"
 PROTECTED_SOURCE_PREFIXES = (
@@ -35,6 +42,25 @@ PROTECTED_SOURCE_PREFIXES = (
 # audit flags any adapter change here.
 AUTHORITY_PREFIXES = (
     ".governance/",
+)
+# What governs the factory itself: its code, roles, provider settings and git
+# internals. No task may change these, whatever has been authorized.
+CONTROL_PREFIXES = (
+    *AUTHORITY_PREFIXES,
+    "automation/",
+    "subagents/",
+    ".agent/",
+    ".codex/",
+    ".claude/",
+    ".gemini/",
+    ".git/",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "CODEX.md",
+    "GEMINI.md",
+    "TEMPLATE_PROVENANCE.md",
+    "factory.config.json",
+    "factory.config.example.json",
 )
 PLANNING_PREFIXES = (
     "docs/",
@@ -56,6 +82,17 @@ AUTHORITY_FLAGS = (
     "risk_acceptance_authorized",
     "control_closure_authorized",
 )
+# The Requires Authority name of each flag, as task boards and approve-gate use it.
+AUTHORITY_NAMES = {
+    "implementation": "implementation_authorized",
+    "source-admission": "source_admission_authorized",
+    "tracker-write": "external_tracker_writes_authorized",
+    "deploy": "deployment_authorized",
+    "real-data": "real_data_or_api_authorized",
+    "cdrl-submit": "cdrl_submission_authorized",
+    "risk-accept": "risk_acceptance_authorized",
+    "control-close": "control_closure_authorized",
+}
 SIGNATURE_FIELD = "operator_signature"
 OPERATOR_KEY_ENV = "FACTORY_OPERATOR_KEY_FILE"
 OVERRIDE_REGISTER = Path(".governance/security-compliance/override-register.md")
@@ -166,8 +203,30 @@ def _signed_payload(state: dict) -> bytes:
     return json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
 
 
+def project_id() -> str:
+    """Identifies this project wherever it is checked out.
+
+    A generated project's provenance file names it and the moment it was
+    created, so an approval follows the project to another machine but does not
+    fit a different project. The template itself has no such file and is known
+    by its location.
+    """
+    try:
+        identity = (ROOT / "TEMPLATE_PROVENANCE.md").read_bytes().replace(b"\r\n", b"\n")
+    except OSError:
+        identity = str(ROOT.resolve()).encode()
+    return hashlib.sha256(identity).hexdigest()[:24]
+
+
+def _latest_signature_path() -> Path:
+    """Operator-side note of the newest signed gate state, so an older one can't return."""
+    return operator_key_path().parent / "signed-states" / f"{project_id()}.txt"
+
+
 def sign_state(state: dict, key: bytes) -> dict:
+    """The state with a signature that is valid for this project only."""
     signed = {k: v for k, v in state.items() if k != SIGNATURE_FIELD}
+    signed["project_id"] = project_id()
     signed[SIGNATURE_FIELD] = {
         "alg": "hmac-sha256",
         "value": hmac.new(key, _signed_payload(signed), hashlib.sha256).hexdigest(),
@@ -193,7 +252,50 @@ def signature_error(state: dict) -> str:
     expected = hmac.new(key, _signed_payload(state), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected, str(sig.get("value"))):
         return "operator signature does not match the gate state; the state was changed after signing"
+    if state.get("project_id") != project_id():
+        return ("gate state was signed for another project; review it, then run "
+                "`gatekeeper.py sign` here as the operator")
+    try:
+        latest = _latest_signature_path().read_text(encoding="utf-8").strip()
+    except OSError:
+        latest = ""  # nothing signed with this key store yet
+    if latest and latest != sig.get("value"):
+        return ("gate state is not the one the operator signed most recently; review it, then run "
+                "`gatekeeper.py sign` as the operator")
     return ""
+
+
+def _signed_record_error(record: dict, what: str) -> str:
+    """Empty when the operator signed this record for this project."""
+    key, problem = _read_operator_key()
+    if key is None:
+        return f"cannot verify {what}: {problem}"
+    sig = record.get(SIGNATURE_FIELD)
+    expected = hmac.new(key, _signed_payload(record), hashlib.sha256).hexdigest()
+    if not isinstance(sig, dict) or not hmac.compare_digest(expected, str(sig.get("value", ""))):
+        return f"{what} is not signed by the operator"
+    if record.get("project_id") != project_id():
+        return f"{what} was signed for another project"
+    return ""
+
+
+def _load_record(path: Path) -> dict | None:
+    """A signed record as a dict, or None when missing or malformed."""
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return record if isinstance(record, dict) else None
+
+
+def _project_file_digest(path: str) -> str | None:
+    """SHA-256 of a non-empty project file; None when missing, empty or outside the project."""
+    file = ROOT / path
+    try:
+        raw = file.read_bytes()
+    except (OSError, ValueError):
+        return None
+    return hashlib.sha256(raw).hexdigest() if raw.strip() and _inside_project(file) else None
 
 
 def plan_approval_path(task_id: str) -> Path:
@@ -202,26 +304,62 @@ def plan_approval_path(task_id: str) -> Path:
 
 def plan_approval_error(task_id: str, plan_path: str) -> str:
     """Empty when the operator signed an approval of this exact plan."""
-    path = plan_approval_path(task_id)
-    try:
-        record = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    record = _load_record(plan_approval_path(task_id))
+    if record is None:
         return f"no operator plan approval for {task_id}; run `gatekeeper.py approve-plan {task_id} <plan>`"
-    plan_file = ROOT / plan_path
-    try:
-        digest = hashlib.sha256(plan_file.read_bytes()).hexdigest()
-    except OSError:
+    digest = _project_file_digest(plan_path)
+    if digest is None:
         return f"plan {plan_path} for {task_id} is missing"
     if record.get("task_id") != task_id or record.get("plan") != plan_path or record.get("plan_sha256") != digest:
         return f"plan {plan_path} changed after it was approved, or the approval is for another task"
-    key, problem = _read_operator_key()
-    if key is None:
-        return "cannot verify plan approval: " + problem
-    sig = record.get(SIGNATURE_FIELD) or {}
-    expected = hmac.new(key, _signed_payload(record), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(expected, str(sig.get("value", ""))):
-        return f"plan approval for {task_id} is not signed by the operator"
-    return ""
+    return _signed_record_error(record, f"plan approval for {task_id}")
+
+
+def gate_decision_path(task_id: str) -> Path:
+    """Where the operator's signed decision for a gate task is kept."""
+    return ROOT / ".governance" / "gate-decisions" / f"{task_id}.json"
+
+
+def gate_decision_error(task_id: str) -> str:
+    """Empty when the operator signed the decision record of this gate task."""
+    record = _load_record(gate_decision_path(task_id))
+    if record is None:
+        return f"no operator gate decision for {task_id}; run `gatekeeper.py approve-gate {task_id} <decision record>`"
+    digest = _project_file_digest(str(record.get("decision_record", "")))
+    if record.get("task_id") != task_id or digest is None or record.get("decision_record_sha256") != digest:
+        return f"the decision record for {task_id} changed after it was signed, is missing, or is for another task"
+    return _signed_record_error(record, f"gate decision for {task_id}")
+
+
+def completion_error(task: dict) -> str:
+    """Why a task marked complete doesn't count: the operator approval it needs is missing."""
+    if task_board.is_gate_decision(task):
+        problem = gate_decision_error(task["Task ID"])
+        if problem:
+            return problem
+    return plan_approval_error(task["Task ID"], task_board.plan_path(task)) if task_board.human_gate(task) else ""
+
+
+def operator_records() -> set[str]:
+    """Governance files that carry the operator's own valid signature."""
+    signed = set()
+    for folder in ("plan-approvals", "gate-decisions"):
+        for path in (ROOT / ".governance" / folder).glob("*.json"):
+            record = _load_record(path)
+            if record is not None and not path.is_symlink() and not _signed_record_error(record, path.name):
+                signed.add(path.relative_to(ROOT).as_posix())
+    state = _load_record(GATE_STATE)
+    if state and SIGNATURE_FIELD in state and not signature_error(state) and not GATE_STATE.is_symlink():
+        signed.add(GATE_STATE.relative_to(ROOT).as_posix())
+        if _project_file_digest(OVERRIDE_REGISTER.as_posix()) == state.get("override_register_sha256"):
+            signed.add(OVERRIDE_REGISTER.as_posix())
+    return signed
+
+
+def _write_signed(path: Path, record: dict, key: bytes) -> None:
+    """Sign a record with the operator's key and save it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(sign_state(record, key), indent=2) + "\n", encoding="utf-8")
 
 
 def approve_plan(task_id: str, plan_path: str) -> int:
@@ -230,18 +368,56 @@ def approve_plan(task_id: str, plan_path: str) -> int:
     if key is None:
         print("REFUSAL: " + problem + "; run `gatekeeper.py init-operator-key` first")
         return 2
-    plan_file = ROOT / plan_path
-    if not plan_file.is_file() or not plan_file.read_bytes().strip():
-        print(f"REFUSAL: plan {plan_path} is missing or empty")
+    digest = _project_file_digest(plan_path)
+    if not task_board.TASK_ID_RE.fullmatch(task_id) or digest is None:
+        print(f"REFUSAL: plan {plan_path} is missing or empty, or {task_id} is not a task ID")
         return 2
-    record = sign_state({
-        "task_id": task_id,
-        "plan": plan_path,
-        "plan_sha256": hashlib.sha256(plan_file.read_bytes()).hexdigest(),
-    }, key)
-    plan_approval_path(task_id).parent.mkdir(parents=True, exist_ok=True)
-    plan_approval_path(task_id).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    _write_signed(plan_approval_path(task_id), {"task_id": task_id, "plan": plan_path, "plan_sha256": digest}, key)
     print(f"plan approved for {task_id}: {plan_path}; set the task status to Plan Approved")
+    return 0
+
+
+def approve_gate(task_id: str, record_path: str, authorize: str) -> int:
+    """Operator command: sign a gate decision and, if asked, the authority it grants."""
+    key, problem = _read_operator_key()
+    if key is None:
+        print("REFUSAL: " + problem + "; run `gatekeeper.py init-operator-key` first")
+        return 2
+    board = ROOT / "orchestration" / "tasks.md"
+    tasks = {t["Task ID"]: t for t in task_board.parse_tasks(task_board.read_board(board))} if board.is_file() else {}
+    task = tasks.get(task_id)
+    if task is None or not task_board.is_gate_decision(task):
+        print(f"REFUSAL: {task_id} is not a gate decision on the task board")
+        return 2
+    digest = _project_file_digest(record_path)
+    if digest is None:
+        print(f"REFUSAL: decision record {record_path} is missing, empty or outside the project")
+        return 2
+    granted = [a.strip() for a in authorize.split(",") if a.strip()]
+    unknown = [a for a in granted if a not in AUTHORITY_NAMES]
+    if unknown:
+        print(f"REFUSAL: unknown authority {', '.join(unknown)}; use {', '.join(AUTHORITY_NAMES)}")
+        return 2
+    if granted:
+        state = load_state()
+        problem = signature_error(state)
+        if problem:
+            print("REFUSAL: " + problem)
+            return 2
+        state.update(approval_state="approved", decision=f"{task_id}: {task['Title']}", decision_record=record_path,
+                     current_phase=f"Approved through {task_id}: {task['Title']}",
+                     **{AUTHORITY_NAMES[a]: True for a in granted})
+        problems = state_problems(state)
+        if problems:
+            print("REFUSAL: " + "; ".join(problems))
+            return 2
+        code = sign(state)
+        if code != 0:
+            return code
+    _write_signed(gate_decision_path(task_id), {
+        "task_id": task_id, "decision_record": record_path, "decision_record_sha256": digest,
+        "authorized": granted}, key)
+    print(f"gate decision signed for {task_id}: {record_path}; set the task status to Done and commit the change")
     return 0
 
 
@@ -267,19 +443,45 @@ def rel(path: str) -> str:
         return path.replace("\\", "/")
 
 
+def project_paths(path: str) -> set[str] | None:
+    """The path as written and with symlinks followed, relative to the project.
+
+    Both count: a link in src/ is a source write wherever it points, and a link
+    into .governance/ is an authority write wherever it sits. None when either
+    lies outside the project.
+    """
+    written = Path(os.path.normpath(ROOT / path.replace("\\", "/")))
+    names = set()
+    for spelling, root in ((written, ROOT), (written.resolve(), ROOT.resolve())):
+        try:
+            names.add(spelling.relative_to(root).as_posix())
+        except ValueError:
+            return None
+    return names
+
+
+def _under(name: str, prefixes: tuple[str, ...]) -> bool:
+    """Whether a path is one of the prefixes or inside one, ignoring case as macOS and Windows disks do."""
+    name = name.casefold()
+    return any(name == prefix.rstrip("/").casefold() or (prefix.endswith("/") and name.startswith(prefix.casefold()))
+               for prefix in prefixes)
+
+
 def is_planning_path(path: str) -> bool:
-    rp = rel(path)
-    return any(rp == prefix.rstrip("/") or rp.startswith(prefix) for prefix in PLANNING_PREFIXES)
+    return all(_under(name, PLANNING_PREFIXES) for name in project_paths(path) or [""])
 
 
 def is_authority_path(path: str) -> bool:
-    rp = rel(path)
-    return any(rp == prefix.rstrip("/") or rp.startswith(prefix) for prefix in AUTHORITY_PREFIXES)
+    return any(_under(name, AUTHORITY_PREFIXES) for name in project_paths(path) or [])
+
+
+def is_control_path(path: str) -> bool:
+    """Whether the path is one of the factory's own files, which no authority opens."""
+    return any(name == "." or _under(name, CONTROL_PREFIXES) for name in project_paths(path) or [])
 
 
 def is_protected_source_path(path: str) -> bool:
-    rp = rel(path)
-    return any(rp == prefix.rstrip("/") or rp.startswith(prefix) for prefix in PROTECTED_SOURCE_PREFIXES)
+    return any(_under(name, PROTECTED_SOURCE_PREFIXES) for name in project_paths(path) or [])
 
 
 def paths_in_text(text: str) -> list[str]:
@@ -329,14 +531,21 @@ def check_action(action: str, path: str | None = None, state: dict | None = None
         return True, "read/inspect/validate/plan actions are allowed"
 
     if action in {"write", "edit", "create"}:
+        if path and project_paths(path) is None:
+            return False, f"write target {path} is outside the project; fail closed"
         if path and is_authority_path(path):
             return False, f"write to governance authority record {rel(path)} blocked; only the operator changes authority"
+        if path and is_control_path(path):
+            return False, f"write to factory control file {rel(path)} blocked; no task may change the factory itself"
         if path and is_protected_source_path(path):
             if state.get("implementation_authorized", False):
                 return True, f"implementation/source write allowed for {rel(path)}; implementation_authorized is true"
             return False, f"implementation/source write blocked for {rel(path)}; implementation_authorized is false"
         if path and is_planning_path(path):
             return True, f"planning/governance write allowed for {rel(path)}"
+        if path and state.get("implementation_authorized", False):
+            # Tests, CI, build files and the rest of the software live outside src/.
+            return True, f"project write allowed for {rel(path)}; implementation_authorized is true"
         return False, f"write target {rel(path) if path else '<unspecified>'} is not clearly planning/governance scope; fail closed"
 
     if action in {"admit-source", "source-admission"}:
@@ -369,25 +578,25 @@ def status() -> int:
     return 0
 
 
-def verify_consistency() -> int:
-    state = load_state()
+def state_problems(state: dict) -> list[str]:
+    """Contradictions in a gate state, apart from its signature."""
     errors: list[str] = []
     approval = str(state.get("approval_state", "")).lower()
     if approval == "approved" and not (state.get("decision") or state.get("decision_record")):
         errors.append("approved gate state requires decision and/or decision_record")
     if state.get("implementation_authorized") and approval != "approved":
         errors.append("implementation_authorized cannot be true unless approval_state is approved")
-    for key in [
-        "source_admission_authorized",
-        "external_tracker_writes_authorized",
-        "deployment_authorized",
-        "real_data_or_api_authorized",
-        "cdrl_submission_authorized",
-        "risk_acceptance_authorized",
-        "control_closure_authorized",
-    ]:
-        if state.get(key) and not state.get("implementation_authorized", False) and key not in {"external_tracker_writes_authorized"}:
+    for key in AUTHORITY_FLAGS:
+        if not isinstance(state.get(key, False), bool):
+            errors.append(f"{key} must be true or false")
+        elif state.get(key) and not state.get("implementation_authorized", False) and key != "external_tracker_writes_authorized":
             errors.append(f"{key} is true while implementation_authorized is false; confirm this is intentional")
+    return errors
+
+
+def verify_consistency() -> int:
+    state = load_state()
+    errors = state_problems(state)
     problem = signature_error(state)
     if problem:
         errors.append(problem)
@@ -415,13 +624,18 @@ def init_operator_key() -> int:
     return 0
 
 
-def sign() -> int:
+def sign(state: dict | None = None) -> int:
     """Operator command: sign the reviewed gate state and override register."""
     key, problem = _read_operator_key()
     if key is None:
         print("REFUSAL: " + problem + "; run `gatekeeper.py init-operator-key` first")
         return 2
-    state = load_state()
+    state = load_state() if state is None else state
+    problems = state_problems(state) if isinstance(state, dict) else ["gate state must be a JSON object"]
+    if problems:
+        for problem in problems:
+            print("REFUSAL: nothing signed: " + problem)
+        return 2
     try:
         digest = hashlib.sha256((ROOT / OVERRIDE_REGISTER).read_bytes()).hexdigest()
     except FileNotFoundError:
@@ -433,7 +647,11 @@ def sign() -> int:
     signed = sign_state(state, key)
     GATE_STATE.parent.mkdir(parents=True, exist_ok=True)
     GATE_STATE.write_text(json.dumps(signed, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"gate state signed: {GATE_STATE.relative_to(ROOT)}")
+    _latest_signature_path().parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    _latest_signature_path().write_text(signed[SIGNATURE_FIELD]["value"] + "\n", encoding="utf-8")
+    granted = [flag for flag in AUTHORITY_FLAGS if signed.get(flag)]
+    print(f"gate state signed: {GATE_STATE.relative_to(ROOT)}; approval_state {signed.get('approval_state')}; "
+          f"grants {', '.join(granted) or 'nothing'}")
     from codex_config import refresh_if_present
 
     return refresh_if_present()
@@ -449,6 +667,10 @@ def main(argv: list[str] | None = None) -> int:
     ap = sub.add_parser("approve-plan", help="operator: approve a Human Gate task's written plan")
     ap.add_argument("task_id")
     ap.add_argument("plan")
+    ag = sub.add_parser("approve-gate", help="operator: sign a gate decision, and the authority it grants")
+    ag.add_argument("task_id")
+    ag.add_argument("decision_record")
+    ag.add_argument("--authorize", default="", help="comma-separated authorities to grant, e.g. implementation")
     chk = sub.add_parser("check-action")
     chk.add_argument("--action", required=True)
     chk.add_argument("--path", default="")
@@ -464,6 +686,8 @@ def main(argv: list[str] | None = None) -> int:
         return sign()
     if args.cmd == "approve-plan":
         return approve_plan(args.task_id, args.plan)
+    if args.cmd == "approve-gate":
+        return approve_gate(args.task_id, args.decision_record, args.authorize)
     if args.cmd == "check-action":
         ok, msg = check_action(args.action, args.path)
         print(("ALLOW: " if ok else "DENY: ") + msg)
@@ -474,7 +698,6 @@ def main(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     # Survive a console that is not UTF-8, e.g. cp1252 on Windows (AI-1151).
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    sys.dont_write_bytecode = True  # leave no __pycache__ behind in the project
     import safe_console
     safe_console.make_console_safe()
     sys.exit(main())

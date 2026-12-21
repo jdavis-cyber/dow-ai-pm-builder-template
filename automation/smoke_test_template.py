@@ -36,7 +36,7 @@ def main():
         kickoff=(project/'KICKOFF.md').read_text(encoding="utf-8")
         assert 'Start a new project from the DoW AI PM Builder Template and begin Sprint Zero.' in kickoff, 'kickoff protocol missing canonical phrase'
         readme=(project/'README.md').read_text(encoding="utf-8")
-        assert 'Start a new project from the DoW AI PM Builder Template and begin Sprint Zero.' in readme, 'generated README missing canonical kickoff phrase'
+        assert 'This project is already instantiated. Begin Sprint Zero.' in readme, 'generated README missing its kickoff phrase'
         run([sys.executable,str(project/'automation/validate_spec.py'),'--mode','draft',str(project/'orchestration/system_spec.md')], project, env=env)
         run([sys.executable,str(project/'automation/gatekeeper.py'),'verify-consistency'], project, env=env)
         factory_output=run([sys.executable,str(project/'automation/governed_factory.py'),'--adapter','assisted'], project, env=env)
@@ -52,6 +52,7 @@ if __name__ == '__main__':
     # Survive a console that is not UTF-8, e.g. cp1252 on Windows (AI-1151).
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
     sys.dont_write_bytecode = True  # leave no __pycache__ behind in the project
+    sys.pycache_prefix = '/dev/null'  # never run cached bytecode; see gatekeeper.py
     import safe_console
     safe_console.make_console_safe()
     main()

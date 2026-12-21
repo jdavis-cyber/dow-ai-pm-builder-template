@@ -145,6 +145,11 @@ def test_markdown_source_reference_is_refused(project, marker):
 ])
 def test_bare_declared_output_is_refused(project, field, value):
     board(project, **{"Human Gate": "yes", "Plan": "docs/plan.md", field: value})
+    if field == "Plan":  # a plan must be a path inside a folder, so the board itself is refused
+        result = cli(project)
+        assert result.returncode == 2 and "Makefile" in result.stdout
+        assert not (project / "docs/dispatched").exists()
+        return
     assert_refused(project, cli(project), "Makefile")
 
 

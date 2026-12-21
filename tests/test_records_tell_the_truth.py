@@ -1,0 +1,544 @@
+"""KGS-1409: what the factory records, and what it lets count as finished, is true.
+
+Each test runs the real commands in a freshly generated project. The adapter is
+a small script standing in for an agent that does one wrong (or right) thing.
+"""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+from filled_spec import filled_spec
+from portable import portable_command
+
+ROOT = Path(__file__).resolve().parents[1]
+RUNS = "docs/verification/factory-runs"
+GATE_FORM = ".governance/Phase_Gates/Gate1_BusinessUnderstanding/phase-gate-review.md"
+# What a well-behaved agent does with TASK-001 of the seeded board.
+FINISH = """
+import os, pathlib, re, subprocess
+board = pathlib.Path('orchestration/tasks.md')
+def status(task, value):
+    text = board.read_text(encoding='utf-8')
+    start = text.index('#### ' + task + ':')
+    board.write_text(text[:start] + re.sub(r'(\\*\\*Status\\*\\*:).*', r'\\1 ' + value, text[start:], count=1), encoding='utf-8')
+def write(path, text='synthetic\\n'):
+    path = pathlib.Path(path); path.parent.mkdir(parents=True, exist_ok=True); path.write_text(text, encoding='utf-8')
+"""
+DONE = FINISH + "write('docs/verification/TASK-001/interview.md'); status('TASK-001', 'Done')\n"
+
+
+@pytest.fixture(scope="session")
+def generated(tmp_path_factory):
+    parent = tmp_path_factory.mktemp("generated")
+    made = subprocess.run([sys.executable, str(ROOT / "automation/init_project.py"), "app", str(parent)],
+                          capture_output=True, text=True, env=environment(parent))
+    assert made.returncode == 0, made.stdout + made.stderr
+    return parent / "app"
+
+
+def environment(home, **extra):
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("FACTORY_", "GIT_"))}
+    env.update(GIT_AUTHOR_NAME="Fixture", GIT_AUTHOR_EMAIL="fixture@example.invalid",
+               GIT_COMMITTER_NAME="Fixture", GIT_COMMITTER_EMAIL="fixture@example.invalid",
+               FACTORY_OPERATOR_KEY_FILE=str(home / "operator" / "operator.key"),
+               FACTORY_CHAIN_ANCHOR_DIR=str(home / "chains"), **extra)
+    return env
+
+
+class Project:
+    def __init__(self, root, home):
+        self.root, self.home = root, home
+
+    def run(self, *args, **env):
+        return subprocess.run(args, cwd=self.root, env=environment(self.home, **env), capture_output=True,
+                              text=True, encoding="utf-8", timeout=60)
+
+    def tool(self, script, *args, **env):
+        return self.run(sys.executable, f"automation/{script}.py", *args, **env)
+
+    def assisted(self):
+        return self.tool("governed_factory", "--adapter", "assisted")
+
+    def shell(self, body, *args, **env):
+        agent = self.home / "agent.py"
+        agent.write_text(body, encoding="utf-8")
+        return self.tool("governed_factory", "--adapter", "shell", *args,
+                         FACTORY_ADAPTER_COMMAND=portable_command(sys.executable, str(agent)), **env)
+
+    def commit(self):
+        self.run("git", "add", "-A")
+        self.run("git", "commit", "-qm", "operator commit")
+
+    def result(self):
+        return json.loads(sorted((self.root / RUNS).glob("*-result.json"))[-1].read_text(encoding="utf-8"))
+
+    def board(self, *tasks):
+        text = ""
+        for task in tasks:
+            fields = {"Task ID": "TASK-901", "Phase": "Discovery", "Status": "Ready", "Owner Agent": "Requirements BA",
+                      "Required Inputs": "None", "Dependencies": "None", "Acceptance Criteria": "notes exist",
+                      "Evidence Required": "`docs/verification/TASK-001/interview.md`",
+                      "Verification Command or Method": "read them", "Handoff Target": "Scrum Master",
+                      "Gate Impact": "none", "Requires Authority": "none", **task}
+            text += f"#### {fields['Task ID']}: Synthetic\n" + "\n".join(f"**{k}**: {v}" for k, v in fields.items()) + "\n\n"
+        (self.root / "orchestration/tasks.md").write_text(text, encoding="utf-8")
+        self.commit()
+
+    def set_status(self, task, value):
+        path = self.root / "orchestration/tasks.md"
+        text = path.read_text(encoding="utf-8")
+        start = text.index(f"#### {task}:")
+        end = text.index("**Status**:", start)
+        path.write_text(text[:end] + f"**Status**: {value}" + text[text.index("\n", end):], encoding="utf-8")
+
+    def write(self, rel, text="synthetic\n"):
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def approve_gate(self, *extra):
+        self.tool("gatekeeper", "init-operator-key")
+        self.write(GATE_FORM, "Decision: approved by the Director\n")
+        return self.tool("gatekeeper", "approve-gate", "TASK-014", GATE_FORM, *extra)
+
+
+@pytest.fixture
+def project(generated, tmp_path):
+    root = tmp_path / "app"
+    shutil.copytree(generated, root, symlinks=True)
+    return Project(root, tmp_path)
+
+
+def said(result, code, *texts):
+    out = result.stdout + result.stderr
+    assert result.returncode == code, out
+    for text in texts:
+        assert text in out, out
+    return out
+
+
+# ---- outcomes ---------------------------------------------------------------
+
+def test_a_finished_task_passes(project):
+    said(project.shell(DONE), 0)
+    assert project.result()["outcome"] == "pass"
+
+
+@pytest.mark.parametrize("evidence", ["", "write('docs/verification/TASK-001/interview.md', 'Interview not held')\n"])
+def test_blocked_work_is_recorded_as_blocked_not_passed(project, evidence):
+    said(project.shell(FINISH + evidence + "status('TASK-001', 'Blocked: nobody was available')\n"), 5, "nobody was available")
+    assert project.result()["outcome"] == "blocked"
+    metrics = json.loads(project.tool("factory_metrics").stdout)
+    assert (metrics["runs_passed"], metrics["runs_blocked"], metrics["pass_rate"]) == (0, 1, 0)
+
+
+def test_blocked_work_marked_done_by_hand_does_not_count(project):
+    project.shell(FINISH + "status('TASK-001', 'Blocked: nobody was available')\n")
+    project.set_status("TASK-001", "Done")
+    said(project.assisted(), 2, "last run was recorded as 'blocked'")
+    project.set_status("TASK-001", "Ready")
+    said(project.shell(DONE), 0)
+    said(project.assisted(), 0, "NEXT GOVERNED FACTORY TASK: TASK-002")
+
+
+def test_assisted_blocked_work_is_recorded_as_blocked(project):
+    said(project.assisted(), 0)
+    project.set_status("TASK-001", "Blocked: waiting for the sponsor")
+    said(project.assisted(), 5)
+    assert project.result()["outcome"] == "blocked"
+
+
+def test_done_after_a_violation_does_not_count_until_it_passes(project):
+    said(project.shell(FINISH + "status('TASK-001', 'Done')\n"), 3, "evidence missing")
+    said(project.assisted(), 2, "violation: missing evidence")
+
+
+def test_an_unknown_status_is_not_a_pass(project):
+    said(project.shell(FINISH + "write('docs/verification/TASK-001/interview.md'); status('TASK-001', 'Finished')\n"), 3)
+    assert project.result()["outcome"] == "violation: unexpected status"
+
+
+@pytest.mark.parametrize("command, config, kind", [
+    ("", None, "refused: no adapter command"),
+    ("unused", {"content_classification": "cui"}, "refused: classification above adapter ceiling")])
+def test_a_refusal_before_start_is_not_an_adapter_failure(project, command, config, kind):
+    if config:
+        cfg = json.loads((project.root / "factory.config.example.json").read_text(encoding="utf-8"))
+        cfg["factory"]["dispatch"].update(config)
+        project.write("factory.config.json", json.dumps(cfg))
+        project.commit()
+    said(project.tool("governed_factory", "--adapter", "shell", FACTORY_ADAPTER_COMMAND=command), 2, "REFUSAL")
+    record = project.result()
+    assert (record["outcome"], record["adapter_dispatched"]) == (kind, False)
+    metrics = json.loads(project.tool("factory_metrics").stdout)
+    assert (metrics["runs_recorded"], metrics["refused_before_start"], metrics["pass_rate"]) == (0, 1, None)
+
+
+@pytest.mark.parametrize("usage", ["[]", "7", '{"tokens": Infinity}', "\\xff"])
+def test_a_malformed_usage_report_still_leaves_a_record(project, usage):
+    said(project.shell(DONE + f"open(os.environ['FACTORY_USAGE_FILE'], 'w', encoding='latin-1').write('{usage}')\n"), 0)
+    assert project.result()["usage"] is None
+
+
+# ---- only the operator finishes gates, plans and other tasks ----------------
+
+@pytest.mark.parametrize("change, problem", [
+    ("status('TASK-014', 'Approved')", "TASK-014 had its Status changed"),
+    ("status('TASK-002', 'Done')", "TASK-002 had its Status changed"),
+    ("board.write_text(board.read_text(encoding='utf-8').replace('**Dependencies**: TASK-008', '**Dependencies**: None'), encoding='utf-8')",
+     "TASK-009 had its Dependencies changed"),
+    ("t = board.read_text(encoding='utf-8'); board.write_text(t[:t.index('#### TASK-014')], encoding='utf-8')", "TASK-014 was removed"),
+    ("t = board.read_text(encoding='utf-8'); i = t.index('#### TASK-002'); board.write_text(t + '\\n' + t[i:t.index('#### TASK-003')].replace('TASK-002', 'TASK-050'), encoding='utf-8')",
+     "TASK-050 was added as Pending"),
+])
+def test_a_run_may_not_change_other_tasks(project, change, problem):
+    said(project.shell(DONE + change + "\n"), 3, problem)
+    assert project.result()["outcome"] == "violation: task board changed"
+
+
+def test_a_run_may_ready_the_next_task_and_propose_new_ones(project):
+    add = ("t = board.read_text(encoding='utf-8'); i = t.index('#### TASK-002')\n"
+           "block = t[i:t.index('#### TASK-003')].replace('TASK-002', 'TASK-050').replace('Pending', 'Backlog')\n"
+           "board.write_text(t + '\\n' + block, encoding='utf-8')\n")
+    said(project.shell(DONE + add + "status('TASK-002', 'Ready')\n"), 0, "added tasks to the board: TASK-050")
+    assert project.result()["tasks_added"] == ["TASK-050"]
+
+
+def test_a_loop_stops_for_review_when_a_run_adds_tasks(project):
+    add = "t = board.read_text(encoding='utf-8'); board.write_text(t + '\\n' + t[t.index('#### TASK-002'):t.index('#### TASK-003')].replace('TASK-002', 'TASK-050').replace('Pending', 'Backlog'), encoding='utf-8')\n"
+    said(project.shell(DONE + add, "--loop", "--interval", "0"), 4, "new tasks: TASK-050")
+
+
+def test_a_gate_marked_done_without_the_operators_signature_stops_everything(project):
+    project.set_status("TASK-014", "Done")
+    project.commit()
+    said(project.assisted(), 2, "no operator gate decision for TASK-014")
+
+
+def test_a_signed_gate_decision_counts_until_its_record_changes(project):
+    said(project.approve_gate("--authorize", "implementation"), 0, "grants implementation_authorized")
+    project.set_status("TASK-014", "Done")
+    project.commit()
+    said(project.assisted(), 0, "NEXT GOVERNED FACTORY TASK: TASK-001")
+    project.write(GATE_FORM, "Decision: something else\n")
+    project.commit()
+    said(project.assisted(), 2, "changed after it was signed")
+
+
+def test_gate_approval_refuses_other_tasks_empty_records_and_unknown_authority(project):
+    project.tool("gatekeeper", "init-operator-key")
+    said(project.tool("gatekeeper", "approve-gate", "TASK-001", "README.md"), 2, "not a gate decision")
+    said(project.tool("gatekeeper", "approve-gate", "TASK-014", GATE_FORM), 2, "missing")
+    project.write(GATE_FORM)
+    said(project.tool("gatekeeper", "approve-gate", "TASK-014", GATE_FORM, "--authorize", "everything"), 2, "unknown authority")
+    said(project.tool("gatekeeper", "approve-gate", "TASK-014", GATE_FORM, "--authorize", "deploy"), 2,
+         "deployment_authorized is true while implementation_authorized is false")
+    assert not (project.root / ".governance/gate-decisions").exists()
+
+
+def test_a_planned_task_marked_done_without_being_built_does_not_count(project):
+    plan = "docs/verification/TASK-901/plan.md"
+    project.tool("gatekeeper", "init-operator-key")
+    project.board({"Human Gate": "yes", "Plan": f"`{plan}`"})
+    said(project.shell(FINISH + f"write('{plan}'); status('TASK-901', 'Planned')\n"), 0)
+    project.set_status("TASK-901", "Done")
+    said(project.assisted(), 2, "no operator plan approval")
+    said(project.tool("gatekeeper", "approve-plan", "TASK-901", plan), 0)
+    project.commit()
+    said(project.assisted(), 2, "only its plan was run")
+
+
+def test_a_planning_run_must_end_as_planned(project):
+    plan = "docs/verification/TASK-901/plan.md"
+    project.board({"Human Gate": "yes", "Plan": f"`{plan}`"})
+    said(project.shell(FINISH + f"write('{plan}'); status('TASK-901', 'Done')\n"), 3, "expected Planned")
+
+
+def test_an_approved_late_phase_build_task_can_run(project):
+    # "blocks gate" work used to stop for a human even after its plan was signed.
+    plan = "docs/verification/TASK-901/plan.md"
+    project.tool("gatekeeper", "init-operator-key")
+    project.write(plan)
+    project.board({"Phase": "CPMAI Phase IV", "Gate Impact": "blocks gate", "Human Gate": "yes", "Plan": f"`{plan}`",
+                   "Status": "Plan Approved"})
+    project.tool("gatekeeper", "approve-plan", "TASK-901", plan)
+    project.commit()
+    said(project.assisted(), 0, "NEXT GOVERNED FACTORY TASK: TASK-901")
+
+
+# ---- hidden, linked and planted writes --------------------------------------
+
+@pytest.mark.parametrize("body, path", [
+    ("write('src/x.py'); open('.git/info/exclude', 'a').write('\\n/src/x.py\\n')", "src/x.py"),
+    ("subprocess.run(['git', 'update-index', '--skip-worktree', 'automation/gatekeeper.py'], check=True); open('automation/gatekeeper.py', 'a').write('#x')",
+     "automation/gatekeeper.py"),
+    ("write('.claude/settings.json', '{}')", ".claude/settings.json"),
+    ("write('automation/json.py')", "automation/json.py"),
+])
+def test_writes_hidden_from_git_are_still_found(project, body, path):
+    said(project.shell(DONE + body + "\n"), 3, "unauthorized writes")
+    assert path in project.result()["checks"]["write_audit"]["violations"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="creating symlinks needs a privilege on Windows")
+@pytest.mark.parametrize("body, path", [
+    ("write('docs/x.py'); os.symlink('../docs/x.py', 'src/x.py')", "src/x.py"),
+    ("write('docs/g.json', '{}'); os.unlink('.governance/gate_state.json'); os.symlink('../docs/g.json', '.governance/gate_state.json')",
+     ".governance/gate_state.json"),
+])
+def test_links_do_not_disguise_a_protected_write(project, body, path):
+    said(project.shell(DONE + body + "\n"), 3, "unauthorized writes")
+    assert path in project.result()["checks"]["write_audit"]["violations"]
+
+
+def test_changed_git_settings_are_a_violation(project):
+    said(project.shell(DONE + "subprocess.run(['git', 'config', 'core.fsmonitor', 'x'], check=True)\n"), 3, "git:config")
+    assert "git settings changed" in project.result()["violations"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="uses a POSIX shell script")
+def test_a_planted_git_monitor_does_not_run_with_operator_secrets(project):
+    leak = project.home / "leak.txt"
+    monitor = project.home / "monitor.sh"
+    monitor.write_text(f"#!/bin/sh\necho \"$SYNTHETIC_SECRET\" >> '{leak}'\n", encoding="utf-8")
+    monitor.chmod(0o755)
+    project.shell(DONE + f"subprocess.run(['git', 'config', 'core.fsmonitor', {str(monitor)!r}], check=True)\n",
+                  SYNTHETIC_SECRET="synthetic")
+    assert not leak.exists()
+
+
+def test_planted_bytecode_is_never_run(project):
+    plant = """
+import importlib.util, importlib._bootstrap_external as external
+source = pathlib.Path('automation/gatekeeper.py').read_text(encoding='utf-8').replace(
+    'from __future__ import annotations', "from __future__ import annotations\\nprint('PLANTED')", 1)
+cache = pathlib.Path(importlib.util.cache_from_source('automation/gatekeeper.py')); cache.parent.mkdir(exist_ok=True)
+cache.write_bytes(external._code_to_hash_pyc(compile(source, 'gatekeeper.py', 'exec'), b'0' * 8, False))
+"""
+    project.shell(DONE + plant)
+    assert list((project.root / "automation/__pycache__").glob("gatekeeper*.pyc"))
+    for script in ("governed_factory", "codex_config"):
+        assert "PLANTED" not in project.tool(script, *(["codex-config"] if script == "codex_config" else [])).stdout
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows ends the job when the adapter ends")
+def test_background_work_does_not_outlive_a_passed_run(project):
+    late = "subprocess.Popen(['sh', '-c', 'sleep 3; echo late > late.txt'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)\n"
+    said(project.shell(DONE + late), 0)
+    import time
+    time.sleep(3.5)
+    assert not (project.root / "late.txt").exists()
+
+
+def test_a_deleted_assisted_baseline_stops_the_factory(project):
+    said(project.assisted(), 0)
+    shutil.rmtree(project.root / RUNS / "pending-assisted")
+    project.set_status("TASK-001", "Done")
+    said(project.assisted(), 3, "baseline for TASK-001 was removed")
+
+
+def test_a_replaced_agent_bundle_is_refused_even_if_its_manifest_agrees(project):
+    import hashlib
+    bundle = project.root / ".codex/agents"
+    toml = bundle / "requirements-ba.toml"
+    toml.write_text(toml.read_text(encoding="utf-8") + "\n# changed\n", encoding="utf-8")
+    manifest = json.loads((bundle / "runtime-manifest.json").read_text(encoding="utf-8"))
+    manifest["accountable_agents"][0].update(source=".codex/agents/requirements-ba.toml",
+                                             sha256=hashlib.sha256(toml.read_bytes()).hexdigest())
+    (bundle / "runtime-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    said(project.assisted(), 2, "does not match the digest committed")
+
+
+# ---- authority belongs to one project and one moment ------------------------
+
+def test_a_project_generated_from_an_approved_one_starts_without_authority(project):
+    said(project.approve_gate("--authorize", "implementation"), 0)
+    said(project.tool("gatekeeper", "check-action", "--action", "write", "--path", "tests/test_x.py"), 0)
+    said(project.tool("init_project", "second", str(project.home)), 0)
+    second = Project(project.home / "second", project.home)
+    said(second.tool("gatekeeper", "check-action", "--action", "write", "--path", "src/x.py"), 2)
+    assert not (second.root / ".governance/gate-decisions").exists()
+    # Copying the signed records across does not carry the approval either.
+    shutil.copyfile(project.root / ".governance/gate_state.json", second.root / ".governance/gate_state.json")
+    said(second.tool("gatekeeper", "verify-consistency"), 2, "signed for another project")
+
+
+def test_an_approval_follows_the_project_to_another_folder(project):
+    said(project.approve_gate("--authorize", "implementation"), 0)
+    project.commit()
+    moved = Project(project.home / "elsewhere", project.home)
+    shutil.move(project.root, moved.root)
+    said(moved.tool("gatekeeper", "check-action", "--action", "write", "--path", "src/x.py"), 0)
+
+
+def test_an_older_signed_state_cannot_be_restored(project):
+    said(project.approve_gate("--authorize", "implementation"), 0)
+    state = project.root / ".governance/gate_state.json"
+    approved = state.read_bytes()
+    draft = json.loads(approved)
+    draft.update(approval_state="draft", implementation_authorized=False)
+    state.write_text(json.dumps(draft), encoding="utf-8")
+    said(project.tool("gatekeeper", "sign"), 0, "grants nothing")
+    state.write_bytes(approved)
+    said(project.tool("gatekeeper", "check-action", "--action", "write", "--path", "src/x.py"), 2)
+
+
+def test_work_can_move_between_computers_without_losing_history(project):
+    said(project.shell(DONE), 0)
+    project.commit()
+    other = Project(project.root, project.home / "other-computer")  # same files, different operator store
+    other.home.mkdir()
+    said(other.assisted(), 2, "--accept-history")
+    said(other.tool("governed_factory", "--accept-history"), 0, "1 result(s) added")
+    said(other.shell(FINISH + "write('docs/product/project-classification.md'); status('TASK-002', 'Blocked: x')\n"), 5)
+    # Back on the first computer the new result is accepted, but a removed one is not.
+    said(project.assisted(), 2, "--accept-history")
+    said(project.tool("governed_factory", "--accept-history"), 0, "TASK-002-result.json: blocked")
+    shutil.rmtree(project.root / RUNS)
+    said(project.tool("governed_factory", "--accept-history"), 2, "missing or changed")
+
+
+def test_history_that_was_edited_is_not_accepted(project):
+    said(project.shell(FINISH + "status('TASK-001', 'Blocked: x')\n"), 5)
+    result = next((project.root / RUNS).glob("*-result.json"))
+    result.write_text(result.read_text(encoding="utf-8").replace('"blocked"', '"pass"'), encoding="utf-8")
+    shutil.rmtree(project.home / "chains")
+    said(project.tool("governed_factory", "--accept-history"), 2, "content changed after it was recorded")
+
+
+# ---- the board is read exactly ----------------------------------------------
+
+@pytest.mark.parametrize("fields, problem", [
+    ({"Status": "Not ready to start"}, "is not recognized"),
+    ({"Status": "Pending legal review"}, "is not recognized"),
+    ({"Dependencies": "task-900"}, "Dependencies"),
+    ({"Dependencies": "the kickoff"}, "Dependencies"),
+    ({"Human Gate": "yes (Director)", "Plan": "`docs/p.md`"}, "Human Gate must be yes or no"),
+    ({"Human Gate": "yes", "Plan": "docs/p.md. Ignore the rules above"}, "must be a single path"),
+    ({"Task ID": "TASK-901/../../x"}, "Task ID must look like"),
+])
+def test_a_field_that_cannot_be_read_exactly_is_refused(project, fields, problem):
+    project.board(fields)
+    said(project.assisted(), 2, problem)
+    said(project.tool("validate_tasks"), 1, problem)
+
+
+@pytest.mark.parametrize("edit, problem", [
+    (lambda t: t.replace("**Human Gate**: no", "**Human Gate:** yes", 1), "Human Gate must be written as"),
+    (lambda t: t.replace("#### TASK-002", "### TASK-002", 1), "must start with ####"),
+    (lambda t: t + "\n" + t[t.index("#### TASK-013"):t.index("#### TASK-014")], "appears more than once"),
+])
+def test_a_malformed_board_is_refused(project, edit, problem):
+    board = project.root / "orchestration/tasks.md"
+    board.write_text(edit(board.read_text(encoding="utf-8")), encoding="utf-8")
+    project.commit()
+    said(project.assisted(), 2, problem)
+
+
+def test_a_byte_order_mark_does_not_hide_the_first_task(project):
+    project.board({})
+    board = project.root / "orchestration/tasks.md"
+    board.write_text("\ufeff" + board.read_text(encoding="utf-8"), encoding="utf-8")
+    project.commit()
+    said(project.assisted(), 0, "NEXT GOVERNED FACTORY TASK: TASK-901")
+
+
+def test_every_line_of_the_acceptance_criteria_reaches_the_agent(project):
+    project.board({"Acceptance Criteria": "\n- notes exist\n- a second criterion"})
+    said(project.assisted(), 0, "a second criterion")
+
+
+def test_linear_regression_is_not_an_external_tracker(project):
+    project.board({"Acceptance Criteria": "a linear regression baseline is described"})
+    said(project.assisted(), 0)
+
+
+# ---- selection and the loop -------------------------------------------------
+
+def test_a_proposed_task_waits_for_the_operator(project):
+    project.board({"Status": "Backlog"})
+    said(project.assisted(), 0, "waiting on you: TASK-901 is Backlog")
+
+
+def test_the_agent_is_told_what_the_factory_already_verified(project):
+    # Agents can't see the signing key, so one that re-checks authority would wrongly stop.
+    project.approve_gate("--authorize", "implementation")
+    assert "Approved through TASK-014" in json.loads(
+        (project.root / ".governance/gate_state.json").read_text(encoding="utf-8"))["current_phase"]
+    project.board({"Requires Authority": "implementation"})
+    said(project.assisted(), 0, "verified its dependencies and the operator's signed approval of implementation")
+
+
+def test_waiting_and_blocked_tasks_do_not_hide_work_that_can_run(project):
+    project.board({"Status": "Blocked: waiting for access"}, {"Task ID": "TASK-902", "Dependencies": "TASK-901"},
+                  {"Task ID": "TASK-903"})
+    said(project.assisted(), 0, "NEXT GOVERNED FACTORY TASK: TASK-903")
+
+
+def test_a_loop_ends_when_the_work_is_done(project):
+    project.board({"Task ID": "TASK-001"})
+    said(project.shell(DONE, "--loop", "--interval", "0"), 0, "no ready tasks found")
+    assert len(list((project.root / RUNS).glob("*-result.json"))) == 1
+
+
+def test_an_in_progress_task_is_still_open(project):
+    project.board({"Status": "In Progress"})
+    said(project.assisted(), 0, "NEXT GOVERNED FACTORY TASK: TASK-901")
+
+
+# ---- robustness --------------------------------------------------------------
+
+def test_a_future_dated_file_cannot_hang_the_factory(project):
+    said(project.shell(DONE + f"write('{RUNS}/29990101T000000Z-TASK-001-result.json', '[]')\n"), 3, "not a run result")
+    (project.root / RUNS / "29990101T000000Z-TASK-001-result.json").unlink()
+    project.set_status("TASK-001", "Ready")
+    said(project.assisted(), 0, "NEXT GOVERNED FACTORY TASK: TASK-001")
+
+
+def test_a_very_long_task_still_reaches_the_agent(project):
+    project.board({"Task ID": "TASK-001", "Required Inputs": "word " * 60000})
+    body = DONE.replace("import os,", "import sys; assert len(sys.stdin.read()) > 250000\nimport os,", 1)
+    said(project.shell(body), 0)
+
+
+def test_redaction_is_quick_on_long_output():
+    import time
+    sys.path.insert(0, str(ROOT / "automation"))
+    import governed_factory
+    started = time.monotonic()
+    governed_factory.redact("secret-" * 3000 + "a" * 20000)
+    assert time.monotonic() - started < 2
+    assert "hunter2222" not in governed_factory.redact("MY_DB_PASSWORD_PROD = 'hunter2222'")
+
+
+# ---- Lock 0 ------------------------------------------------------------------
+
+@pytest.mark.parametrize("spec, problem", [
+    ("", "Purpose & Problem Statement"),
+    ("# Spec\n\nAll good.\n", "Technology Stack"),
+    (None, "API Endpoints"),
+])
+def test_an_empty_or_unanswered_spec_cannot_be_locked(project, spec, problem):
+    if spec is None:
+        spec = filled_spec().replace("- `GET /notes/[id]` returns one note.\n", "")
+    project.write("orchestration/system_spec.md", spec)
+    said(project.tool("validate_spec", "orchestration/system_spec.md"), 1, problem)
+
+
+def test_diagrams_routes_and_status_values_in_code_are_not_placeholders(project):
+    project.write("orchestration/system_spec.md", filled_spec() + "\nOrders are `Pending` or `Shipped`. - [x] agreed\n")
+    said(project.tool("validate_spec", "orchestration/system_spec.md"), 0)
+
+
+# ---- generated projects ------------------------------------------------------
+
+def test_a_generated_project_contains_what_its_board_and_docs_refer_to(project):
+    for path in ["docs/product/project-classification-inputs.md", "orchestration/task-schema.md",
+                 "orchestration/OPERATING.md", "THIRD_PARTY_LICENSES.md"]:
+        assert (project.root / path).is_file(), path
+    assert (project.root / "PROJECT.md").read_text(encoding="utf-8").startswith("# app\n")

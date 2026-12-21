@@ -36,6 +36,7 @@ The 15 role packages define responsibilities and instructions; the runner does n
 
 - **Understand the workflow:** [Sprint Zero](orchestration/sprint-zero-playbook.md), [task schema](orchestration/task-schema.md) and [handoff record](directives/templates/agent-handoff-record.md).
 - **Evaluate locally:** follow [INSTALL.md](INSTALL.md) for setup and validation commands, then generate a project in an unused directory. Generation writes files and creates an initial Git commit.
+- **Run a project day to day:** see [Operating the Factory](orchestration/OPERATING.md).
 - **Choose how AI participates:** begin with assisted task packets; review the [adapter configuration](factory.config.example.json) before connecting a model runtime.
 - **Explore the gate templates:** [go/no-go template](directives/templates/go-no-go-recommendation.md) and the other templates under `directives/templates/`.
 

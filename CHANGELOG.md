@@ -6,6 +6,35 @@ follows SemVer aligned to the template's major revisions.
 
 ## [Unreleased]
 
+### End-to-end operation and approval integrity (KGS-1409, ADR-003)
+
+Added
+- `gatekeeper.py approve-gate` signs a gate decision and the authority it grants, so a project can move past
+  Gate 1 into building.
+- `governed_factory.py --accept-history` continues a project on a second computer after checking that nothing
+  recorded earlier was removed or changed.
+- `orchestration/OPERATING.md`, the operator's daily guide.
+
+Changed (existing projects may stop once with a message that says what to do)
+- A gate task marked `Done` counts only with a signed decision. A `Done` task counts only if its latest run passed.
+- `Status`, `Dependencies`, `Human Gate` and `Plan` accept only the values in `orchestration/task-schema.md`.
+- `Backlog` tasks wait for the operator. A task added by a run must start as `Backlog`.
+- Signatures belong to one project and only the latest signed gate state is valid. Sign existing projects again
+  with `gatekeeper.py sign` after upgrading.
+- With `implementation` granted, agents can write any project file except the factory's controls. Tests, CI and
+  build files were refused before.
+- A blocked task is recorded as `blocked` (exit 5), not as a pass. A task refused before it starts is recorded as
+  `refused` and left out of the pass rate.
+- A loop that runs out of ready tasks exits 0.
+
+Fixed
+- A run could approve other tasks, hide writes with git settings or symlinks, or plant cached bytecode that the
+  factory later ran.
+- An empty system spec passed Lock 0, and diagrams or route parameters in a complete one failed it.
+- Projects generated from an approved checkout inherited its approvals.
+- A malformed usage report, a very long task, a future-dated record or long output could stop or hang the factory.
+- Generated projects lacked files their own board and guides refer to.
+
 ### Fixed
 - Lock 0 checks both valid interpretations of an ambiguous Windows spec path.
 - Windows adapter waits now process console stops during a long dispatch. The

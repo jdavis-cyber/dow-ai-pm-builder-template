@@ -34,8 +34,8 @@
       "description": "Pipe the governed task prompt to any configured LLM/agent CLI.",
       "command_env": "FACTORY_ADAPTER_COMMAND",
       "examples": [
+        "claude -p --permission-mode acceptEdits --allowedTools \"Bash(python3 *)\"",
         "codex exec -",
-        "claude -p",
         "gemini -p",
         "opencode run --stdin",
         "hermes chat -q"

@@ -14,6 +14,7 @@ import sys
 import tempfile
 import unittest
 from datetime import datetime, timezone
+from filled_spec import filled_spec
 from portable import portable_command  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +28,7 @@ class RequirementAcceptanceTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(prefix="dow-req-")
         self.repo = Path(self.tmp.name) / "fixture"
         shutil.copytree(ROOT, self.repo, ignore=shutil.ignore_patterns(
-            ".git", ".codex", "__pycache__", ".pytest_cache", "requirement-remediation"))
+            ".git", ".codex", "__pycache__", ".pytest_cache", "requirement-remediation", ".dow-template-smoke-*"))
         self.events = []
         # Synthetic identity scoped to child processes, no global git config.
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("FACTORY_")}
@@ -170,28 +171,28 @@ class RequirementAcceptanceTests(unittest.TestCase):
     def test_SR04_locked_placeholder_and_TBD_rejected(self):
         for value in ["[Inject purpose]", "TBD", "TODO", "Reference Needed", "Pending", "Not Authoritatively Mapped"]:
             with self.subTest(value=value):
-                (self.repo / "spec.md").write_text("Purpose: " + value, encoding="utf-8")
-                self.expect(self.cli("validate_spec", "--mode", "locked", "spec.md"), 1)
+                (self.repo / "spec.md").write_text(filled_spec() + "Purpose: " + value, encoding="utf-8")
+                self.expect(self.cli("validate_spec", "--mode", "locked", "spec.md"), 1, "unresolved")
 
     def test_SR04_locked_explicit_Gap_rejected(self):
-        (self.repo / "spec.md").write_text("Purpose: Gap — owner decision outstanding\n", encoding="utf-8")
-        self.expect(self.cli("validate_spec", "--mode", "locked", "spec.md"), 1)
+        (self.repo / "spec.md").write_text(filled_spec() + "Purpose: Gap — owner decision outstanding\n", encoding="utf-8")
+        self.expect(self.cli("validate_spec", "--mode", "locked", "spec.md"), 1, "unresolved")
 
     def test_SR04_bounded_unresolved_Gap_markers_rejected(self):
         for value in ["Gap", "Gap: owner decision outstanding", "Gap - owner decision outstanding",
                       "Gap — owner decision outstanding", "Gap – owner decision outstanding", "(Gap)", "[Gap]"]:
             with self.subTest(value=value):
-                (self.repo / "spec.md").write_text("Purpose: " + value + "\n", encoding="utf-8")
-                self.expect(self.cli("validate_spec", "--mode", "locked", "spec.md"), 1)
+                (self.repo / "spec.md").write_text(filled_spec() + "Purpose: " + value + "\n", encoding="utf-8")
+                self.expect(self.cli("validate_spec", "--mode", "locked", "spec.md"), 1, "unresolved")
 
     def test_SR04_ordinary_gap_prose_remains_valid(self):
         for value in ["Air gap isolates the synthetic system", "Gap analysis completed", "Gapless record sequence", "No gap remains"]:
             with self.subTest(value=value):
-                (self.repo / "spec.md").write_text("Purpose: " + value + "\n", encoding="utf-8")
+                (self.repo / "spec.md").write_text(filled_spec() + "Purpose: " + value + "\n", encoding="utf-8")
                 self.expect(self.cli("validate_spec", "--mode", "locked", "spec.md"), 0)
 
     def test_SR04_locked_resolved_spec_accepted(self):
-        (self.repo / "spec.md").write_text("Purpose: record synthetic notes\nStatus: Validated\n", encoding="utf-8")
+        (self.repo / "spec.md").write_text(filled_spec(), encoding="utf-8")
         self.expect(self.cli("validate_spec", "--mode", "locked", "spec.md"), 0)
 
     def test_SR05_missing_authority_store_defaults_false(self):
@@ -233,11 +234,11 @@ class RequirementAcceptanceTests(unittest.TestCase):
                 p.write_text(original.replace(line + "\n", ""), encoding="utf-8")
                 self.expect(self.cli("validate_tasks", "orchestration/tasks.md"), 1, "missing task schema field")
         p.write_text(original.replace("Requirements BA", "Unknown Agent"), encoding="utf-8")
-        self.expect(self.cli("validate_tasks", "orchestration/tasks.md"), 1, "unknown owner")
+        self.expect(self.cli("validate_tasks", "orchestration/tasks.md"), 1, "unknown accountable owner")
 
     def test_SR10_unknown_owner_refused(self):
         self.board(**{"Owner Agent": "Unknown Agent"})
-        self.expect(self.cli("governed_factory", "--adapter", "assisted"), 2, "REFUSAL: unknown accountable owner")
+        self.expect(self.cli("governed_factory", "--adapter", "assisted"), 2, "unknown accountable owner")
 
     def test_SR10_incomplete_dependency_stops(self):
         self.board(**{"Dependencies": "TASK-900"})
@@ -336,7 +337,8 @@ class RequirementAcceptanceTests(unittest.TestCase):
         self.assertEqual(result["adapter_returncode"], 7)
         self.assertEqual(result["outcome"], "violation: adapter failure")
         self.assertEqual(result["violations"], ["adapter failure"])
-        self.assertEqual(result["checks"], {"commit_audit": "pass", "write_audit": "pass", "verified_labels": "pass",
+        self.assertEqual(result["checks"], {"commit_audit": "pass", "write_audit": "pass", "git_controls": "pass",
+                                            "task_board": "pass", "verified_labels": "pass",
                                             "task_packet": "pass",
                                             "evidence_exists": "pass", "evidence_changed": "pass",
                                             "status_transitioned": "pass"})

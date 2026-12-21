@@ -22,11 +22,18 @@ import socket
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+if __name__ == "__main__":
+    sys.dont_write_bytecode, sys.pycache_prefix = True, os.devnull  # see gatekeeper.py
+
+import control_audit
 import gatekeeper
 import validate_spec
+from task_board import (FIELDS, TASK_ID_RE, board_problems, gate_impact, human_gate,
+                        is_gate_decision, owner, parse_tasks, plan_path, read_board, required_authorities,
+                        status_kind, unexpected_changes)
 
 ROOT = Path.cwd()
 TASKS_FILE = ROOT / "orchestration" / "tasks.md"
@@ -52,11 +59,12 @@ DEFAULT_LIMITS = {
     "max_cost_usd": None,
 }
 OUTPUT_TAIL_CHARS = 20000
+STAMP_FORMAT = "%Y%m%dT%H%M%SZ"  # leads every packet and result file name
 CHAIN_ANCHOR_ENV = "FACTORY_CHAIN_ANCHOR_DIR"
 # Credential shapes scrubbed from anything copied into a run record.
 SECRET_PATTERNS = (
     re.compile(r"(?i)\b(bearer|token|authorization)[\"']?(\s*[:=]\s*|\s+)[\"']?[A-Za-z0-9._~+/=-]{12,}"),
-    re.compile(r"(?i)[\"']?\b[A-Za-z0-9_-]*(?:api[_-]?key|secret|token|password|passwd|credential)[A-Za-z0-9_-]*[\"']?\s*[:=]\s*[\"']?[^\s\"',}]{4,}"),
+    re.compile(r"(?i)[\"']?\b[A-Za-z0-9_-]{0,64}?(?:api[_-]?key|secret|token|password|passwd|credential)[A-Za-z0-9_-]{0,64}[\"']?\s{0,8}[:=]\s{0,8}[\"']?[^\s\"',}]{4,}"),
     re.compile(r"\b(?:sk|pk|rk)-[A-Za-z0-9_-]{16,}"),
     re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b"),
     re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
@@ -65,44 +73,12 @@ SECRET_PATTERNS = (
     re.compile(r"(?<=://)[^/\s:@]+:[^/\s@]+(?=@)"),
 )
 ADAPTER_TIMEOUT_EXIT = 124
+# Linux refuses a single environment value over 128 KiB. A longer prompt is on stdin only.
+MAX_PROMPT_ENV_BYTES = 100_000
 # After a timeout or stop has ended the adapter tree, wait at most this long for
 # its output pipes to close. A process that escaped the kill can hold them open.
 ADAPTER_DRAIN_TIMEOUT = 5.0
 
-ACCOUNTABLE = {
-    "Requirements BA",
-    "User Story BA",
-    "UI/UX Designer",
-    "Architecture SE",
-    "Database Engineer",
-    "Backend Developer",
-    "Frontend Developer",
-    "Pipeline DevOps",
-    "Performance DevOps",
-    "QA Engineer",
-    "Automation Test Engineer",
-    "Scrum Master",
-    "Program Analyst",
-    "Documentation SE",
-    "Security & Compliance Officer",
-}
-FIELDS = [
-    "Task ID",
-    "Phase",
-    "Status",
-    "Owner Agent",
-    "Required Inputs",
-    "Dependencies",
-    "Acceptance Criteria",
-    "Evidence Required",
-    "Verification Command or Method",
-    "Handoff Target",
-    "Gate Impact",
-    "Requires Authority",
-    "Human Gate",
-    "Plan",
-]
-LATE_PHASE_RE = re.compile(r"\bphase\s+(?:iv|v|vi|4|5|6)\b", re.IGNORECASE)
 # Requires Authority value -> gatekeeper action checked before dispatch.
 AUTHORITY_ACTIONS = {
     "implementation": ("write", "src/"),
@@ -116,7 +92,6 @@ AUTHORITY_ACTIONS = {
     "control-close": ("control-close", ""),
 }
 CLASSIFICATION_ORDER = ("public", "internal", "cui")
-TASK_ID_RE = re.compile(r"TASK-\d+")
 # Task text carrying these markings is CUI whatever the project declares.
 CUI_MARKING_RE = re.compile(r"\bCUI\b|controlled\s+unclassified|//\s*(?:SP-|NOFORN)|\bFOUO\b|for\s+official\s+use\s+only", re.IGNORECASE)
 # Environment the adapter always gets; anything else must be opted in by name.
@@ -128,8 +103,6 @@ ADAPTER_ENV_PASSTHROUGH = "FACTORY_ADAPTER_ENV_PASSTHROUGH"
 # Windows: start the adapter in its own process group (subprocess constant, defined here for POSIX tests).
 CREATE_NEW_PROCESS_GROUP = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
 CREATE_SUSPENDED = 0x00000004  # Windows: the process runs no code until it is resumed
-COMPLETE_PREFIXES = ("done", "complete", "completed", "approved")
-OPEN_PREFIXES = ("ready", "ready to start", "backlog", "pending")
 HUMAN_STOP_PATTERNS = (
     "pm/po decision",
     "human authorization",
@@ -177,45 +150,13 @@ def config_problems(cfg: dict) -> list[str]:
 
 
 def now_id() -> str:
-    return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-
-
-def parse_tasks(text: str) -> list[dict]:
-    chunks = re.split(r"(?=^####\s+)", text, flags=re.M)
-    tasks: list[dict] = []
-    for c in chunks:
-        m = re.match(r"####\s+([^:\n]+):?\s*(.*)", c)
-        if not m:
-            continue
-        task = {"Task ID": m.group(1).strip(), "Title": m.group(2).strip(), "raw": c}
-        for f in FIELDS:
-            mm = re.search(rf"\*\*{re.escape(f)}\*\*:\s*(.*)", c)
-            if mm:
-                task[f] = mm.group(1).strip()
-        tasks.append(task)
-    return tasks
+    return datetime.now(timezone.utc).strftime(STAMP_FORMAT)
 
 
 DISPATCHABLE = {"open", "plan-approved"}
-
-
-def human_gate(task: dict) -> bool:
-    return str(task.get("Human Gate", "")).strip().lower() == "yes"
-
-
-def status_kind(status: str) -> str:
-    s = status.strip().lower()
-    if s.startswith("plan approved"):
-        return "plan-approved"
-    if s.startswith("planned"):
-        return "blocked"
-    if s.startswith(COMPLETE_PREFIXES):
-        return "complete"
-    if s.startswith(OPEN_PREFIXES) or "ready to start" in s:
-        return "open"
-    if "awaiting" in s or "blocked" in s or "hold" in s:
-        return "blocked"
-    return "unknown"
+NO_READY_TASKS = "STOP: no ready tasks found"
+NOTHING_TO_DO = -1  # once(): the board has no work left; the process still exits 0
+BLOCKED_EXIT = 5  # the task was set to Blocked and needs a person
 
 
 def deps_complete(task: dict, tasks: list[dict]) -> tuple[bool, list[str]]:
@@ -234,27 +175,16 @@ def task_needs_human(task: dict) -> bool:
     There is no free-text escape: wording such as "planning only" elsewhere in
     the task cannot suppress the stop.
     """
-    gate = str(task.get("Gate Impact", "")).strip().lower()
-    if gate and gate not in {"none", "n/a"}:
+    if gate_impact(task):
         return True
     haystack = "\n".join(str(task.get(k, "")) for k in ["Title", "Status", "Acceptance Criteria", "Gate Impact", "Handoff Target"]).lower()
     return any(p in haystack for p in HUMAN_STOP_PATTERNS)
 
 
-def required_authorities(task: dict) -> list[str] | None:
-    """The task's structured Requires Authority values; None when absent or invalid."""
-    raw = str(task.get("Requires Authority", "")).strip().lower()
-    items = [v.strip() for v in raw.split(",") if v.strip()]
-    if not items or ("none" in items and len(items) > 1):
-        return None
-    if any(v != "none" and v not in AUTHORITY_ACTIONS for v in items):
-        return None
-    return [v for v in items if v != "none"]
-
-
 KEYWORD_ACTIONS = (
     (("implementation", "source write", "runtime write", "application source"), ("write", "src/")),
-    (("external tracker", "linear", "jira"), ("external-write", "")),
+    (("external tracker", "linear issue", "linear ticket", "linear project", "linear board", "linear workspace",
+      "in linear", "to linear", "jira"), ("external-write", "")),
     (("deploy", "hosted preview"), ("deploy", "")),
     (("cdrl submission", "cdrl completion"), ("cdrl-submit", "")),
 )
@@ -521,17 +451,31 @@ def upstream_tasks(task: dict, by_id: dict[str, dict]) -> list[dict]:
     return list(seen.values())
 
 
+def _stop_for_human(task: dict) -> str:
+    """The stop message for a task only the operator can decide."""
+    message = f"STOP: {task['Task ID']} appears to require human/PM/PO/gate input"
+    if is_gate_decision(task):
+        message += (f". To decide it, record the decision, run `python3 automation/gatekeeper.py approve-gate "
+                    f"{task['Task ID']} <decision record> [--authorize implementation]`, set the task to Done, "
+                    "commit, then run the factory again")
+    return message
+
+
 def select_next_task(tasks: list[dict]) -> tuple[dict | None, str]:
+    """The first task on the board that can run now, or why none can.
+
+    A task still waiting on another is passed over. Any other obstacle stops
+    here, so a gate or a refusal is never stepped around.
+    """
+    waiting: list[str] = []
     for task in tasks:
         kind = status_kind(task.get("Status", ""))
         if kind not in DISPATCHABLE:
             continue
-        owner = task.get("Owner Agent", "Unassigned").strip().strip("[]")
-        if owner not in ACCOUNTABLE:
-            return None, f"REFUSAL: unknown accountable owner for {task['Task ID']}: {owner}"
         ok, missing = deps_complete(task, tasks)
         if not ok:
-            return None, f"STOP: dependencies incomplete for {task['Task ID']}: {', '.join(missing)}"
+            waiting.append(f"{task['Task ID']}: {', '.join(missing)}")
+            continue
         # Nothing downstream of Lock 0 runs unless the spec still passes locked validation.
         by_id = {t["Task ID"]: t for t in tasks}
         lock0 = sorted({p for up in upstream_tasks(task, by_id) for p in lock0_spec_paths(up)})
@@ -539,26 +483,26 @@ def select_next_task(tasks: list[dict]) -> tuple[dict | None, str]:
         if problems:
             return None, (f"STOP: {task['Task ID']} follows Lock 0, but the spec no longer passes locked "
                           "validation: " + "; ".join(problems))
-        if required_authorities(task) is None:
-            return None, (f"REFUSAL: {task['Task ID']} has no valid Requires Authority field; "
-                          "declare none or the authorities it needs (see orchestration/task-schema.md)")
+        approved_plan = False
         if human_gate(task):
-            plan = str(task.get("Plan", "")).strip().strip("`")
             if kind == "open":
                 # Plan-before-build: a Human Gate task is first dispatched only to
                 # write its plan. The packet carries no authority, so the write
                 # audit flags anything beyond planning scope.
-                if not plan:
-                    return None, f"REFUSAL: {task['Task ID']} has Human Gate: yes but no Plan path"
                 task = dict(task, _plan_only=True)
             else:
-                problem = gatekeeper.plan_approval_error(task["Task ID"], plan)
+                problem = gatekeeper.plan_approval_error(task["Task ID"], plan_path(task))
                 if problem:
                     return None, "STOP: " + problem
+                approved_plan = True
         elif kind == "plan-approved":
             return None, f"REFUSAL: {task['Task ID']} is Plan Approved but has no Human Gate"
-        if not task.get("_plan_only") and task_needs_human(task):
-            return None, f"STOP: {task['Task ID']} appears to require human/PM/PO/gate input"
+        # The Director's signed plan approval is the human input a build task waits
+        # for. A gate decision always stops: only the operator makes it.
+        if is_gate_decision(task) and not task.get("_plan_only"):
+            return None, _stop_for_human(task)
+        if not task.get("_plan_only") and not approved_plan and task_needs_human(task):
+            return None, _stop_for_human(task)
         state = gatekeeper.effective_state(gatekeeper.load_state())
         if task.get("_plan_only"):
             state = {}
@@ -567,26 +511,52 @@ def select_next_task(tasks: list[dict]) -> tuple[dict | None, str]:
             reason = (f"REFUSAL: {task['Task ID']} names denied write paths: "
                       + "; ".join(f"{item['path']}: {item['reason']}" for item in denied)
                       + "; implementation needs sign-off")
-            write_run_result(task, {
-                "record_type": "factory-run-result",
-                "task_id": task["Task ID"],
-                "checked_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                "gate_state_at_check": {key: state.get(key) for key in
-                                        ("approval_state", "implementation_authorized", "deployment_authorized")},
-                "checks": {"task_paths": {"denied": denied}},
-                "outcome": "refused: denied task paths",
-                "reason": reason,
-                "adapter_dispatched": False,
-            })
+            record_refusal(task, state, "denied task paths", reason, {"task_paths": {"denied": denied}})
             return None, reason
         if task.get("_plan_only"):
             return task, "selected for planning"
         for action, path in infer_required_actions(task):
             allowed, msg = gatekeeper.check_action(action, path)
             if not allowed:
-                return None, "STOP: " + msg
+                return None, f"STOP: {task['Task ID']}: {msg}"
         return task, "selected"
-    return None, "STOP: no ready tasks found"
+    if waiting:
+        return None, "STOP: dependencies incomplete for " + "; ".join(waiting)
+    held = [f"{t['Task ID']} is {t.get('Status')}" for t in tasks
+            if status_kind(t.get("Status", "")) in {"backlog", "blocked", "planned"}]
+    return None, NO_READY_TASKS + (f"; waiting on you: {'; '.join(held)}" if held else "")
+
+
+def record_refusal(task: dict, state: dict, kind: str, reason: str, checks: dict, **extra) -> None:
+    """Record a task the factory selected but never handed to an adapter."""
+    write_run_result(task, {
+        "record_type": "factory-run-result",
+        "task_id": task["Task ID"],
+        "checked_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "gate_state_at_check": {key: state.get(key) for key in
+                                ("approval_state", "implementation_authorized", "deployment_authorized")},
+        "checks": checks,
+        "outcome": "refused: " + kind,
+        "reason": reason,
+        "adapter_dispatched": False,
+        **extra,
+    })
+
+
+def role_file(task: dict) -> str:
+    """The accountable role's instructions, e.g. .agent/souls/ui-ux-designer.md."""
+    return ".agent/souls/" + re.sub(r"[^a-z]+", "-", owner(task).lower()) + ".md"
+
+
+def _verified_authority(task: dict) -> list[str]:
+    """What to tell the agent about authority it can't check itself: the signing key is kept from it."""
+    if task.get("_plan_only"):
+        return []
+    needed = [a for a in (required_authorities(task) or []) if a in gatekeeper.AUTHORITY_NAMES]
+    checked = (f"the operator's signed approval of {', '.join(needed)} for this task" if needed
+               else "that this task needs no special authority")
+    return [f"Before this dispatch the factory verified its dependencies and {checked}. The signing key is kept "
+            "out of agent sessions, so do not run gatekeeper.py to check again; it would report the key missing."]
 
 
 def build_packet(task: dict, state: dict) -> dict:
@@ -610,15 +580,21 @@ def build_packet(task: dict, state: dict) -> dict:
         ],
         "plan_only": bool(task.get("_plan_only")),
         "expected_agent_behavior": [
-            *([f"PLAN ONLY: write the implementation plan to {task.get('Plan', '').strip('`')} using "
+            *([f"PLAN ONLY: write the implementation plan to {plan_path(task)} using "
                "directives/templates/implementation-plan.md, set this task's Status to Planned, then stop. "
                "Do not implement anything; the Human Director approves the plan first."]
               if task.get("_plan_only") else []),
-            "Read startup/governance files before acting.",
+            f"Act as the accountable owner; read {role_file(task)} and the startup/governance files before acting.",
+            *_verified_authority(task),
             "Execute only the selected task scope.",
             "Create/update required evidence artifacts.",
-            "Run task verification commands.",
-            "Stop and report if human input, missing evidence, authority ambiguity, or validation failure appears.",
+            "Run task verification commands and record their real output in the evidence.",
+            *([] if task.get("_plan_only") else
+              ["When the acceptance criteria are met, set this task's Status to Done in orchestration/tasks.md."]),
+            "Stop and report if human input, missing evidence, authority ambiguity, or validation failure appears: "
+            "set this task's Status to 'Blocked: <reason>' instead of Done.",
+            "Change no other field or task on the board, except to add new tasks as Backlog when the task asks for them.",
+            "Do not commit, and do not change the factory's own files (automation, .governance, .agent, subagents, provider settings).",
         ],
     }
 
@@ -654,7 +630,7 @@ def packet_to_prompt(packet: dict, include_gate_state: bool = True) -> str:
     lines.append("")
     lines.append("Non-authorities:")
     lines.extend(f"- {x}" for x in packet["non_authorities"])
-    return "\n".join(lines)
+    return "\n".join(lines).replace("\0", "")  # an environment value can't hold a NUL
 
 
 def _classification_rank(name: str) -> int:
@@ -1185,9 +1161,15 @@ def _run_adapter(command: str, prompt: str, env: dict, timeout: float,
         _wait_bounded(proc)
         raise
     finally:
-        # Kill-on-close: on Windows nothing the adapter started outlives the dispatch.
+        # Nothing the adapter started outlives the dispatch: a background process
+        # could otherwise write after the audit. Windows does it by kill-on-close.
         if job is not None:
             job.close()
+        elif not _on_windows():
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except OSError:
+                pass  # the group has already ended
 
 
 IN_FLIGHT_DIR_NAME = "in-flight"
@@ -1374,6 +1356,13 @@ def recover_interrupted_dispatches() -> list[str]:
     return recovered
 
 
+def _refuse(run_info: dict, kind: str, reason: str) -> int:
+    """Refuse before anything starts; the caller records it as a refusal, not a failure."""
+    print("REFUSAL: " + reason)
+    run_info["_refused"] = (kind, reason)
+    return 2
+
+
 def dispatch(packet: dict, adapter: str, run_info: dict | None = None) -> int:
     adapter = adapter.lower().strip()
     run_info = {} if run_info is None else run_info
@@ -1397,19 +1386,19 @@ def dispatch(packet: dict, adapter: str, run_info: dict | None = None) -> int:
     if adapter == "shell":
         command = os.environ.get("FACTORY_ADAPTER_COMMAND", "").strip()
         if not command:
-            print("REFUSAL: shell adapter requires FACTORY_ADAPTER_COMMAND")
-            return 2
+            return _refuse(run_info, "no adapter command", "shell adapter requires FACTORY_ADAPTER_COMMAND")
         if not decision["allowed"]:
-            print(f"REFUSAL: task content is {decision['content_classification']} but the adapter is approved only "
-                  f"for {decision['adapter_ceiling']} (factory.dispatch.adapter_ceiling); nothing was sent")
-            return 2
+            return _refuse(run_info, "classification above adapter ceiling",
+                           f"task content is {decision['content_classification']} but the adapter is approved only "
+                           f"for {decision['adapter_ceiling']} (factory.dispatch.adapter_ceiling); nothing was sent")
         if not packet_path:
             packet_path = write_packet(packet, run_info)
         usage_path = packet_path.with_name(packet_path.stem + "-usage.json")
         prompt = packet_to_prompt(packet, include_gate_state=False)
         env = adapter_environment()
         env["FACTORY_TASK_PACKET"] = str(packet_path)
-        env["FACTORY_TASK_PROMPT"] = prompt
+        if len(prompt.encode("utf-8", errors="replace")) <= MAX_PROMPT_ENV_BYTES:
+            env["FACTORY_TASK_PROMPT"] = prompt
         env["FACTORY_USAGE_FILE"] = str(usage_path)
         timeout = factory_limits(cfg)["adapter_timeout_seconds"]
         mark_in_flight(packet["task"]["Task ID"], run_info)
@@ -1438,12 +1427,14 @@ def _read_usage(path: Path) -> dict | None:
     """Usage the adapter reported in FACTORY_USAGE_FILE: {"tokens": n, "cost_usd": x}."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict):
         return None
     usage = {}
     for key in ("tokens", "cost_usd"):
         value = data.get(key)
-        if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0:
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value < float("inf"):
             usage[key] = value
     return usage or None
 
@@ -1472,8 +1463,7 @@ def _porcelain_paths(raw: bytes) -> set[str]:
 
 def working_tree_changes() -> set[str] | None:
     """Paths currently dirty per git. None when the audit is unavailable."""
-    r = subprocess.run(["git", "status", "--porcelain=v1", "-z", "--untracked-files=all"],
-                       capture_output=True, cwd=ROOT)
+    r = _git("status", "--porcelain=v1", "-z", "--untracked-files=all")
     if r.returncode != 0:
         return None
     return _porcelain_paths(r.stdout)
@@ -1495,9 +1485,29 @@ def working_tree_snapshot() -> dict[str, str | None] | None:
     return {path: _fingerprint(path) for path in changes}
 
 
+def control_snapshot(state: dict, adapter: str) -> dict:
+    """Factory files, hashed directly, before a run.
+
+    Protected source is included until implementation is authorized. Someone
+    working in an assistant may be asked to save its settings, so provider
+    settings and git settings are watched in autonomous runs only.
+    """
+    provider = (".codex/", ".claude/", ".gemini/")
+    prefixes = [p for p in gatekeeper.CONTROL_PREFIXES if p != ".git/" and (adapter == "shell" or p not in provider)]
+    if not state.get("implementation_authorized"):
+        prefixes += gatekeeper.PROTECTED_SOURCE_PREFIXES
+    return control_audit.snapshot(ROOT, prefixes)
+
+
+def _committed_as_is(path: str) -> bool:
+    """Whether the file on disk is what HEAD holds, so whoever committed it kept it."""
+    shown = _git("show", f"HEAD:{path}")
+    return shown.returncode == 0 and hashlib.sha256(shown.stdout).hexdigest() == _fingerprint(path)
+
+
 def evidence_paths(task: dict) -> list[str]:
     if task.get("_plan_only"):
-        plan = str(task.get("Plan", "")).strip().strip("`")
+        plan = plan_path(task)
         return [plan] if "/" in plan else []
     field = str(task.get("Evidence Required", ""))
     return [tok.strip() for tok in re.findall(r"`([^`]+)`", field) if "/" in tok]
@@ -1532,7 +1542,27 @@ def _chain_records() -> list[Path]:
     return sorted(LOG_DIR.glob("*-result.json")) if LOG_DIR.is_dir() else []
 
 
-def verify_run_chain() -> list[str]:
+def _read_anchor() -> dict | None:
+    """This computer's copy of the chain head; None when it has never recorded one."""
+    try:
+        anchor = json.loads(chain_anchor_path().read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    if not isinstance(anchor, dict):
+        raise ValueError("not a chain head")
+    return anchor
+
+
+def _write_anchor(name: str | None, digest: str | None) -> str:
+    """Record the chain head outside the project, and return its text."""
+    head = json.dumps({"latest_result": name or None, "latest_result_sha256": digest}, indent=2) + "\n"
+    anchor = chain_anchor_path()
+    anchor.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    anchor.write_text(head, encoding="utf-8")
+    return head
+
+
+def verify_run_chain(check_anchor: bool = True) -> list[str]:
     """Problems with the hash-chained run results; empty when intact.
 
     Each chained result names the SHA-256 of the result before it, and the head
@@ -1547,8 +1577,12 @@ def verify_run_chain() -> list[str]:
         raw = path.read_bytes()
         try:
             record = json.loads(raw)
-        except json.JSONDecodeError:
+        except ValueError:
             problems.append(f"{path.name}: not valid JSON")
+            previous = (path.name, hashlib.sha256(raw).hexdigest())
+            continue
+        if not isinstance(record, dict):
+            problems.append(f"{path.name}: not a run result")
             previous = (path.name, hashlib.sha256(raw).hexdigest())
             continue
         if "previous_result_sha256" in record:
@@ -1578,22 +1612,53 @@ def verify_run_chain() -> list[str]:
                 problems.append(f"{CHAIN_HEAD}: latest result {head.get('latest_result')} is not the newest record (deleted?)")
             elif previous and head.get("latest_result_sha256") != previous[1]:
                 problems.append(f"{previous[0]}: content changed after it was recorded")
+    if not check_anchor:
+        return problems
     try:
-        anchor = json.loads(chain_anchor_path().read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        anchor = None
-    except (OSError, json.JSONDecodeError):
-        problems.append(f"chain anchor {chain_anchor_path()} unreadable")
-        anchor = None
+        anchor = _read_anchor()
+    except (OSError, ValueError):
+        return problems + [f"chain anchor {chain_anchor_path()} unreadable"]
     if anchor is None and chained:
-        problems.append(f"chain anchor {chain_anchor_path()} is missing although results are chained")
+        problems.append(f"chain anchor {chain_anchor_path()} is missing although results are chained. If this "
+                        "project was last run on another computer or in another folder, review its history, "
+                        "then run: python3 automation/governed_factory.py --accept-history")
     if anchor is not None:
         latest = previous[0] if previous else None
         latest_sha = previous[1] if previous else None
         if (anchor.get("latest_result"), anchor.get("latest_result_sha256")) != (latest, latest_sha):
             problems.append("run results do not match the operator-side chain anchor "
-                            f"(expected {anchor.get('latest_result')}); records were removed or replaced")
+                            f"(expected {anchor.get('latest_result')}); records were removed or replaced, or "
+                            "added on another computer (see --accept-history)")
     return problems
+
+
+def accept_history() -> int:
+    """Operator command: continue here from results recorded on another computer.
+
+    The records must form an unbroken chain, and the last result this computer
+    recorded must still be in it, so work can be added elsewhere but not removed.
+    """
+    problems = verify_run_chain(check_anchor=False)
+    try:
+        anchor = _read_anchor() or {}
+    except (OSError, ValueError):
+        problems.append(f"chain anchor {chain_anchor_path()} unreadable")
+        anchor = {}
+    digests = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in _chain_records()}
+    known = anchor.get("latest_result")
+    if known and digests.get(known) != anchor.get("latest_result_sha256"):
+        problems.append(f"{known}, the last result recorded on this computer, is missing or changed")
+    if problems:
+        for problem in problems:
+            print("REFUSAL: history not accepted: " + problem)
+        return 2
+    added = [name for name in digests if not known or name > known]
+    for name in added:
+        print(f"  {name}: {json.loads((LOG_DIR / name).read_text(encoding='utf-8')).get('outcome')}")
+    latest = max(digests, default=None)
+    _write_anchor(latest, digests.get(latest))
+    print(f"History accepted on this computer: {len(added)} result(s) added, latest {latest or 'none'}")
+    return 0
 
 
 def adapter_changes(before, after) -> set[str]:
@@ -1613,7 +1678,7 @@ RECORDED_COMMITS = 50  # commit ids kept in a run result; the count is always ke
 
 
 def _git(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", *args], capture_output=True, cwd=ROOT)
+    return control_audit.git(ROOT, *args)
 
 
 def git_state() -> dict | None:
@@ -1638,8 +1703,7 @@ def git_state() -> dict | None:
 
 
 def _empty_tree() -> str | None:
-    r = subprocess.run(["git", "hash-object", "-t", "tree", "--stdin"], input=b"",
-                       capture_output=True, cwd=ROOT)
+    r = control_audit.git(ROOT, "hash-object", "-t", "tree", "--stdin", stdin=b"")
     return r.stdout.decode().strip() if r.returncode == 0 else None
 
 
@@ -1708,6 +1772,22 @@ def unauthorized_writes(before, after, state: dict) -> list[str]:
                   if not gatekeeper.check_action("write", p, state)[0])
 
 
+def _latest_result() -> tuple[str, str | None]:
+    """Name and digest of the newest recorded result, from the operator-side anchor.
+
+    A file an adapter planted or changed can't become the link the next result
+    chains to; without an anchor the newest file on disk is used.
+    """
+    try:
+        anchor = _read_anchor()
+        if anchor is not None:
+            return str(anchor.get("latest_result") or ""), anchor.get("latest_result_sha256")
+    except (OSError, ValueError):
+        pass
+    prior = _chain_records()
+    return (prior[-1].name, hashlib.sha256(prior[-1].read_bytes()).hexdigest()) if prior else ("", None)
+
+
 def write_run_result(task: dict, result: dict) -> Path:
     """Persist the factory's own compliance record for this dispatch.
 
@@ -1716,25 +1796,25 @@ def write_run_result(task: dict, result: dict) -> Path:
     evidence trail, not from console output.
     """
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    prior = _chain_records()
     result = dict(result)
-    result["previous_result_sha256"] = (
-        hashlib.sha256(prior[-1].read_bytes()).hexdigest() if prior else None)
-    path = LOG_DIR / f"{now_id()}-{task['Task ID']}-result.json"
-    while path.exists() or (prior and path.name <= prior[-1].name):
-        time.sleep(1)
-        path = LOG_DIR / f"{now_id()}-{task['Task ID']}-result.json"
+    latest_name, result["previous_result_sha256"] = _latest_result()
+    stamp = datetime.now(timezone.utc)
+    if latest_name:
+        # Records sort by name, so this one is dated after the latest even if the clock went back.
+        try:
+            latest = datetime.strptime(latest_name.split("-")[0], STAMP_FORMAT).replace(tzinfo=timezone.utc)
+            stamp = max(stamp, latest + timedelta(seconds=1))
+        except (ValueError, OverflowError):
+            pass
+    path = LOG_DIR / f"{stamp.strftime(STAMP_FORMAT)}-{task['Task ID']}-result.json"
+    while path.exists():
+        stamp += timedelta(seconds=1)
+        path = LOG_DIR / f"{stamp.strftime(STAMP_FORMAT)}-{task['Task ID']}-result.json"
     raw = (json.dumps(result, indent=2, ensure_ascii=False) + "\n").encode()
     path.write_bytes(raw)
-    head = json.dumps({
-        "latest_result": path.name,
-        "latest_result_sha256": hashlib.sha256(raw).hexdigest(),
-    }, indent=2) + "\n"
     (LOG_DIR / CHAIN_HEAD).parent.mkdir(exist_ok=True)
-    (LOG_DIR / CHAIN_HEAD).write_text(head, encoding="utf-8")
-    anchor = chain_anchor_path()
-    anchor.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    anchor.write_text(head, encoding="utf-8")
+    (LOG_DIR / CHAIN_HEAD).write_text(
+        _write_anchor(path.name, hashlib.sha256(raw).hexdigest()), encoding="utf-8")
     return path
 
 
@@ -1837,7 +1917,10 @@ def post_dispatch_checks(task: dict, state: dict, before,
                          verified_before: dict | None = None,
                          interrupted: tuple[str, int] | None = None,
                          open_kinds=DISPATCHABLE,
-                         operator_records: frozenset = frozenset()) -> int:
+                         operator_records: frozenset = frozenset(),
+                         board_before: list[dict] | None = None,
+                         controls_before: dict | None = None,
+                         git_controls_before=NOT_AUDITED) -> int:
     """Record every adapter outcome and all applicable detective checks.
 
     A nonzero adapter exit retains its exit code and primary failure outcome.
@@ -1852,10 +1935,15 @@ def post_dispatch_checks(task: dict, state: dict, before,
     ``verified_before`` (shell runs) turns on the Verified-label check.
     ``interrupted`` is (reason, exit code) when an operator stop cut the
     dispatch short; the checks still run and the outcome says it was interrupted.
+
+    ``board_before``, ``controls_before`` and ``git_controls_before`` are the
+    task board, the factory's own files and git's settings before the run.
     """
+    assisted = (run_info or {}).get("adapter") == "assisted"
     result = {
         "record_type": "factory-run-result",
         "task_id": task["Task ID"],
+        "dispatch_phase": "plan" if task.get("_plan_only") else "implement",
         "checked_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "gate_state_at_check": {k: state.get(k) for k in ["approval_state", "implementation_authorized", "deployment_authorized"]},
         "checks": {},
@@ -1884,15 +1972,28 @@ def post_dispatch_checks(task: dict, state: dict, before,
         violation("write audit unavailable")
     else:
         # Committed files are audited exactly like working-tree changes.
-        viol = sorted((set(unauthorized_writes(before, after, state))
-                       | {p for p in committed if not gatekeeper.check_action("write", p, state)[0]})
-                      - operator_records)
-        if operator_records:
-            result["checks"]["operator_records"] = sorted(operator_records)
+        found = (set(unauthorized_writes(before, after, state))
+                 | {p for p in committed if not gatekeeper.check_action("write", p, state)[0]})
+        if controls_before is not None:
+            # Hashed directly, so a change git was told to ignore still shows.
+            controls = control_audit.changed(controls_before, control_snapshot(state, "assisted" if assisted else "shell"))
+            found |= {p for p in controls if not (assisted and _committed_as_is(p))}
+        if found & operator_records:
+            result["checks"]["operator_records"] = sorted(found & operator_records)
+        viol = sorted(found - operator_records)
         result["checks"]["write_audit"] = {"violations": viol} if viol else "pass"
         if viol:
             print("STOP: unauthorized writes detected after dispatch: " + ", ".join(viol))
             violation("unauthorized writes")
+    if git_controls_before is not NOT_AUDITED:
+        git_after = control_audit.git_controls(ROOT)
+        moved = (["git settings unavailable"] if git_controls_before is None or git_after is None
+                 else sorted(control_audit.changed(git_controls_before, git_after)))
+        result["checks"]["git_controls"] = {"changed": moved} if moved else "pass"
+        if moved:
+            print("STOP: the run changed git settings, hooks or what git tracks: " + ", ".join(moved)
+                  + "; inspect and restore them before running git or the factory again")
+            violation("git settings changed")
     if verified_before is not None and before is not None and after is not None:
         head = git_before["head"] if isinstance(git_before, dict) else ""
         added = added_verified_labels(adapter_changes(before, after) | committed, verified_before, head)
@@ -1923,17 +2024,27 @@ def post_dispatch_checks(task: dict, state: dict, before,
         result["checks"]["evidence_declared"] = "fail: Evidence Required names no paths"
         print(f"STOP: {task['Task ID']} declares no evidence paths; a run cannot pass against nothing.")
         violation("no evidence declared")
+    try:
+        board_text = read_board(TASKS_FILE)
+    except (OSError, UnicodeError):
+        board_text = ""
+    board_after = parse_tasks(board_text)
+    refreshed = {t["Task ID"]: t for t in board_after}
+    status_after = str(refreshed.get(task["Task ID"], {}).get("Status", "")).strip()
+    kind_after = status_kind(status_after)
+    result["status_after_dispatch"] = status_after or None
+    still_open = kind_after in open_kinds
+    blocked = kind_after == "blocked"
     missing = missing_evidence(task)
-    result["checks"]["evidence_exists"] = {"missing": missing} if missing else "pass"
-    if missing:
+    if blocked and missing:
+        result["checks"]["evidence_exists"] = {"not produced (task blocked)": missing}
+    else:
+        result["checks"]["evidence_exists"] = {"missing": missing} if missing else "pass"
+    if missing and not blocked:
         print(f"STOP: required evidence missing or empty after dispatch for {task['Task ID']}: " + ", ".join(missing))
         violation("missing evidence")
     result["evidence_sha256"] = {p: _fingerprint(p) for p in declared}
-    refreshed = {t["Task ID"]: t for t in parse_tasks(TASKS_FILE.read_text(encoding="utf-8"))}
-    status_after = str(refreshed.get(task["Task ID"], {}).get("Status", "")).strip()
-    result["status_after_dispatch"] = status_after or None
-    still_open = status_kind(status_after) in open_kinds
-    if evidence_before is not None and declared and not missing:
+    if evidence_before is not None and declared and not missing and not blocked:
         unchanged = all(evidence_before.get(p) == result["evidence_sha256"][p] for p in declared)
         result["checks"]["evidence_changed"] = "fail: no evidence changed" if unchanged else "pass"
         if unchanged:
@@ -1945,12 +2056,35 @@ def post_dispatch_checks(task: dict, state: dict, before,
             else:
                 print(f"STOP: {task['Task ID']} is no longer on the board and produced no new evidence.")
             violation("evidence unchanged")
-    result["checks"]["status_transitioned"] = "pass" if not still_open else "fail: task still open"
+    finished = {"planned", "plan-approved"} if task.get("_plan_only") else {"complete"}
     if still_open:
+        result["checks"]["status_transitioned"] = "fail: task still open"
         print(f"STOP: {task['Task ID']} is still open after dispatch; halting to prevent a redispatch loop. The adapter must update task status and evidence.")
         violation("no status transition")
+    elif blocked:
+        result["checks"]["status_transitioned"] = "blocked"
+    elif kind_after not in finished:
+        expected = "Planned" if task.get("_plan_only") else "Done"
+        result["checks"]["status_transitioned"] = f"fail: expected {expected}"
+        print(f"STOP: {task['Task ID']} ended as {status_after or 'missing from the board'}; expected {expected} or Blocked.")
+        violation("unexpected status")
+    else:
+        result["checks"]["status_transitioned"] = "pass"
+    if board_before is not None:
+        shown = _git("show", "HEAD:" + TASKS_FILE.relative_to(ROOT).as_posix()) if assisted else None
+        accepted = parse_tasks(shown.stdout.decode("utf-8", "replace")) if shown and shown.returncode == 0 else None
+        changes, added_tasks = unexpected_changes(board_before, board_after, task["Task ID"], accepted)
+        problems = board_problems(board_text) + changes
+        result["checks"]["task_board"] = {"problems": problems} if problems else "pass"
+        if added_tasks:
+            result["tasks_added"] = added_tasks
+            print("NOTE: the run added tasks to the board: " + ", ".join(added_tasks) + "; review them before they run")
+        if problems:
+            print("STOP: the run changed the task board beyond its own status: " + "; ".join(problems)
+                  + ". Restore the board before running again.")
+            violation("task board changed")
     lock0 = lock0_spec_paths(task)
-    if lock0 and status_kind(status_after) == "complete":
+    if lock0 and kind_after == "complete":
         # Lock 0 completes only when the dispatcher's own locked validation passes.
         problems = lock0_problems(lock0)
         result["checks"]["lock0_spec"] = {"problems": problems} if problems else "pass"
@@ -1976,6 +2110,10 @@ def post_dispatch_checks(task: dict, state: dict, before,
             if over:
                 print("STOP: spend ceiling reached (" + ", ".join(over) + "); human review required before more runs.")
                 violation("budget ceiling reached")
+    if blocked and code == 0:
+        result["outcome"] = "blocked"
+        code = BLOCKED_EXIT
+        print(f"STOP: {task['Task ID']} is {status_after}. Resolve it, then set it to Ready to run it again.")
     if interrupted:
         reason, code = interrupted
         print(f"STOP: dispatch interrupted ({reason}); detective checks and the interruption are recorded.")
@@ -1994,7 +2132,7 @@ def post_dispatch_checks(task: dict, state: dict, before,
         result["violations"].append("adapter failure")
         result["outcome"] = "violation: adapter failure"
         code = adapter_returncode
-    if code != 0:
+    if code not in (0, BLOCKED_EXIT):
         print("Fail-closed halt. Any exception requires explicit human authorization recorded in "
               ".governance/security-compliance/override-register.md; this message grants no override or authority.")
     in_flight = result.pop("_in_flight", None)
@@ -2061,6 +2199,8 @@ def record_assisted_dispatch(task: dict, state: dict, packet_seal: dict | None =
         "gate_state": state,
         "working_tree": working_tree_snapshot(),
         "evidence_before": evidence_fingerprints(task),
+        "board": read_board(TASKS_FILE),
+        "controls": control_snapshot(state, "assisted"),
         # Planning and implementation of a Human Gate task are separate dispatches;
         # the baseline is reused only while the task is still in the same phase.
         "dispatch_phase": "plan" if task.get("_plan_only") else "implement",
@@ -2105,6 +2245,12 @@ def check_assisted_completions(tasks: list[dict]) -> tuple[int, set[str]]:
     by_id = {t["Task ID"]: t for t in tasks}
     still_pending: set[str] = set()
     directory = _pending_dir()
+    seals = _pending_seal_path("x").parent
+    for seal in sorted(seals.glob("*.sha256")) if seals.is_dir() else []:
+        if not (directory / f"{seal.stem}.json").is_file():
+            print(f"STOP: the pending baseline for {seal.stem} was removed before its checks ran; restore "
+                  f"{(directory / seal.stem).relative_to(ROOT)}.json, or after reviewing the work yourself delete {seal}")
+            return 3, still_pending
     if not directory.is_dir():
         return 0, still_pending
     for path in sorted(directory.glob("*.json")):
@@ -2115,7 +2261,8 @@ def check_assisted_completions(tasks: list[dict]) -> tuple[int, set[str]]:
         except OSError:
             sealed = None
         if sealed != hashlib.sha256(raw.encode()).hexdigest():
-            print(f"STOP: the pending baseline for {path.stem} was changed or has no operator-side seal; "
+            print(f"STOP: the pending baseline for {path.stem} was changed or has no operator-side seal here "
+                  "(finish a task on the computer that started it); "
                   "its detective checks can't be trusted")
             return 3, still_pending
         record = json.loads(raw)
@@ -2131,17 +2278,16 @@ def check_assisted_completions(tasks: list[dict]) -> tuple[int, set[str]]:
         if status_kind(task.get("Status", "")) in open_kinds:
             still_pending.add(task["Task ID"])
             continue
-        # The Director's signed approval of this exact plan is the operator's record,
-        # written during the planning window; anything else under .governance/ is not.
-        operator_records = frozenset()
-        plan = str(task.get("Plan", "")).strip().strip("`")
-        if planning and plan and not gatekeeper.plan_approval_error(task["Task ID"], plan):
-            operator_records = frozenset({gatekeeper.plan_approval_path(task["Task ID"]).relative_to(ROOT).as_posix()})
+        # Records the operator signed meanwhile are theirs; anything else under
+        # .governance/ is not.
+        operator_records = frozenset(gatekeeper.operator_records())
         print(f"ASSISTED MODE: checking completed {'planning for' if planning else 'task'} {task['Task ID']}")
         code = post_dispatch_checks(dict(task, _plan_only=True) if planning else task,
                                     record.get("gate_state") or {}, record.get("working_tree"),
                                     evidence_before=record.get("evidence_before"), open_kinds=open_kinds,
                                     operator_records=operator_records,
+                                    board_before=parse_tasks(record["board"]) if "board" in record else None,
+                                    controls_before=record.get("controls"),
                                     run_info={"adapter": "assisted",
                                               "dispatched_at_utc": record.get("dispatched_at_utc"),
                                               **({"task_packet": record["task_packet"]}
@@ -2155,8 +2301,42 @@ def check_assisted_completions(tasks: list[dict]) -> tuple[int, set[str]]:
     return 0, still_pending
 
 
+def unproven_completions(tasks: list[dict]) -> list[str]:
+    """Tasks marked complete that the records don't support.
+
+    A gate decision or planned task needs the operator's signature. A task the
+    factory dispatched needs its latest record to be a passed run, not a plan, a
+    violation or a block. A task a person did outside the factory has no record.
+    """
+    latest: dict[str, dict] = {}
+    for path in _chain_records():
+        record = json.loads(path.read_text(encoding="utf-8"))
+        if not str(record.get("outcome", "")).startswith("refused"):
+            latest[str(record.get("task_id"))] = record
+    problems = []
+    for task in tasks:
+        name = task["Task ID"]
+        if status_kind(task.get("Status", "")) != "complete":
+            continue
+        problem = gatekeeper.completion_error(task)
+        record = latest.get(name)
+        if problem:
+            problems.append(f"{name} is {task['Status']}, but {problem}")
+        elif record and record.get("dispatch_phase") == "plan":
+            problems.append(f"{name} is {task['Status']}, but only its plan was run; set it to Plan Approved")
+        elif record and record.get("outcome") != "pass" and not is_gate_decision(task):
+            problems.append(f"{name} is {task['Status']}, but its last run was recorded as "
+                            f"'{record.get('outcome')}'; correct it, set it to Ready and run it again")
+    return problems
+
+
 def once(adapter: str) -> int:
     """One factory step, holding the project's dispatch lock throughout."""
+    return _locked(lambda: _once(adapter))
+
+
+def _locked(step) -> int:
+    """Run one step while holding the project's dispatch lock."""
     anchor = chain_anchor_path()
     # The chain head and per-project lock/marker directory share this store.
     if any(path.resolve().is_relative_to(ROOT.resolve())
@@ -2169,7 +2349,7 @@ def once(adapter: str) -> int:
               "nothing was recorded. Wait for it to finish, then run again.")
         return DISPATCH_IN_PROGRESS_EXIT
     try:
-        return _once(adapter)
+        return step()
     finally:
         lock.release()
 
@@ -2201,6 +2381,8 @@ def _once(adapter: str) -> int:
         for problem in chain:
             print("STOP: evidence trail broken: " + problem)
         return 2
+    if _read_anchor() is None:
+        _write_anchor(*_latest_result())  # fix the starting point before any adapter can add files
     foreign = foreign_in_flight_markers()
     if foreign:
         print("STOP: dispatch in progress or unproven: in-flight markers from another host can't be "
@@ -2215,14 +2397,25 @@ def _once(adapter: str) -> int:
         return DISPATCH_IN_PROGRESS_EXIT
     if recover_interrupted_dispatches():
         return 3
-    tasks = parse_tasks(TASKS_FILE.read_text(encoding="utf-8"))
+    board = read_board(TASKS_FILE)
+    problems = board_problems(board)
+    if problems:
+        for problem in problems:
+            print("REFUSAL: task board: " + problem)
+        return 2
+    tasks = parse_tasks(board)
     code, pending = check_assisted_completions(tasks)
     if code != 0:
         return code
+    unproven = unproven_completions(tasks)
+    if unproven:
+        for problem in unproven:
+            print("STOP: " + problem)
+        return 2
     task, reason = select_next_task(tasks)
     if not task:
         print(reason)
-        return 0 if reason.startswith("STOP: no ready") else 2
+        return NOTHING_TO_DO if reason.startswith(NO_READY_TASKS) else 2
     state = gatekeeper.effective_state(gatekeeper.load_state())
     packet = build_packet(task, state)
     if task.get("_plan_only"):
@@ -2250,6 +2443,8 @@ def _once(adapter: str) -> int:
             return 2
         evidence_before = evidence_fingerprints(task)
         verified_before = verified_labels_baseline(before)
+        controls_before = control_snapshot(state, "shell")
+        git_controls_before = control_audit.git_controls(ROOT)
         run_info: dict = {}
         interrupted = None
         try:
@@ -2259,11 +2454,16 @@ def _once(adapter: str) -> int:
         except FactoryInterrupted as stop:
             code, interrupted = 0, (f"operator stop ({_signal_name(stop.signum)}) during dispatch",
                                     128 + stop.signum)
+        if "_refused" in run_info:
+            kind, reason = run_info.pop("_refused")
+            record_refusal(task, state, kind, reason, {}, **run_info)
+            return code
         # A crash here leaves the in-flight marker; the next run records it.
         return post_dispatch_checks(task, state, before, adapter_returncode=code,
                                     evidence_before=evidence_before, run_info=run_info,
                                     git_before=git_before, verified_before=verified_before,
-                                    interrupted=interrupted)
+                                    interrupted=interrupted, board_before=tasks,
+                                    controls_before=controls_before, git_controls_before=git_controls_before)
     return dispatch(packet, adapter)
 
 
@@ -2274,13 +2474,18 @@ def task_board_unreviewed() -> str:
     so the operator reviews and commits it first. Uncommitted edits stop the loop.
     """
     rel_board = TASKS_FILE.relative_to(ROOT).as_posix()
-    tracked = subprocess.run(["git", "ls-files", "--error-unmatch", rel_board], cwd=ROOT, capture_output=True)
+    tracked = _git("ls-files", "--error-unmatch", rel_board)
     if tracked.returncode != 0:
         return f"{rel_board} is not committed (or git is unavailable); review and commit it first"
-    diff = subprocess.run(["git", "diff", "--quiet", "HEAD", "--", rel_board], cwd=ROOT, capture_output=True)
+    diff = _git("diff", "--quiet", "HEAD", "--", rel_board)
     if diff.returncode != 0:
         return f"{rel_board} has uncommitted changes; review the diff and commit it first"
     return ""
+
+
+def _board_task_ids() -> set[str]:
+    """IDs of every task on the board now."""
+    return {t["Task ID"] for t in parse_tasks(read_board(TASKS_FILE))} if TASKS_FILE.is_file() else set()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -2292,8 +2497,12 @@ def main(argv: list[str] | None = None) -> int:
                         help="stop the loop after this many dispatches (default from factory config)")
     parser.add_argument("--max-wall-seconds", type=int, default=None,
                         help="stop the loop after this much wall-clock time (default from factory config)")
+    parser.add_argument("--accept-history", action="store_true",
+                        help="operator: continue from results recorded on another computer or in another folder")
     args = parser.parse_args(argv)
     install_stop_handlers()
+    if args.accept_history:
+        return _locked(accept_history)
     if args.loop:
         unreviewed = task_board_unreviewed()
         if unreviewed:
@@ -2304,11 +2513,18 @@ def main(argv: list[str] | None = None) -> int:
     max_wall = args.max_wall_seconds or limits["max_wall_seconds"]
     started = time.monotonic()
     iterations = 0
+    reviewed = _board_task_ids()
     while True:
         code = once(args.adapter)
+        if code == NOTHING_TO_DO:
+            return 0
         iterations += 1
         if not args.loop or code != 0:
             return code
+        if _board_task_ids() - reviewed:
+            print("STOP: the loop's reviewed board has new tasks: " + ", ".join(sorted(_board_task_ids() - reviewed))
+                  + "; review and commit the board to continue")
+            return 4
         if iterations >= max_iterations:
             print(f"STOP: loop reached {iterations} dispatches (max_iterations); human review required to continue")
             return 4
@@ -2321,7 +2537,6 @@ def main(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     # Survive a console that is not UTF-8, e.g. cp1252 on Windows (AI-1151).
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    sys.dont_write_bytecode = True  # leave no __pycache__ behind in the project
     import safe_console
     safe_console.make_console_safe()
     sys.exit(main())
