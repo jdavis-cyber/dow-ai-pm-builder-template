@@ -20,7 +20,7 @@ Added
 
 Changed (existing projects may stop once with a message that says what to do)
 - A gate task marked `Done` counts only with a signed decision. A `Done` task counts only if its latest run passed.
-- `Status`, `Dependencies`, `Human Gate` and `Plan` accept only the values in `orchestration/task-schema.md`.
+- `Status`, `Dependencies`, `Gate Impact`, `Human Gate` and `Plan` accept only the values in `orchestration/task-schema.md`.
 - `Backlog` tasks wait for the operator. A task added by a run must start as `Backlog`.
 - Signatures belong to one project and an older one can't replace a newer one. Existing projects need signing
   again; `orchestration/OPERATING.md` has the steps.

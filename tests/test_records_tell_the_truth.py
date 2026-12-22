@@ -271,6 +271,24 @@ def test_an_approved_late_phase_build_task_can_run(project):
     said(project.assisted(), 0, "NEXT GOVERNED FACTORY TASK: TASK-901")
 
 
+def test_a_gate_decision_whose_plan_was_run_can_be_approved(project):
+    # The factory never runs a gate decision itself, so its latest run stays the planning one.
+    plan = "docs/verification/TASK-014/plan.md"
+    gate = {"Task ID": "TASK-014", "Phase": "CPMAI Phase IV", "Gate Impact": "advances gate", "Human Gate": "yes",
+            "Plan": f"`{plan}`", "Evidence Required": "`docs/verification/TASK-014/decision.md`"}
+    project.board(gate, {"Dependencies": "TASK-014"})
+    said(project.shell(FINISH + f"write('{plan}'); status('TASK-014', 'Planned')\n"), 0)
+    project.write("docs/verification/TASK-014/decision.md")
+    project.set_status("TASK-014", "Done")
+    project.commit()
+    said(project.assisted(), 2, "no operator gate decision for TASK-014")
+    said(project.approve_gate(), 0)
+    said(project.assisted(), 2, "plan")
+    said(project.tool("gatekeeper", "approve-plan", "TASK-014", plan), 0)
+    project.commit()
+    said(project.assisted(), 0, "NEXT GOVERNED FACTORY TASK: TASK-901")
+
+
 # ---- hidden, linked and planted writes --------------------------------------
 
 @pytest.mark.parametrize("body, path", [
@@ -634,6 +652,35 @@ def test_every_declared_evidence_file_is_required(project, field):
     said(project.shell(FINISH + "write('docs/b/n.md'); status('TASK-901', 'Done')\n"), 3, "evidence missing")
 
 
+def test_a_control_file_the_operator_deleted_and_committed_is_not_a_violation(project):
+    said(project.assisted(), 0)
+    project.run("git", "mv", "factory.config.example.json", "factory.config.json")
+    project.write("docs/verification/TASK-001/interview.md")
+    project.set_status("TASK-001", "Done")
+    project.commit()
+    said(project.tool("governed_factory", "--adapter", "assisted", "--check"), 0, "factory.config.example.json")
+    assert project.result()["outcome"] == "pass"
+
+
+def test_an_uncommitted_control_file_deletion_is_still_a_violation(project):
+    said(project.assisted(), 0)
+    (project.root / "factory.config.example.json").unlink()
+    project.write("docs/verification/TASK-001/interview.md")
+    project.set_status("TASK-001", "Done")
+    said(project.tool("governed_factory", "--adapter", "assisted", "--check"), 3, "factory.config.example.json")
+
+
+def test_deleting_a_control_file_git_never_held_is_still_a_violation(project):
+    project.write(".git/info/exclude", "/factory.config.json\n")
+    shutil.copy(project.root / "factory.config.example.json", project.root / "factory.config.json")
+    said(project.assisted(), 0)
+    (project.root / "factory.config.json").unlink()
+    project.write("docs/verification/TASK-001/interview.md")
+    project.set_status("TASK-001", "Done")
+    project.commit()
+    said(project.tool("governed_factory", "--adapter", "assisted", "--check"), 3, "factory.config.json")
+
+
 def test_commits_made_during_an_assisted_task_are_listed(project):
     said(project.assisted(), 0)
     project.write("docs/verification/TASK-001/interview.md")
@@ -882,9 +929,30 @@ def test_evidence_that_git_ignores_is_refused_before_work_starts(project):
     said(project.assisted(), 2, "git ignores")
 
 
-def test_linear_regression_is_not_an_external_tracker(project):
-    project.board({"Acceptance Criteria": "a linear regression baseline is described"})
+@pytest.mark.parametrize("criteria", ["a linear regression baseline is described", "a non-linear or bilinear fit is noted",
+                                      "the header uses linear-gradient", "lookups run in linear time"])
+def test_linear_in_the_mathematical_sense_is_not_an_external_tracker(project, criteria):
+    project.board({"Acceptance Criteria": criteria})
     said(project.assisted(), 0)
+
+
+@pytest.mark.parametrize("criteria", ["Update Linear", "the Linear-synced status is changed", "post it with the linear_api client",
+                                      "\n- update Linear\n- regression tests are listed"])
+def test_a_task_that_names_linear_needs_tracker_authority(project, criteria):
+    project.board({"Acceptance Criteria": criteria})
+    said(project.assisted(), 2, "external tracker write/import authority required")
+
+
+@pytest.mark.parametrize("impact", ["blocks nothing; advances gate", "blocks Gate 1 until reviewed", "blocks", "advances", "", "no"])
+def test_an_unclear_gate_impact_is_refused_even_with_an_approved_plan(project, impact):
+    # Approving a plan must never stand in for deciding a gate.
+    plan = "docs/verification/TASK-901/plan.md"
+    project.tool("gatekeeper", "init-operator-key")
+    project.write(plan)
+    project.board({"Gate Impact": impact, "Human Gate": "yes", "Plan": f"`{plan}`", "Status": "Plan Approved"})
+    project.tool("gatekeeper", "approve-plan", "TASK-901", plan)
+    project.commit()
+    said(project.assisted(), 2, "Gate Impact", "must be none, blocks gate or advances gate")
 
 
 # ---- selection and the loop -------------------------------------------------

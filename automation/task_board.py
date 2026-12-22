@@ -39,6 +39,9 @@ STATUS_KINDS = {
 # Only a blocked status may carry a reason ("Blocked: waiting for the API key").
 BLOCKED_RE = re.compile(r"(?:blocked|on hold|awaiting)\b", re.IGNORECASE)
 STATUS_HELP = "Backlog, Pending, Ready, In Progress, Planned, Plan Approved, Done, or Blocked: <reason>"
+NO_GATE_IMPACT = {"none", "n/a"}
+WORK_A_GATE_WAITS_FOR = "blocks gate"
+GATE_IMPACTS = {*NO_GATE_IMPACT, WORK_A_GATE_WAITS_FOR, "advances gate"}
 TASK_ID_RE = re.compile(r"TASK-\d+")
 DEPENDENCIES_RE = re.compile(r"(?:none|n/a|(?-i:TASK-\d+)(?:\s*(?:[,;]|\band\b)\s*(?-i:TASK-\d+))*)", re.IGNORECASE)
 PLAN_PATH_RE = re.compile(r"[\w-][\w.-]*(?:/[\w-][\w.-]*)+")
@@ -103,15 +106,15 @@ def human_gate(task: dict) -> bool:
 def gate_impact(task: dict) -> str:
     """The task's Gate Impact in lower case, or empty when it affects no gate."""
     value = str(task.get("Gate Impact", "")).strip().lower()
-    return "" if value in {"none", "n/a"} else value
+    return "" if value in NO_GATE_IMPACT else value
 
 
 def is_gate_decision(task: dict) -> bool:
     """Whether finishing this task decides a phase gate, which only the operator can do.
 
-    Work a gate waits for says "blocks gate"; every other gate impact is a decision.
+    Work a gate waits for says exactly "blocks gate"; every other gate impact is a decision.
     """
-    return bool(gate_impact(task)) and not gate_impact(task).startswith("blocks")
+    return gate_impact(task) not in {"", WORK_A_GATE_WAITS_FOR}
 
 
 def plan_path(task: dict) -> str:
@@ -163,6 +166,8 @@ def _task_problems(task: dict) -> list[str]:
         problems.append(f"Dependencies {task['Dependencies']!r} must be None or a list such as TASK-001, TASK-002")
     if "Human Gate" in values and task["Human Gate"].lower() not in {"yes", "no"}:
         problems.append("Human Gate must be yes or no")
+    if "Gate Impact" in values and task["Gate Impact"].lower() not in GATE_IMPACTS:
+        problems.append(f"Gate Impact {task['Gate Impact']!r} must be none, blocks gate or advances gate")
     plan = plan_path(task)
     if human_gate(task) and not plan:
         problems.append("has Human Gate: yes but no Plan path")

@@ -76,6 +76,20 @@ class LockedLabelTests(unittest.TestCase):
                 result = self.check(resolved_spec() + value + "\n")
                 self.assertEqual(result.returncode, 0, result.stdout)
 
+    def test_a_placeholder_formatted_as_code_is_still_unresolved(self):
+        for value in ["`[Define the core tables, foreign keys, and indexes]`", "- **Deadline**: `[Date, or N/A with the reason]`",
+                      "**Last Updated**: `[Date]`", "**Status**: `Draft`", "**Status**: `Pending`",
+                      "``[Define the routes]``", "```\n[Inject Project Name]\n```"]:
+            with self.subTest(value=value):
+                self.assertTrue(validate_spec.locked_problems(resolved_spec() + value + "\n"))
+
+    def test_code_that_only_looks_like_a_placeholder_is_content(self):
+        for value in ["- `GET /notes/[id]` returns one note.", "- **Route**: `/notes/[id]`", "- **States**: `Pending`, `Draft`",
+                      "- **Default**: `[]`", "- **Roles**: `[\"admin\", \"clinic staff\"]`", "- **Tags**: `[a, b]`",
+                      "```mermaid\nflowchart LR\n  A[Web Browser] --> B[API Server]\n```", "- [x] `[id]` is validated"]:
+            with self.subTest(value=value):
+                self.assertEqual(validate_spec.locked_problems(resolved_spec() + value + "\n"), [])
+
     def test_filled_template_passes_and_raw_template_fails(self):
         self.assertEqual(validate_spec.locked_problems(resolved_spec()), [])
         self.assertTrue(validate_spec.locked_problems((ROOT / "orchestration/system-spec-template.md").read_text(encoding="utf-8")))

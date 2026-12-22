@@ -182,10 +182,13 @@ def task_needs_human(task: dict) -> bool:
     return any(p in haystack for p in HUMAN_STOP_PATTERNS)
 
 
+# Linear, the tracker. Only a mathematical term on the same line makes it the other word.
+LINEAR_TRACKER_RE = re.compile(
+    r"(?<![a-z])(?<!non-)linear(?![a-z])(?![ \t-]+(?:regressions?|algebra|programming|interpolation|equations?|functions?|"
+    r"combinations?|transformations?|gradients?|models?|classifiers?|scale|time)\b)")
 KEYWORD_ACTIONS = (
     (("implementation", "source write", "runtime write", "application source"), ("write", "src/")),
-    (("external tracker", "linear issue", "linear ticket", "linear project", "linear board", "linear workspace",
-      "in linear", "to linear", "jira"), ("external-write", "")),
+    (("external tracker", "jira"), ("external-write", "")),
     (("deploy", "hosted preview"), ("deploy", "")),
     (("cdrl submission", "cdrl completion"), ("cdrl-submit", "")),
 )
@@ -206,6 +209,8 @@ def infer_required_actions(task: dict) -> list[tuple[str, str]]:
     for words, action in KEYWORD_ACTIONS:
         if any(word in text for word in words) and action not in actions:
             actions.append(action)
+    if LINEAR_TRACKER_RE.search(text) and AUTHORITY_ACTIONS["external-write"] not in actions:
+        actions.append(AUTHORITY_ACTIONS["external-write"])
     return actions
 
 
@@ -1543,10 +1548,21 @@ def control_snapshot(state: dict, adapter: str) -> dict:
     return control_audit.snapshot(ROOT, prefixes)
 
 
-def _committed_as_is(path: str) -> bool:
-    """Whether the file on disk is what HEAD holds, so whoever committed it kept it."""
+def _held(commit: str | None, path: str) -> bool | None:
+    """Whether a commit holds a path; None when git can't say."""
+    listed = _git("ls-tree", "--full-tree", "--name-only", "-z", str(commit), "--", path)
+    return bool(listed.stdout) if listed.returncode == 0 else None
+
+
+def _committed_as_is(path: str, since: str | None) -> bool:
+    """Whether the path on disk is what HEAD holds, so whoever committed it kept it.
+
+    A missing file counts only when a commit made after ``since`` removed it.
+    """
     shown = _git("show", f"HEAD:{path}")
-    return shown.returncode == 0 and hashlib.sha256(shown.stdout).hexdigest() == _fingerprint(path)
+    if shown.returncode == 0:
+        return hashlib.sha256(shown.stdout).hexdigest() == _fingerprint(path)
+    return not os.path.lexists(ROOT / path) and _held(since, path) is True and _held("HEAD", path) is False
 
 
 # A file at the project root, recognized by an extension evidence is likely to have.
@@ -2055,7 +2071,8 @@ def post_dispatch_checks(task: dict, state: dict, before,
                          operator_records: frozenset = frozenset(),
                          board_before: list[dict] | None = None,
                          controls_before: dict | None = None,
-                         git_controls_before=NOT_AUDITED) -> int:
+                         git_controls_before=NOT_AUDITED,
+                         head_before: str | None = None) -> int:
     """Record every adapter outcome and all applicable detective checks.
 
     A nonzero adapter exit retains its exit code and primary failure outcome.
@@ -2073,6 +2090,7 @@ def post_dispatch_checks(task: dict, state: dict, before,
 
     ``board_before``, ``controls_before`` and ``git_controls_before`` are the
     task board, the factory's own files and git's settings before the run.
+    ``head_before`` is the commit an assisted task was handed out at.
     """
     assisted = (run_info or {}).get("adapter") == "assisted"
     result = {
@@ -2142,7 +2160,7 @@ def post_dispatch_checks(task: dict, state: dict, before,
         if controls_before is not None:
             # Hashed directly, so a change git was told to ignore still shows.
             controls = control_audit.changed(controls_before, control_snapshot(state, "assisted" if assisted else "shell"))
-            found |= {p for p in controls if not (assisted and _committed_as_is(p))}
+            found |= {p for p in controls if not (assisted and _committed_as_is(p, head_before))}
         if found & operator_records:
             result["checks"]["operator_records"] = sorted(found & operator_records)
         viol = sorted(found - operator_records)
@@ -2496,7 +2514,7 @@ def check_assisted_completions(tasks: list[dict]) -> tuple[int, set[str]]:
         operator_records = frozenset(gatekeeper.operator_records(since=record.get("dispatched_at_utc") or ""))
         print(f"ASSISTED MODE: checking completed {'planning for' if planning else 'task'} {task['Task ID']}")
         commits = _commits_since(record.get("head"))
-        listed = _git("log", "--no-ext-diff", "--no-textconv", "--format=", "--name-only", "-z", f"{record.get('head')}..HEAD") if commits else None
+        listed = _git("log", "--no-ext-diff", "--no-textconv", "--format=", "--name-only", "--no-renames", "-z", f"{record.get('head')}..HEAD") if commits else None
         steering = sorted({p for p in listed.stdout.decode("utf-8", "replace").split("\0")
                            if p.strip() and gatekeeper.is_control_path(p.strip())}) if listed else []
         if steering:
@@ -2509,6 +2527,7 @@ def check_assisted_completions(tasks: list[dict]) -> tuple[int, set[str]]:
                        board_before=parse_tasks(record["board"]) if "board" in record else None,
                        controls_before=record.get("controls"),
                        git_controls_before=record.get("git_controls") or NOT_AUDITED,
+                       head_before=record.get("head"),
                        run_info={"adapter": "assisted", "commits_since_dispatch": commits,
                                  "dispatched_at_utc": record.get("dispatched_at_utc"),
                                  **({"task_packet": record["task_packet"]} if "task_packet" in record else {})})
@@ -2536,7 +2555,8 @@ def unproven_completions(tasks: list[dict]) -> list[str]:
             continue
         problem = gatekeeper.completion_error(task)
         record = latest.get(name)
-        if record and record.get("dispatch_phase") == "plan":
+        # The factory never runs a gate decision, so its latest run may only be the planning one.
+        if record and record.get("dispatch_phase") == "plan" and not is_gate_decision(task):
             problems.append(f"{name} is {task['Status']}, but only its plan was run (recorded as "
                             f"'{record.get('outcome')}'). Set it to Ready to plan again, or to Plan Approved after "
                             f"`python3 automation/gatekeeper.py approve-plan {name} {plan_path(task)}`")

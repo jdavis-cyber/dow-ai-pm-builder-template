@@ -2,6 +2,9 @@
 import argparse, pathlib, re, sys
 PLACEHOLDER_RE = re.compile(r'(?<![!])\[[^\]]+\](?!\()')
 REQUIRED_TEMPLATE_FIELDS = ['Project Name','Status','System Overview','Architecture Specification','Agent Work Packages']
+# A code span that holds only a bracketed phrase: `[Define the core tables]`, unlike `[id]` or `[a, b]`.
+CODE_PLACEHOLDER_RE = re.compile(r'`\s*\[[A-Za-z][\w./-]* [^\]]+\]\s*`')
+CODE_STATUS_RE = re.compile(r'^(\W*Status\W*?:\W*?)`([^`]*)`\s*$', re.IGNORECASE)
 GAP_LABELS = ['Draft','Gap','Reference Needed','Not Authoritatively Mapped','Pending','N/A','Not Approved']
 # Where a status label sits: the start of a line, list item, field value,
 # table cell, bracket or slash-separated choice (optionally in bold).
@@ -79,6 +82,7 @@ def unanswered_sections(txt):
 
 def locked_problems(txt):
     """Lock readiness problems in a spec's text; empty when it can be locked."""
+    template_placeholders = set(PLACEHOLDER_RE.findall(TEMPLATE.read_text(encoding='utf-8')))
     errors = [f"lock readiness: section '{name}' is missing or has no project content; "
               "answer it, or write N/A with the reason" for name in unanswered_sections(txt)]
     if not re.search(r'^\**Project Name\**:\**[ \t]*\S', txt, re.M):
@@ -89,8 +93,12 @@ def locked_problems(txt):
             fenced = not fenced
         # Brackets and words inside code are content: a Mermaid node, a route
         # such as `[id]`, a status value such as `Pending`.
-        prose = '' if fenced else re.sub(r'`[^`]*`', '', line)
-        if PLACEHOLDER_RE.search(re.sub(r'\[[xX]\]', '', prose)) or 'TBD' in line or 'TODO' in line:
+        # Formatting a template placeholder or the Status field as code doesn't answer it.
+        prose = '' if fenced else re.sub(r'`[^`]*`', '', CODE_STATUS_RE.sub(r'\1\2', line))
+        placeholder = (PLACEHOLDER_RE.search(re.sub(r'\[[xX]\]', '', prose))
+                       or any(p in line for p in template_placeholders)
+                       or (not fenced and CODE_PLACEHOLDER_RE.search(line)))
+        if placeholder or 'TBD' in line or 'TODO' in line:
             errors.append(f"lock readiness line {i}: unresolved placeholder/TBD/TODO")
         if unresolved_label(prose):
             errors.append(f"lock readiness line {i}: unresolved status label remains")

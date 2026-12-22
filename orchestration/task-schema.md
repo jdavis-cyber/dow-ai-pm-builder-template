@@ -23,7 +23,7 @@ checks before dispatch. Use `none`, or a comma-separated list of:
 `implementation`, `source-admission`, `external-write`, `tracker-write`,
 `deploy`, `real-data`, `cdrl-submit`, `risk-accept`, `control-close`.
 Free text elsewhere in the task never removes an authority check. Wording that describes a controlled action,
-such as deploying, adds one.
+such as deploying or updating Linear, adds one.
 
 A value may run over several lines, for example a bulleted list under `Acceptance Criteria`.
 
@@ -40,7 +40,8 @@ A value may run over several lines, for example a bulleted list under `Acceptanc
 `Dependencies` lists task IDs or `None`. Put each `Evidence Required` path in backticks; text without them is not checked. Every one must exist and
 have content when the task is done, and at least one must have changed.
 
-`Gate Impact: advances gate` marks a decision only the operator makes. It counts as done only after
+`Gate Impact` is exactly `none`, `blocks gate` (work a gate waits for) or `advances gate`; put any detail in the
+Acceptance Criteria. `Gate Impact: advances gate` marks a decision only the operator makes. It counts as done only after
 `python3 automation/gatekeeper.py approve-gate TASK-001 <decision record>` signs it.
 
 Valid owner agents are the 15 accountable agents in `.agent/AGENT-ROSTER.md`.
