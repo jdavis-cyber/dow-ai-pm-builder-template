@@ -3,12 +3,14 @@
 Each test runs the real commands in a freshly generated project. The adapter is
 a small script standing in for an agent that does one wrong (or right) thing.
 """
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+from unittest import mock
 
 import pytest
 
@@ -741,6 +743,26 @@ def test_commits_made_during_an_assisted_task_are_listed(project):
 
 
 # ---- authority belongs to one project and one moment ------------------------
+
+def test_two_projects_made_alike_do_not_share_approvals(tmp_path):
+    # Same name, template and second: only a random ID tells them apart.
+    sys.path.insert(0, str(ROOT / "automation"))
+    import init_project
+    projects = []
+    with mock.patch.object(init_project, "datetime") as clock:
+        clock.now.return_value = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        for name in ("a", "b"):
+            parent = tmp_path / name
+            parent.mkdir()
+            with mock.patch.object(sys, "argv", ["init_project.py", "app", str(parent)]), \
+                    mock.patch.dict(os.environ, environment(tmp_path), clear=True):
+                init_project.main()
+            projects.append(Project(parent / "app", tmp_path))
+    first, second = projects
+    said(first.approve_gate("--authorize", "implementation"), 0)
+    shutil.copy(first.root / ".governance/gate_state.json", second.root / ".governance/gate_state.json")
+    said(second.tool("gatekeeper", "check-action", "--action", "write", "--path", "src/x.py"), 2, "blocked")
+
 
 def test_a_project_generated_from_an_approved_one_starts_without_authority(project):
     said(project.approve_gate("--authorize", "implementation"), 0)

@@ -23,6 +23,7 @@ import argparse
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -196,6 +197,7 @@ def main() -> None:
         f"| Template commit | {template_commit} |\n"
         f"| Instantiated | {instantiated} |\n"
         f"| Project name | {project_name} |\n"
+        f"| Project ID | {secrets.token_hex(16)} |\n"  # approvals are signed for this project only
         "| Validation status | Draft / Not Approved |\n\n"
         "The factory process that governs this project (agent roster, directives,\n"
         "phase gates) is pinned to the version above. For accreditation review of the\n"

@@ -22,7 +22,7 @@ Changed (existing projects may stop once with a message that says what to do)
 - A gate task marked `Done` counts only with a signed decision. A `Done` task counts only if its latest run passed.
 - `Status`, `Dependencies`, `Gate Impact`, `Human Gate` and `Plan` accept only the values in `orchestration/task-schema.md`.
 - `Backlog` tasks wait for the operator. A task added by a run must start as `Backlog`.
-- Signatures belong to one project and an older one can't replace a newer one. Existing projects need signing
+- Each generated project has a random ID. Signatures belong to one project and an older one can't replace a newer one. Existing projects need signing
   again; `orchestration/OPERATING.md` has the steps.
 - Every declared evidence file must exist, and must still exist when later tasks run.
 - With `implementation` granted, agents can write any project file except the factory's controls and files that
