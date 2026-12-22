@@ -232,6 +232,47 @@ def test_a_signed_gate_decision_counts_until_its_record_changes(project):
     said(project.assisted(), 2, "changed after it was signed")
 
 
+BUILD = {"Requires Authority": "implementation"}
+WAITING_GATE = {"Task ID": "TASK-014", "Gate Impact": "advances gate", "Status": "Backlog"}
+
+
+@pytest.mark.parametrize("change", ["edit", "delete record", "delete decision"])
+def test_authority_ends_when_its_gate_decision_no_longer_stands(project, change):
+    said(project.approve_gate("--authorize", "implementation"), 0)
+    project.board(BUILD, WAITING_GATE)
+    if change == "edit":
+        project.write(GATE_FORM, "Decision: REJECTED\n")
+    else:
+        (project.root / (GATE_FORM if change == "delete record" else ".governance/gate-decisions/TASK-014.json")).unlink()
+    project.commit()
+    said(project.assisted(), 2, "implementation_authorized", "TASK-014")
+    said(project.tool("gatekeeper", "check-action", "--action", "write", "--path", "src/x.py"), 2, "blocked")
+    # Approving the gate again is the way back.
+    said(project.approve_gate("--authorize", "implementation"), 0)
+    project.board(BUILD, WAITING_GATE)
+    said(project.assisted(), 0, "NEXT GOVERNED FACTORY TASK: TASK-901")
+
+
+def test_approving_a_gate_again_without_an_authority_withdraws_it(project):
+    said(project.approve_gate("--authorize", "implementation"), 0)
+    said(project.approve_gate(), 0, "withdraws implementation_authorized")
+    project.board(BUILD)
+    said(project.assisted(), 2, "implementation")
+    said(project.tool("gatekeeper", "check-action", "--action", "write", "--path", "src/x.py"), 2, "blocked")
+
+
+def test_a_later_gate_does_not_carry_an_earlier_one(project):
+    second = "docs/verification/TASK-020/decision.md"
+    said(project.approve_gate("--authorize", "implementation"), 0)
+    project.board(BUILD, WAITING_GATE, dict(WAITING_GATE, **{"Task ID": "TASK-020"}))
+    project.write(second)
+    said(project.tool("gatekeeper", "approve-gate", "TASK-020", second, "--authorize", "deploy"), 0)
+    project.commit()
+    said(project.assisted(), 0, "NEXT GOVERNED FACTORY TASK: TASK-901")
+    project.write(GATE_FORM, "Decision: REJECTED\n")
+    said(project.tool("gatekeeper", "verify-consistency"), 2, "implementation_authorized", "TASK-014")
+
+
 def test_gate_approval_refuses_other_tasks_empty_records_and_unknown_authority(project):
     project.tool("gatekeeper", "init-operator-key")
     said(project.tool("gatekeeper", "approve-gate", "TASK-001", "README.md"), 2, "not a gate decision")
@@ -361,6 +402,18 @@ def test_a_planted_git_monitor_does_not_run_with_operator_secrets(project):
     project.shell(DONE + f"subprocess.run(['git', 'config', 'core.fsmonitor', {str(monitor)!r}], check=True)\n",
                   SYNTHETIC_SECRET="synthetic")
     assert not leak.exists()
+
+
+@pytest.mark.parametrize("name", ["AGENTS.md", "deep/er/.claude/settings.json", ".mcp.json"])
+def test_agent_settings_inside_an_ignored_folder_are_found(project, name):
+    path = f"docs/temp/{name}"
+    said(project.shell(DONE + f"write('{path}')\n"), 3, "unauthorized writes")
+    assert path in project.result()["checks"]["write_audit"]["violations"]
+
+
+def test_installing_packages_that_carry_agent_files_is_not_a_violation(project):
+    install = "write('node_modules/pkg/AGENTS.md'); write('venv/lib/python3/site-packages/pkg/CLAUDE.md'); write('build/_deps/lib/.git/config')\n"
+    said(project.shell(DONE + install), 0)
 
 
 def test_planted_bytecode_is_never_run(project):

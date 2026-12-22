@@ -114,7 +114,9 @@ python3 automation/gatekeeper.py approve-gate TASK-014 \
 ```
 
 `--authorize` updates and signs the gate state. Leave it out when the decision grants nothing. Then set the
-task to `Done` and commit. Changing the decision record afterwards cancels the signature.
+task to `Done` and commit. Changing or removing the decision record afterwards cancels the signature and stops
+the factory, because the authority it granted no longer stands. Restore the record or approve the gate again.
+Approving a gate again without an authority it granted before withdraws that authority.
 
 `implementation` lets agents write anywhere in the project except the factory's own files (`automation/`,
 `.governance/`, `.agent/`, `subagents/`, its configuration) and files that steer or empower a tool, such as

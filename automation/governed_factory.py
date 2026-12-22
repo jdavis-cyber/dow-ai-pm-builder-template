@@ -1574,7 +1574,13 @@ def control_snapshot(state: dict, adapter: str) -> dict:
     prefixes = {p for p in gatekeeper.CONTROL_PREFIXES if p not in provider | {".git/"}}
     if adapter == "shell":
         prefixes |= provider | (set(gatekeeper.TOOL_SETTINGS) - {".git"})
-        prefixes |= {p for p in control_audit.ignored(ROOT) if gatekeeper.is_control_path(p)}
+        # Git's own files don't steer an agent, and builds fetch whole repositories into ignored folders.
+        steering = {n.casefold() for n in gatekeeper.TOOL_SETTINGS if not n.startswith(".git")}
+        for path in control_audit.ignored(ROOT):
+            if gatekeeper.is_control_path(path):
+                prefixes.add(path)
+            elif path.endswith("/") and Path(path).name not in control_audit.INSTALLED:
+                prefixes.update(control_audit.named(ROOT, path, steering))
         prefixes.add(_pending_dir().relative_to(ROOT).as_posix())
     if not state.get("implementation_authorized"):
         prefixes |= set(gatekeeper.PROTECTED_SOURCE_PREFIXES)

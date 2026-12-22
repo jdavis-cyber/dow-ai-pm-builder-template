@@ -24,6 +24,7 @@ Changed (existing projects may stop once with a message that says what to do)
 - `Backlog` tasks wait for the operator. A task added by a run must start as `Backlog`.
 - Each generated project has a random ID. Signatures belong to one project and an older one can't replace a newer one. Existing projects need signing
   again; `orchestration/OPERATING.md` has the steps.
+- Authority lasts only as long as the signed gate decision that granted it. Approving the gate again without it withdraws it.
 - Every declared evidence file must exist, and must still exist when later tasks run.
 - With `implementation` granted, agents can write any project file except the factory's controls and files that
   steer or empower a tool, in any folder. Tests, CI and build files were refused before.
@@ -38,7 +39,7 @@ Changed (existing projects may stop once with a message that says what to do)
 
 Fixed
 - A run could approve other tasks, hide writes with git settings, hooks, nested repositories or symlinks, or plant
-  cached bytecode that the factory later ran.
+  cached bytecode that the factory later ran. It could also leave agent instructions in a folder git ignores.
 - `gatekeeper.py sign` now says when it activates an override row, and `approve-gate` refuses a register that changed.
 - `init_project.py` copied untracked files, such as notes or keys, from the template checkout.
 - An empty system spec passed Lock 0, and diagrams or route parameters in a complete one failed it.

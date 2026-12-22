@@ -26,6 +26,8 @@ GIT_ENV = ("PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR", "SYSTE
 # Factory entry points never read __pycache__, and an agent that only runs a
 # validator can create one. Finder writes .DS_Store into any folder it shows.
 HARMLESS = {"__pycache__", ".DS_Store"}
+# Where package managers unpack what they install.
+INSTALLED = {"node_modules", "site-packages"}
 # Settings that make reading the repository run a command, or read a different one.
 RUNS_OR_HIDES = tuple("git:config " + name for name in (
     "is a link", "filter.", "include", "core.attributesfile", "core.excludesfile", "core.worktree", "trace2."))
@@ -123,6 +125,18 @@ def ignored(root: Path) -> list[str]:
     """Untracked paths git ignores; a wholly ignored folder is one entry."""
     listed = git(root, "ls-files", "-o", "-i", "--exclude-standard", "--directory", "-z")
     return [p for p in listed.stdout.decode("utf-8", "surrogateescape").split("\0") if p]
+
+
+def named(root: Path, folder: str, names: set[str]) -> list[str]:
+    """Files and folders with one of these names anywhere under a folder, apart from installed packages.
+
+    Packages bring their own copies, which no agent working on the project is steered by.
+    """
+    found = []
+    for at, folders, files in os.walk(root / folder):
+        found += [(Path(at) / n).relative_to(root).as_posix() for n in (*folders, *files) if n.casefold() in names]
+        folders[:] = [f for f in folders if f not in INSTALLED and f.casefold() not in names]
+    return found
 
 
 def _settings(root: Path) -> dict[str, str] | None:

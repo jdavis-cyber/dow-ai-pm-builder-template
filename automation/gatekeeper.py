@@ -168,7 +168,7 @@ def implementation_override(state: dict) -> bool:
 
 def implementation_permission(state: dict) -> bool:
     """Verified sign-off or a Human Director override grants source access."""
-    if signature_error(state):
+    if authority_error(state):
         return False
     signed_off = (
         state.get("implementation_authorized") is True
@@ -370,6 +370,29 @@ def gate_decision_error(task_id: str) -> str:
     return _signed_record_error(record, f"gate decision for {task_id}")
 
 
+def authority_error(state: dict) -> str:
+    """Why this gate state grants nothing: its own signature, or a gate decision behind it, no longer stands.
+
+    ``granted_by`` names the gate task whose signed decision granted each authority.
+    One the operator signed directly with ``sign`` has no entry.
+    """
+    problem = signature_error(state)
+    if problem:
+        return problem
+    granted_by = state.get("granted_by") or {}
+    for name, flag in AUTHORITY_NAMES.items():
+        task_id = granted_by.get(flag)
+        if not state.get(flag) or not task_id:
+            continue
+        problem = gate_decision_error(task_id)
+        if not problem and name not in (_load_record(gate_decision_path(task_id)) or {}).get("authorized", []):
+            problem = f"the signed decision for {task_id} does not grant it"
+        if problem:
+            return (f"{flag} rests on a gate decision that no longer stands: {problem}. Restore the record, or run "
+                    f"`python3 automation/gatekeeper.py approve-gate {task_id} <decision record> --authorize {name}`")
+    return ""
+
+
 def completion_error(task: dict) -> str:
     """Why a task marked complete doesn't count: the operator approval it needs is missing."""
     if task_board.is_gate_decision(task):
@@ -481,12 +504,19 @@ def approve_gate(task_id: str, record_path: str, authorize: str) -> int:
     if unknown:
         print(f"REFUSAL: unknown authority {', '.join(unknown)}; use {', '.join(AUTHORITY_NAMES)}")
         return 2
-    if granted:
-        state = load_state()
+    state = load_state()
+    granted_by = dict(state.get("granted_by") or {})
+    # What this gate granted before and the new decision doesn't.
+    withdrawn = [flag for name, flag in AUTHORITY_NAMES.items()
+                 if granted_by.get(flag) == task_id and state.get(flag) and name not in granted]
+    if granted or withdrawn:
         problem = signature_error(state) or _register_problem(state)
         if problem:
             print("REFUSAL: " + problem)
             return 2
+        granted_by.update({AUTHORITY_NAMES[a]: task_id for a in granted})
+        state.update(granted_by={flag: t for flag, t in granted_by.items() if flag not in withdrawn},
+                     **dict.fromkeys(withdrawn, False))
         state.update(approval_state="approved", decision=f"{task_id}: {task['Title']}", decision_record=record_path,
                      current_phase=f"Approved through {task_id}: {task['Title']}",
                      **{AUTHORITY_NAMES[a]: True for a in granted})
@@ -502,7 +532,7 @@ def approve_gate(task_id: str, record_path: str, authorize: str) -> int:
     except OSError as exc:
         print(f"REFUSAL: the gate decision can't be saved, so no authority was granted: {exc}; fix that and run this again")
         return 2
-    if granted:
+    if granted or withdrawn:
         try:
             code = sign(state)
         except OSError as exc:
@@ -514,6 +544,8 @@ def approve_gate(task_id: str, record_path: str, authorize: str) -> int:
             print(f"The decision for {task_id} is signed, but granting its authority did not finish; fix the problem "
                   "above and run this again")
             return code
+    if withdrawn:
+        print(f"this decision withdraws {', '.join(withdrawn)}, which the earlier one for {task_id} granted")
     print(f"gate decision signed for {task_id}: {record_path}; set the task status to Done and commit the change")
     return 0
 
@@ -615,10 +647,11 @@ def effective_state(state: dict) -> dict:
 
     A signed Human Director override grants source access while the stored
     flag stays false; every caller (selection, packets, write audit) must see
-    the same answer. A bad signature yields an empty, unauthorized state.
+    the same answer. A bad signature, or a gate decision that no longer stands,
+    yields an empty, unauthorized state.
     """
     implementation_allowed = implementation_permission(state)
-    if signature_error(state):
+    if authority_error(state):
         state = {}
     return {**state, "implementation_authorized": implementation_allowed}
 
@@ -705,7 +738,7 @@ def verify_consistency() -> int:
         print(f"CONSISTENCY ERROR: {exc}; restore {GATE_STATE.relative_to(ROOT).as_posix()} from git")
         return 2
     errors = state_problems(state)
-    problem = signature_error(state)
+    problem = authority_error(state)
     if problem:
         errors.append(problem)
     if errors:
