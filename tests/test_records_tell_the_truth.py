@@ -835,7 +835,7 @@ def test_restoring_never_mixes_two_histories(project):
     shutil.copytree(before, project.root / RUNS)
     project.set_status("TASK-002", "Ready")
     import time
-    time.sleep(1.1)  # record names hold the second they were written
+    time.sleep(2.1)  # records are named by the second, and one may be dated a second ahead to follow the last
     said(project.shell(FINISH + "status('TASK-002', 'Blocked: y')\n"), 5)
     shutil.rmtree(project.root / RUNS)
     shutil.copytree(theirs, project.root / RUNS)
