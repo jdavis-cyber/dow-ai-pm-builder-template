@@ -950,7 +950,7 @@ def test_evidence_that_git_ignores_is_refused_before_work_starts(project):
     "a linear regression baseline is described", "a non-linear or bilinear fit is noted", "the header uses linear-gradient",
     "lookups run in linear time", "a linear SVM and a linear mixed model are compared", "a log-linear fit is shown",
     "the relationship is linear", "Linear models are compared", "Implement Linear regression", "a linear\nregression is run",
-    "history on main stays linear"])
+    "history on main stays linear", "a linear history is kept", "a piecewise linear curve is fitted"])
 def test_linear_in_the_mathematical_sense_is_not_an_external_tracker(project, criteria):
     project.board({"Acceptance Criteria": criteria})
     said(project.assisted(), 0)
@@ -959,6 +959,7 @@ def test_linear_in_the_mathematical_sense_is_not_an_external_tracker(project, cr
 @pytest.mark.parametrize("criteria", ["Update Linear", "the Linear-synced status is changed", "post it with the linear_api client",
                                       "Update the Linear time estimates on every item", "Log Linear time entries",
                                       "call it through LinearClient", "update linear", "move the linear ticket",
+                                      "close finished linear items", "post results through linear",
                                       "Linear regression issue is closed",
                                       "\n- update Linear\n- regression tests are listed"])
 def test_a_task_that_names_linear_needs_tracker_authority(project, criteria):

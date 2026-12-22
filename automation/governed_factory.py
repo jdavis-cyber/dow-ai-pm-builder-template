@@ -188,9 +188,12 @@ LINEAR_MATH_RE = re.compile(r"[ \t-]+(?:regressions?|algebra|programming|interpo
                             r"classifiers?|least|mixed|gradients?|combinations?|transformations?)\b", re.I)
 # Mathematical after "linear", but not after the tracker's name ("the Linear time estimates").
 LINEAR_LOOSE_MATH_RE = re.compile(r"[ \t-]+(?:models?|functions?|time|scale|space|order|search|trends?|relationships?|fits?|"
-                                  r"growth|layout|fashion)\b")
+                                  r"growth|layout|fashion|history|workflow|backoff|correlations?|constraints?|probes?|"
+                                  r"ordering|layers?|sequences?|progression|flow)\b")
 TRACKER_NOUN_RE = re.compile(r"\b(?:issues?|tickets?|trackers?|workspaces?)\b", re.I)
-TRACKER_USE_RE = re.compile(r"\b(?:updat(?:e|es|ed|ing)|sync|in|to|on|from|via|into|using)\s+(?:the\s+)?$", re.I)
+# What comes before "linear" when it describes something. Anything else in lower case is taken for the tracker.
+LINEAR_ADJECTIVE_RE = re.compile(r"\b(?:an?|is|are|be|stays?|remains?|not|piecewise|generali[sz]ed|roughly|nearly|"
+                                 r"approximately)\s+$", re.I)
 
 
 def names_linear_tracker(text: str) -> bool:
@@ -207,7 +210,7 @@ def names_linear_tracker(text: str) -> bool:
             if LINEAR_MATH_RE.match(line, match.end()) or (
                     LINEAR_LOOSE_MATH_RE.match(line, match.end()) and (not named or starts_line)):
                 continue
-            if named or TRACKER_USE_RE.search(before):
+            if named or not LINEAR_ADJECTIVE_RE.search(before):
                 return True
     return False
 

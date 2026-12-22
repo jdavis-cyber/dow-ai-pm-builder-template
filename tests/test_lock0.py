@@ -82,7 +82,9 @@ class LockedLabelTests(unittest.TestCase):
                       "**Last Updated**: `[Date]`", "**Status**: `Draft`", "**Status**: `Pending`",
                       "**Status**: `Draft` (v0.3)", "**Status**: `Draft`.", "**Status**: **`Draft`**", "**Status**: `Draft` / `Not Approved`",
                       "**Status**: `Validated` / `Draft`", "**Status**: `Draft` - awaiting review",
-                      "``[Define the routes]``", "```\n[Inject Project Name]\n```"]:
+                      "``[Define the routes]``",
+                      "- **Status**: `Draft`", "__Status__: `Draft`", "status: `Draft`", "- `Schema: [Define the tables]`",
+                      "```\n- **Deadline**: [Date, or N/A with the reason]\n```", "```\n[Inject Project Name]\n```"]:
             with self.subTest(value=value):
                 self.assertTrue(validate_spec.locked_problems(resolved_spec() + value + "\n"))
 
@@ -94,6 +96,10 @@ class LockedLabelTests(unittest.TestCase):
                       "```mermaid\nflowchart LR\n  A[Date] --> B[API]\n```"]:
             with self.subTest(value=value):
                 self.assertEqual(validate_spec.locked_problems(resolved_spec() + value + "\n"), [])
+
+    def test_an_empty_code_block_does_not_answer_a_section(self):
+        spec = resolved_spec().replace("- `GET /notes/[id]` returns one note.", "```\n```")
+        self.assertIn("API Endpoints", "\n".join(validate_spec.locked_problems(spec)))
 
     def test_a_very_long_line_does_not_hang_the_check(self):
         for run in ["Status" + ":" * 100_000, "**Status**: " + "`" * 100_000, "[" * 100_000, " " * 100_000 + "x", "`[a " * 25_000]:
