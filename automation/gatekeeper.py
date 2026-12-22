@@ -494,12 +494,26 @@ def approve_gate(task_id: str, record_path: str, authorize: str) -> int:
         if problems:
             print("REFUSAL: " + "; ".join(problems))
             return 2
-        code = sign(state)
+    # The decision is saved first, so authority never exists without the decision behind it.
+    try:
+        _write_signed(gate_decision_path(task_id), {
+            "task_id": task_id, "decision_record": record_path, "decision_record_sha256": digest,
+            "authorized": granted}, key)
+    except OSError as exc:
+        print(f"REFUSAL: the gate decision can't be saved, so no authority was granted: {exc}; fix that and run this again")
+        return 2
+    if granted:
+        try:
+            code = sign(state)
+        except OSError as exc:
+            # It may have failed after the state was written, so don't claim nothing was granted.
+            print(f"STOP: the decision for {task_id} is signed, but granting its authority did not finish: {exc}; "
+                  "fix that and run this again")
+            return 2
         if code != 0:
+            print(f"The decision for {task_id} is signed, but granting its authority did not finish; fix the problem "
+                  "above and run this again")
             return code
-    _write_signed(gate_decision_path(task_id), {
-        "task_id": task_id, "decision_record": record_path, "decision_record_sha256": digest,
-        "authorized": granted}, key)
     print(f"gate decision signed for {task_id}: {record_path}; set the task status to Done and commit the change")
     return 0
 

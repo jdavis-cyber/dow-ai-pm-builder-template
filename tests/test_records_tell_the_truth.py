@@ -744,6 +744,22 @@ def test_commits_made_during_an_assisted_task_are_listed(project):
 
 # ---- authority belongs to one project and one moment ------------------------
 
+@pytest.mark.skipif(os.name == "nt" or getattr(os, "geteuid", lambda: 1)() == 0, reason="needs enforced folder permissions")
+@pytest.mark.parametrize("locked", [".governance", ".governance/gate_state.json"])
+def test_no_authority_is_granted_unless_the_gate_decision_is_saved(project, locked):
+    # The audit compares contents, so an agent can take away write permission unnoticed.
+    path = project.root / locked
+    mode = path.stat().st_mode
+    path.chmod(0o555 if path.is_dir() else 0o444)
+    try:
+        said(project.approve_gate("--authorize", "implementation"), 2, "run this again")
+        said(project.tool("gatekeeper", "check-action", "--action", "write", "--path", "src/x.py"), 2, "blocked")
+    finally:
+        path.chmod(mode)
+    said(project.approve_gate("--authorize", "implementation"), 0)
+    said(project.tool("gatekeeper", "check-action", "--action", "write", "--path", "src/x.py"), 0)
+
+
 def test_two_projects_made_alike_do_not_share_approvals(tmp_path):
     # Same name, template and second: only a random ID tells them apart.
     sys.path.insert(0, str(ROOT / "automation"))
