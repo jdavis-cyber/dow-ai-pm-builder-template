@@ -42,6 +42,8 @@ The 15 role packages define responsibilities and instructions; the runner does n
 
 ## Evaluation boundaries
 
+**Known issue:** ISO/IEC 42001 Annex A control references in the [Statement of Applicability template](directives/templates/statement-of-applicability.md) and several other templates do not match the standard. Do not use them for an assessment.
+
 DoW is an evaluation template for adapting AI-assisted delivery to a team's environment. Shell adapters run with the operator's permissions. Validation checks aid human review; they do not replace security controls, judgment about evidence quality or deployment decisions. Framework mappings do not confer certification or impose routine repository paperwork. See [SECURITY.md](SECURITY.md) for scope, mechanisms and limitations.
 
 Built by [Jerome Davis / Second Order Strategy](https://secondorderstrategy.com). [Contribute](CONTRIBUTING.md) · [MIT license](LICENSE) · [VoltAgent attribution](THIRD_PARTY_LICENSES.md).
