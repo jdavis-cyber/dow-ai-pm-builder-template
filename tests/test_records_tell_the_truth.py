@@ -960,6 +960,8 @@ def test_linear_in_the_mathematical_sense_is_not_an_external_tracker(project, cr
                                       "Update the Linear time estimates on every item", "Log Linear time entries",
                                       "call it through LinearClient", "update linear", "move the linear ticket",
                                       "close finished linear items", "post results through linear",
+                                      "update the linear workflow", "sync the linear history",
+                                      "Linear workflow states are updated",
                                       "Linear regression issue is closed",
                                       "\n- update Linear\n- regression tests are listed"])
 def test_a_task_that_names_linear_needs_tracker_authority(project, criteria):

@@ -188,8 +188,8 @@ LINEAR_MATH_RE = re.compile(r"[ \t-]+(?:regressions?|algebra|programming|interpo
                             r"classifiers?|least|mixed|gradients?|combinations?|transformations?)\b", re.I)
 # Mathematical after "linear", but not after the tracker's name ("the Linear time estimates").
 LINEAR_LOOSE_MATH_RE = re.compile(r"[ \t-]+(?:models?|functions?|time|scale|space|order|search|trends?|relationships?|fits?|"
-                                  r"growth|layout|fashion|history|workflow|backoff|correlations?|constraints?|probes?|"
-                                  r"ordering|layers?|sequences?|progression|flow)\b")
+                                  r"growth|layout|fashion|backoff|correlations?|constraints?|probes?|"
+                                  r"ordering|layers?|sequences?|progression)\b")
 TRACKER_NOUN_RE = re.compile(r"\b(?:issues?|tickets?|trackers?|workspaces?)\b", re.I)
 # What comes before "linear" when it describes something. Anything else in lower case is taken for the tracker.
 LINEAR_ADJECTIVE_RE = re.compile(r"\b(?:an?|is|are|be|stays?|remains?|not|piecewise|generali[sz]ed|roughly|nearly|"
