@@ -1,7 +1,7 @@
 # ADR-003: Approval Integrity and Detective Controls
 
 ## Status
-Proposed 2026-12-21 (KGS-1409). Needs Human Director acceptance.
+Accepted as is for now by the Human Director, Jerome Davis, 2026-12-22 (KGS-1409). Proposed 2026-12-21.
 
 ## Context
 
