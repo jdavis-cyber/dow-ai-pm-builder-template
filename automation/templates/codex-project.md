@@ -36,11 +36,10 @@ outside the agent session.
 End active Codex sessions before changing authority. From your own terminal
 in the project root, use one of these paths:
 
-1. **Sign-off:** record `approval_state: "approved"`,
-   `implementation_authorized: true`, and `decision` or `decision_record` in
-   `.governance/gate_state.json`. Use the existing external operator key and run
-   `python3 automation/gatekeeper.py sign`. This signs the gate state and the
-   SHA-256 digest of the override register, then refreshes the generated config.
+1. **Sign-off:** record the Gate 1 decision, then use the existing external operator key and run
+   `python3 automation/gatekeeper.py approve-gate TASK-014 <decision record> --authorize implementation`.
+   This signs the decision, the gate state and the SHA-256 digest of the override register, then
+   refreshes the generated config. See `orchestration/OPERATING.md`.
 2. **Skip interviews:** only the human operator may add or edit a row in
    `.governance/security-compliance/override-register.md`. Use all seven columns:
    the current ISO-8601 timestamp with timezone; event `implementation-override`;

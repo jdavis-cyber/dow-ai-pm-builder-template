@@ -2,16 +2,18 @@
 
 ## Requirements
 
-- Python 3.9+ standard library
+- Python 3.9+ standard library to run the factory
 - Git
-- Optional: pytest for `python3 -m pytest`; otherwise use `python3 -m unittest discover -s tests`.
+- To run the test suite: pytest, on the Python version `requirements-ci.txt` supports
+
+Clone the template with git. A ZIP download has no history, so the generator can't tell private files apart.
 
 ## Validate the Template
 
 ```bash
 python3 automation/validate_template.py
 python3 automation/smoke_test_template.py
-python3 -m unittest discover -s tests
+python3 -m pytest tests/ -q
 ```
 
 The smoke test creates a disposable Git project and a sibling operator chain
@@ -68,4 +70,6 @@ python3 automation/validate_tasks.py orchestration/tasks.md
 python3 automation/run_factory.py
 ```
 
-The runner generates scoped prompts and refuses tasks with incomplete dependencies or missing gate evidence. It does not mark work done by itself.
+The runner prints a scoped prompt for the next task, skips tasks whose dependencies are unfinished and stops at
+gate decisions. It checks a finished task before moving on, and never marks work done itself. See
+[orchestration/OPERATING.md](orchestration/OPERATING.md) for the daily loop, gates and result meanings.

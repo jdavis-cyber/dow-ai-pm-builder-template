@@ -13,6 +13,9 @@ from pathlib import Path
 import sys
 import tempfile
 
+if __name__ == "__main__":
+    sys.dont_write_bytecode, sys.pycache_prefix = True, os.devnull  # see gatekeeper.py
+
 import gatekeeper
 
 CODEX_CONFIG_PATH = Path(".codex/config.toml")
@@ -40,6 +43,22 @@ def codex_config_text(authorized: bool) -> str:
     return "\n".join(lines) + "\n"
 
 
+def ownership_problem() -> str:
+    """Why the Codex config must not be overwritten; empty when it may be."""
+    config = gatekeeper.ROOT / CODEX_CONFIG_PATH
+    if config.parent.is_symlink() or config.is_symlink():
+        return "Codex configuration must not be a symlink"
+    if config.exists() and not config.read_text(encoding="utf-8").startswith(CODEX_CONFIG_HEADER):
+        return f"existing {CODEX_CONFIG_PATH.as_posix()} is not gatekeeper-owned"
+    return ""
+
+
+def is_current(authorized: bool) -> bool:
+    """Whether the config is exactly what the gatekeeper generates for this authority."""
+    config = gatekeeper.ROOT / CODEX_CONFIG_PATH
+    return config.is_file() and not ownership_problem() and config.read_text(encoding="utf-8") == codex_config_text(authorized)
+
+
 def codex_config() -> int:
     """Operator command: snapshot authority into a protected Codex config.
 
@@ -47,13 +66,10 @@ def codex_config() -> int:
     are session boundaries, not a live revocation service.
     """
     config = gatekeeper.ROOT / CODEX_CONFIG_PATH
-    if config.parent.is_symlink() or config.is_symlink():
-        print("REFUSAL: Codex configuration must not be a symlink")
+    problem = ownership_problem()
+    if problem:
+        print("REFUSAL: " + problem)
         return 2
-    if config.exists() and not config.read_text(encoding="utf-8").startswith(CODEX_CONFIG_HEADER):
-        print(f"REFUSAL: existing {CODEX_CONFIG_PATH.as_posix()} is not gatekeeper-owned")
-        return 2
-    problem = ""
     try:
         state = gatekeeper.load_state()
         if not isinstance(state, dict):
@@ -102,7 +118,6 @@ def main(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     # Survive a console that is not UTF-8, e.g. cp1252 on Windows (AI-1151).
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    sys.dont_write_bytecode = True  # leave no __pycache__ behind in the project
     import safe_console
     safe_console.make_console_safe()
     sys.exit(main())

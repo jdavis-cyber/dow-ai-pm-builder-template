@@ -172,7 +172,7 @@ The Scrum Master reports to the human director at five defined touchpoints. Thes
 **Change in one line**: [what will be built]
 **Risk**: [main risk and containment]
 **Decisions needed**: [None / list]
-**To approve**: `python3 automation/gatekeeper.py approve-plan [TASK-ID] [path]`, then set Status to Plan Approved
+**To approve**: `python3 automation/gatekeeper.py approve-plan [TASK-ID] [path]`, then set Status to Plan Approved and commit
 ```
 
 ## Approval Gates

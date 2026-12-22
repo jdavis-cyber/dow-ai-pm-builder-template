@@ -42,11 +42,14 @@ class GatekeeperAuthorizedWriteTests(unittest.TestCase):
         ok, _ = gatekeeper.check_action("write", "docs/x.md", {})
         self.assertTrue(ok)
 
-    def test_unknown_path_write_fails_closed_even_when_authorized(self):
-        ok, _ = gatekeeper.check_action(
-            "write", "random/x", {"implementation_authorized": True}
-        )
-        self.assertFalse(ok)
+    def test_authorized_build_covers_the_whole_project_but_not_the_factory(self):
+        for path in ["tests/test_app.py", ".github/workflows/ci.yml", "package.json", "Dockerfile"]:
+            self.assertFalse(gatekeeper.check_action("write", path, {})[0], path)
+            self.assertTrue(gatekeeper.check_action("write", path, {"implementation_authorized": True})[0], path)
+        for path in ["automation/gatekeeper.py", ".governance/gate_state.json", ".Governance/x", ".agent/souls/x.md",
+                     "subagents/x.toml", ".claude/settings.json", ".codex/config.toml", ".git/config", "CLAUDE.md",
+                     "factory.config.json", "../elsewhere.py", "docs/../automation/x.py"]:
+            self.assertFalse(gatekeeper.check_action("write", path, {"implementation_authorized": True})[0], path)
 
 
 class TaskNeedsHumanGateTests(unittest.TestCase):
@@ -114,18 +117,20 @@ class PostDispatchDetectiveControlTests(unittest.TestCase):
 
 
     def test_run_result_is_persisted(self):
-        import json, tempfile, pathlib as pl
-        orig = governed_factory.LOG_DIR
+        import json, os, tempfile, pathlib as pl
+        from unittest import mock
+        orig = governed_factory.LOG_DIR, governed_factory.ROOT
         try:
-            with tempfile.TemporaryDirectory() as td:
-                governed_factory.LOG_DIR = pl.Path(td)
+            with (tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as store,
+                  mock.patch.dict(os.environ, {"FACTORY_CHAIN_ANCHOR_DIR": store})):
+                governed_factory.LOG_DIR = governed_factory.ROOT = pl.Path(td)
                 task = {"Task ID": "TASK-TEST"}
                 path = governed_factory.write_run_result(task, {"record_type": "factory-run-result", "outcome": "pass"})
                 data = json.loads(path.read_text(encoding="utf-8"))
                 self.assertEqual(data["outcome"], "pass")
                 self.assertTrue(path.name.endswith("TASK-TEST-result.json"))
         finally:
-            governed_factory.LOG_DIR = orig
+            governed_factory.LOG_DIR, governed_factory.ROOT = orig
 
 
 class AuthorityStoreTests(unittest.TestCase):

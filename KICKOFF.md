@@ -10,6 +10,8 @@ That phrase is intentionally sufficient. Operators should not have to front-load
 
 ## Required factory behavior
 
+In a project that already has a `TEMPLATE_PROVENANCE.md`, steps 1 to 3 are done: start at step 4 in place.
+
 When the canonical operator phrase is received, the agent/factory must:
 
 1. Verify the DoW AI PM Builder Template is healthy before creating or modifying a project workspace.

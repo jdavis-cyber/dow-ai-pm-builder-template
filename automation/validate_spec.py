@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 import argparse, pathlib, re, sys
-PLACEHOLDER_RE = re.compile(r'(?<![!])\[[^\]]+\](?!\()')
+PLACEHOLDER_RE = re.compile(r'(?<![!])\[[^\[\]]+\](?!\()')
 REQUIRED_TEMPLATE_FIELDS = ['Project Name','Status','System Overview','Architecture Specification','Agent Work Packages']
+# An instruction left in place although it was formatted as code.
+CODE_INSTRUCTION_RE = re.compile(r'\[(?:Define|Describe|Inject|Insert|Specify|Fill in|e\.g\.)\s[^\[\]]*\]', re.IGNORECASE)
+# The spec's own Status line, whose value is unresolved however it is formatted.
+STATUS_LINE_RE = re.compile(r'(?:[-*+] )?[*_]{0,3}Status[*_]{0,3} ?:', re.IGNORECASE)
 GAP_LABELS = ['Draft','Gap','Reference Needed','Not Authoritatively Mapped','Pending','N/A','Not Approved']
 # Where a status label sits: the start of a line, list item, field value,
 # table cell, bracket or slash-separated choice (optionally in bold).
@@ -44,13 +48,65 @@ def unresolved_label(line):
     return any(rx.search(line) for rx in UNRESOLVED_LABEL_RES)
 
 
+# Sections a locked spec must answer, by the start of their heading in the template.
+LOCKED_SECTIONS = ['Purpose & Problem Statement', 'Target Users & Permissions', 'Success Metrics & Constraints',
+                   'Technology Stack', 'Architecture Diagram', 'Non-Functional Requirements',
+                   'Database Schema', 'API Endpoints', 'Component Interfaces']
+TEMPLATE = pathlib.Path(__file__).resolve().parent.parent / 'orchestration' / 'system-spec-template.md'
+
+
+def _sections(txt):
+    """Text under each heading, including the text under its own subheadings."""
+    sections, open_headings, fenced = {}, [], False
+    for line in txt.splitlines():
+        if line.lstrip().startswith(('```', '~~~')):
+            fenced = not fenced
+            continue  # the markers of a code block are not an answer
+        heading = None if fenced else re.match(r'(#{1,6})\s+(.*)', line)
+        if heading:
+            level = len(heading.group(1))
+            open_headings = [(n, text) for n, text in open_headings if n < level]
+            open_headings.append((level, sections.setdefault(heading.group(2).strip().lower(), [])))
+        elif line.strip() not in {'', '---'}:
+            for _, text in open_headings:
+                text.append(line.strip())
+    return sections
+
+
+def unanswered_sections(txt):
+    """Required sections that are missing, empty, or still only the template's own text."""
+    template = {line.strip() for line in TEMPLATE.read_text(encoding='utf-8').splitlines()}
+    sections = _sections(txt)
+    return [name for name in LOCKED_SECTIONS
+            if not any(line not in template for title, lines in sections.items()
+                       if title.startswith(name.lower()) for line in lines)]
+
+
 def locked_problems(txt):
     """Lock readiness problems in a spec's text; empty when it can be locked."""
-    errors = []
+    template_placeholders = set(PLACEHOLDER_RE.findall(TEMPLATE.read_text(encoding='utf-8')))
+    errors = [f"lock readiness: section '{name}' is missing or has no project content; "
+              "answer it, or write N/A with the reason" for name in unanswered_sections(txt)]
+    if not re.search(r'^\**Project Name\**:\**[ \t]*\S', txt, re.M):
+        errors.append('lock readiness: Project Name is missing')
+    fenced = False
     for i, line in enumerate(txt.splitlines(), 1):
-        if PLACEHOLDER_RE.search(line) or 'TBD' in line or 'TODO' in line:
+        line = ' '.join(line.split())  # a long run of spaces must not slow the patterns down
+        if line.startswith(('```', '~~~')):
+            fenced = not fenced
+        # Brackets and words inside code are content: a Mermaid node, a route
+        # such as `[id]`, a status value such as `Pending`.
+        # Formatting a template placeholder or the Status field as code doesn't answer it.
+        code = [line] if fenced else [span.strip() for span in re.findall(r'`([^`]*)`', line)]
+        status = not fenced and STATUS_LINE_RE.match(line)
+        prose = '' if fenced else re.sub(r'`|\*\*|__', '', line) if status else re.sub(r'`[^`]*`', '', line)
+        placeholder = (PLACEHOLDER_RE.search(re.sub(r'\[[xX]\]', '', prose))
+                       # Inside a line of code, a short one such as [Date] can be a diagram node.
+                       or any(c in template_placeholders or any(' ' in p and p in c for p in template_placeholders)
+                              or (CODE_INSTRUCTION_RE.fullmatch if fenced else CODE_INSTRUCTION_RE.search)(c) for c in code))
+        if placeholder or 'TBD' in line or 'TODO' in line:
             errors.append(f"lock readiness line {i}: unresolved placeholder/TBD/TODO")
-        if unresolved_label(line):
+        if unresolved_label(prose) or (status and re.search(r':\s*(?:draft|pending|not approved)\b', prose, re.IGNORECASE)):
             errors.append(f"lock readiness line {i}: unresolved status label remains")
     return errors
 
@@ -86,6 +142,7 @@ if __name__ == '__main__':
     # Survive a console that is not UTF-8, e.g. cp1252 on Windows (AI-1151).
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
     sys.dont_write_bytecode = True  # leave no __pycache__ behind in the project
+    sys.pycache_prefix = '/dev/null'  # never run cached bytecode; see gatekeeper.py
     import safe_console
     safe_console.make_console_safe()
     ap = argparse.ArgumentParser()

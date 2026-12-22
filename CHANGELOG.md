@@ -6,6 +6,47 @@ follows SemVer aligned to the template's major revisions.
 
 ## [Unreleased]
 
+### End-to-end operation and approval integrity (KGS-1409, ADR-003)
+
+Added
+- `gatekeeper.py approve-gate` signs a gate decision and the authority it grants, so a project can move past
+  Gate 1 into building.
+- `governed_factory.py --accept-history` continues a project on a second computer after checking that nothing
+  recorded earlier was removed or changed. `--replace` gives up this computer's own later results
+  when both computers recorded some.
+- `--restore-history` puts back run results or packets a run deleted, and `run_factory.py --check` records
+  finished work without starting the next task.
+- `orchestration/OPERATING.md`, the operator's daily guide, with upgrade steps for existing projects.
+
+Changed (existing projects may stop once with a message that says what to do)
+- A gate task marked `Done` counts only with a signed decision. A `Done` task counts only if its latest run passed.
+- `Status`, `Dependencies`, `Gate Impact`, `Human Gate` and `Plan` accept only the values in `orchestration/task-schema.md`.
+- `Backlog` tasks wait for the operator. A task added by a run must start as `Backlog`.
+- Each generated project has a random ID. Signatures belong to one project and an older one can't replace a newer one. Existing projects need signing
+  again; `orchestration/OPERATING.md` has the steps.
+- Authority lasts only as long as the signed gate decision that granted it. Approving the gate again without it withdraws it.
+- Every declared evidence file must exist, and must still exist when later tasks run.
+- With `implementation` granted, agents can write any project file except the factory's controls and files that
+  steer or empower a tool, in any folder. Tests, CI and build files were refused before.
+- A blocked task is recorded as `blocked` (exit 5), not as a pass. A task refused before it starts is recorded as
+  `refused` and left out of the pass rate.
+- A loop that runs out of ready tasks exits 0.
+- If a run changes a factory control or git setting, later runs stop until it is back to its earlier value or the
+  operator accepts it. This also covers a run that kills the factory.
+- Declared evidence that git ignores is refused, because it would never reach the repository.
+- `init_project.py` needs a git checkout to tell private files apart. `--allow-untracked` overrides that for a
+  downloaded copy.
+
+Fixed
+- A run could approve other tasks, hide writes with git settings, hooks, nested repositories or symlinks, or plant
+  cached bytecode that the factory later ran. It could also leave agent instructions in a folder git ignores.
+- `gatekeeper.py sign` now says when it activates an override row, and `approve-gate` refuses a register that changed.
+- `init_project.py` copied untracked files, such as notes or keys, from the template checkout.
+- An empty system spec passed Lock 0, and diagrams or route parameters in a complete one failed it.
+- Projects generated from an approved checkout inherited its approvals.
+- A malformed usage report, a very long task, a future-dated record or long output could stop or hang the factory.
+- Generated projects lacked files their own board and guides refer to.
+
 ### Fixed
 - Lock 0 checks both valid interpretations of an ambiguous Windows spec path.
 - Windows adapter waits now process console stops during a long dispatch. The

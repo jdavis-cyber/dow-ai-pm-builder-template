@@ -21,6 +21,9 @@ def collect(runs_dir=RUNS_DIR):
         except (json.JSONDecodeError, OSError) as e:
             records.append({'file': p.name, 'parse_error': str(e)})
             continue
+        if not isinstance(data, dict):
+            records.append({'file': p.name, 'parse_error': 'not a run result'})
+            continue
         data['file'] = p.name
         records.append(data)
     return records
@@ -32,19 +35,27 @@ def summarize(records):
                and r.get('record_type') == 'factory-run-result']
     # Anything but a pass counts against the pass rate: a violation, or an
     # interrupted dispatch (AI-1163).
-    violated = [r for r in results if str(r.get('outcome', '')) != 'pass']
+    # A refusal never reached an adapter, so it is reported but is not a run.
+    refused = [r for r in results if str(r.get('outcome', '')).startswith('refused')]
+    results = [r for r in results if r not in refused]
+    blocked = [r for r in results if r.get('outcome') == 'blocked']
+    passed = [r for r in results if r.get('outcome') == 'pass']
+    violated = [r for r in results if r not in blocked and r not in passed]
     by_type = {}
     for r in violated:
-        by_type[r['outcome']] = by_type.get(r['outcome'], 0) + 1
+        kind = str(r.get('outcome'))
+        by_type[kind] = by_type.get(kind, 0) + 1
     return {
         'runs_recorded': len(results),
-        'runs_passed': len(results) - len(violated),
+        'runs_passed': len(passed),
+        'runs_blocked': len(blocked),
+        'refused_before_start': len(refused),
         'runs_with_violations': len(violated),
         'violations_by_type': by_type,
-        'pass_rate': (round((len(results) - len(violated)) / len(results), 4)
+        'pass_rate': (round(len(passed) / len(results), 4)
                       if results else None),
         'unreadable_records': [r['file'] for r in parse_errors],
-        'violation_files': [{'file': r['file'], 'outcome': r['outcome']}
+        'violation_files': [{'file': r['file'], 'outcome': r.get('outcome')}
                             for r in violated],
     }
 
@@ -66,6 +77,7 @@ if __name__ == '__main__':
     # Survive a console that is not UTF-8, e.g. cp1252 on Windows (AI-1151).
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
     sys.dont_write_bytecode = True  # leave no __pycache__ behind in the project
+    sys.pycache_prefix = '/dev/null'  # never run cached bytecode; see gatekeeper.py
     import safe_console
     safe_console.make_console_safe()
     sys.exit(main())

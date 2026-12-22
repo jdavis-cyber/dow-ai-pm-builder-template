@@ -31,7 +31,7 @@ class ShellAdapterFixture:
         self.tmp = tempfile.TemporaryDirectory(prefix="dow-commit-audit-")
         self.repo = Path(self.tmp.name) / "fixture"
         shutil.copytree(ROOT, self.repo, ignore=shutil.ignore_patterns(
-            ".git", ".codex", "__pycache__", ".pytest_cache", "requirement-remediation"))
+            ".git", ".codex", "__pycache__", ".pytest_cache", "requirement-remediation", ".dow-template-smoke-*"))
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("FACTORY_")}
         self.env["FACTORY_CHAIN_ANCHOR_DIR"] = str(Path(self.tmp.name) / "chain-anchors")
         self.env.update(GIT_AUTHOR_NAME="Commit Fixture", GIT_AUTHOR_EMAIL="fixture@example.invalid",
