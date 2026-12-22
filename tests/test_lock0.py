@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 import tempfile
 import unittest
 from unittest import mock
@@ -79,6 +80,8 @@ class LockedLabelTests(unittest.TestCase):
     def test_a_placeholder_formatted_as_code_is_still_unresolved(self):
         for value in ["`[Define the core tables, foreign keys, and indexes]`", "- **Deadline**: `[Date, or N/A with the reason]`",
                       "**Last Updated**: `[Date]`", "**Status**: `Draft`", "**Status**: `Pending`",
+                      "**Status**: `Draft` (v0.3)", "**Status**: `Draft`.", "**Status**: **`Draft`**", "**Status**: `Draft` / `Not Approved`",
+                      "**Status**: `Validated` / `Draft`", "**Status**: `Draft` - awaiting review",
                       "``[Define the routes]``", "```\n[Inject Project Name]\n```"]:
             with self.subTest(value=value):
                 self.assertTrue(validate_spec.locked_problems(resolved_spec() + value + "\n"))
@@ -86,9 +89,18 @@ class LockedLabelTests(unittest.TestCase):
     def test_code_that_only_looks_like_a_placeholder_is_content(self):
         for value in ["- `GET /notes/[id]` returns one note.", "- **Route**: `/notes/[id]`", "- **States**: `Pending`, `Draft`",
                       "- **Default**: `[]`", "- **Roles**: `[\"admin\", \"clinic staff\"]`", "- **Tags**: `[a, b]`",
-                      "```mermaid\nflowchart LR\n  A[Web Browser] --> B[API Server]\n```", "- [x] `[id]` is validated"]:
+                      "```mermaid\nflowchart LR\n  A[Web Browser] --> B[API Server]\n```", "- [x] `[id]` is validated",
+                      "- `status`: `draft`", "- Button `[Save changes]` stores the note.", "- Type `[string | null]`",
+                      "```mermaid\nflowchart LR\n  A[Date] --> B[API]\n```"]:
             with self.subTest(value=value):
                 self.assertEqual(validate_spec.locked_problems(resolved_spec() + value + "\n"), [])
+
+    def test_a_very_long_line_does_not_hang_the_check(self):
+        for run in ["Status" + ":" * 100_000, "**Status**: " + "`" * 100_000, "[" * 100_000, " " * 100_000 + "x", "`[a " * 25_000]:
+            with self.subTest(run=run[:14]):
+                started = time.monotonic()
+                validate_spec.locked_problems(run)
+                self.assertLess(time.monotonic() - started, 5)
 
     def test_filled_template_passes_and_raw_template_fails(self):
         self.assertEqual(validate_spec.locked_problems(resolved_spec()), [])

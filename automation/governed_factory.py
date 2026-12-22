@@ -182,10 +182,36 @@ def task_needs_human(task: dict) -> bool:
     return any(p in haystack for p in HUMAN_STOP_PATTERNS)
 
 
-# Linear, the tracker. Only a mathematical term on the same line makes it the other word.
-LINEAR_TRACKER_RE = re.compile(
-    r"(?<![a-z])(?<!non-)linear(?![a-z])(?![ \t-]+(?:regressions?|algebra|programming|interpolation|equations?|functions?|"
-    r"combinations?|transformations?|gradients?|models?|classifiers?|scale|time)\b)")
+# "Linear" is a tracker and an everyday mathematical word. These settle which one a line means.
+LINEAR_RE = re.compile(r"(?<![a-z])(?<!non-)(?<!log-)linear(?:(?P<code>[\s_.-]?(?:client|api|app|sdk)(?![a-z]))|(?![a-z]))", re.I)
+LINEAR_MATH_RE = re.compile(r"[ \t-]+(?:regressions?|algebra|programming|interpolation|equations?|svms?|kernels?|discriminant|"
+                            r"classifiers?|least|mixed|gradients?|combinations?|transformations?)\b", re.I)
+# Mathematical after "linear", but not after the tracker's name ("the Linear time estimates").
+LINEAR_LOOSE_MATH_RE = re.compile(r"[ \t-]+(?:models?|functions?|time|scale|space|order|search|trends?|relationships?|fits?|"
+                                  r"growth|layout|fashion)\b")
+TRACKER_NOUN_RE = re.compile(r"\b(?:issues?|tickets?|trackers?|workspaces?)\b", re.I)
+TRACKER_USE_RE = re.compile(r"\b(?:updat(?:e|es|ed|ing)|sync|in|to|on|from|via|into|using)\s+(?:the\s+)?$", re.I)
+
+
+def names_linear_tracker(text: str) -> bool:
+    """Whether the text names Linear, the tracker, rather than something linear."""
+    for line in text.splitlines():
+        tracker_noun = TRACKER_NOUN_RE.search(line)
+        first_letter = re.search(r"[A-Za-z]", line)
+        for match in LINEAR_RE.finditer(line):
+            before = line[max(0, match.start() - 40):match.start()]
+            named = match.group()[0] == "L"
+            starts_line = first_letter.start() == match.start()
+            if match.group("code") or tracker_noun:
+                return True
+            if LINEAR_MATH_RE.match(line, match.end()) or (
+                    LINEAR_LOOSE_MATH_RE.match(line, match.end()) and (not named or starts_line)):
+                continue
+            if named or TRACKER_USE_RE.search(before):
+                return True
+    return False
+
+
 KEYWORD_ACTIONS = (
     (("implementation", "source write", "runtime write", "application source"), ("write", "src/")),
     (("external tracker", "jira"), ("external-write", "")),
@@ -205,11 +231,11 @@ def infer_required_actions(task: dict) -> list[tuple[str, str]]:
     for authority in required_authorities(task) or []:
         if AUTHORITY_ACTIONS[authority] not in actions:
             actions.append(AUTHORITY_ACTIONS[authority])
-    text = "\n".join(str(task.get(k, "")) for k in ["Phase", "Title", "Acceptance Criteria", "Evidence Required", "Gate Impact"]).lower()
+    text = "\n".join(str(task.get(k, "")) for k in ["Phase", "Title", "Acceptance Criteria", "Evidence Required", "Gate Impact"])
     for words, action in KEYWORD_ACTIONS:
-        if any(word in text for word in words) and action not in actions:
+        if any(word in text.lower() for word in words) and action not in actions:
             actions.append(action)
-    if LINEAR_TRACKER_RE.search(text) and AUTHORITY_ACTIONS["external-write"] not in actions:
+    if names_linear_tracker(text) and AUTHORITY_ACTIONS["external-write"] not in actions:
         actions.append(AUTHORITY_ACTIONS["external-write"])
     return actions
 
@@ -531,7 +557,11 @@ def select_next_task(tasks: list[dict]) -> tuple[dict | None, str]:
         for action, path in infer_required_actions(task):
             allowed, msg = gatekeeper.check_action(action, path)
             if not allowed:
-                return None, f"STOP: {task['Task ID']}: {msg}"
+                declared = [AUTHORITY_ACTIONS[a] for a in required_authorities(task) or []]
+                hint = "" if (action, path) in declared or action == "plan" else (
+                    "; the task's wording asks for this although Requires Authority does not, so if it isn't "
+                    "meant, reword the task")
+                return None, f"STOP: {task['Task ID']}: {msg}{hint}"
         return task, "selected"
     held = [f"{t['Task ID']} is {t.get('Status')}" for t in tasks
             if status_kind(t.get("Status", "")) in {"backlog", "blocked", "planned"}]
@@ -1548,9 +1578,14 @@ def control_snapshot(state: dict, adapter: str) -> dict:
     return control_audit.snapshot(ROOT, prefixes)
 
 
+def _follows(commit: str | None) -> bool:
+    """Whether HEAD is this commit or was built on it, so the commits since then can be listed."""
+    return _git("merge-base", "--is-ancestor", str(commit), "HEAD").returncode == 0
+
+
 def _held(commit: str | None, path: str) -> bool | None:
     """Whether a commit holds a path; None when git can't say."""
-    listed = _git("ls-tree", "--full-tree", "--name-only", "-z", str(commit), "--", path)
+    listed = _git("ls-tree", "--name-only", "-z", str(commit), "--", path)
     return bool(listed.stdout) if listed.returncode == 0 else None
 
 
@@ -1562,7 +1597,8 @@ def _committed_as_is(path: str, since: str | None) -> bool:
     shown = _git("show", f"HEAD:{path}")
     if shown.returncode == 0:
         return hashlib.sha256(shown.stdout).hexdigest() == _fingerprint(path)
-    return not os.path.lexists(ROOT / path) and _held(since, path) is True and _held("HEAD", path) is False
+    return (not os.path.lexists(ROOT / path) and _follows(since) and _held(since, path) is True
+            and _held("HEAD", path) is False)
 
 
 # A file at the project root, recognized by an extension evidence is likely to have.
@@ -2514,6 +2550,10 @@ def check_assisted_completions(tasks: list[dict]) -> tuple[int, set[str]]:
         operator_records = frozenset(gatekeeper.operator_records(since=record.get("dispatched_at_utc") or ""))
         print(f"ASSISTED MODE: checking completed {'planning for' if planning else 'task'} {task['Task ID']}")
         commits = _commits_since(record.get("head"))
+        rewritten = bool(record.get("head")) and not _follows(record["head"])
+        if rewritten:
+            print("NOTE: history was rewritten or another branch was checked out since this task was handed out, so "
+                  "its commits can't be listed; if you did not do that, review the project before going on")
         listed = _git("log", "--no-ext-diff", "--no-textconv", "--format=", "--name-only", "--no-renames", "-z", f"{record.get('head')}..HEAD") if commits else None
         steering = sorted({p for p in listed.stdout.decode("utf-8", "replace").split("\0")
                            if p.strip() and gatekeeper.is_control_path(p.strip())}) if listed else []
@@ -2530,6 +2570,7 @@ def check_assisted_completions(tasks: list[dict]) -> tuple[int, set[str]]:
                        head_before=record.get("head"),
                        run_info={"adapter": "assisted", "commits_since_dispatch": commits,
                                  "dispatched_at_utc": record.get("dispatched_at_utc"),
+                                 **({"history_rewritten": True} if rewritten else {}),
                                  **({"task_packet": record["task_packet"]} if "task_packet" in record else {})})
         # Like an autonomous run, a violation halts this invocation and is kept
         # in the chained result record; the baseline is consumed either way.
@@ -2799,7 +2840,7 @@ def task_board_unreviewed() -> str:
     if tracked.returncode != 0:
         return f"{rel_board} is not committed (or git is unavailable); review and commit it first"
     # Compared here, because git diff can run a filter or diff program a run configured.
-    committed = _git("show", f"HEAD:{rel_board}")
+    committed = _git("show", f"HEAD:./{rel_board}")
     try:
         on_disk = control_audit.read_regular(TASKS_FILE)
     except OSError:

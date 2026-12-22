@@ -662,6 +662,23 @@ def test_a_control_file_the_operator_deleted_and_committed_is_not_a_violation(pr
     assert project.result()["outcome"] == "pass"
 
 
+def test_rewinding_history_does_not_hide_a_control_file_deletion(project):
+    earlier = project.run("git", "rev-parse", "HEAD").stdout.strip()
+    shutil.copy(project.root / "factory.config.example.json", project.root / "factory.config.json")
+    project.commit()
+    said(project.assisted(), 0)
+    baseline = {p: p.read_bytes() for p in (project.root / RUNS).rglob("*") if p.is_file()}
+    project.run("git", "reset", "--hard", earlier)
+    for path, content in baseline.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+    project.write("docs/verification/TASK-001/interview.md")
+    project.set_status("TASK-001", "Done")
+    said(project.tool("governed_factory", "--adapter", "assisted", "--check"), 3, "factory.config.json",
+         "history was rewritten")
+    assert project.result()["history_rewritten"] is True
+
+
 def test_an_uncommitted_control_file_deletion_is_still_a_violation(project):
     said(project.assisted(), 0)
     (project.root / "factory.config.example.json").unlink()
@@ -929,18 +946,24 @@ def test_evidence_that_git_ignores_is_refused_before_work_starts(project):
     said(project.assisted(), 2, "git ignores")
 
 
-@pytest.mark.parametrize("criteria", ["a linear regression baseline is described", "a non-linear or bilinear fit is noted",
-                                      "the header uses linear-gradient", "lookups run in linear time"])
+@pytest.mark.parametrize("criteria", [
+    "a linear regression baseline is described", "a non-linear or bilinear fit is noted", "the header uses linear-gradient",
+    "lookups run in linear time", "a linear SVM and a linear mixed model are compared", "a log-linear fit is shown",
+    "the relationship is linear", "Linear models are compared", "Implement Linear regression", "a linear\nregression is run",
+    "history on main stays linear"])
 def test_linear_in_the_mathematical_sense_is_not_an_external_tracker(project, criteria):
     project.board({"Acceptance Criteria": criteria})
     said(project.assisted(), 0)
 
 
 @pytest.mark.parametrize("criteria", ["Update Linear", "the Linear-synced status is changed", "post it with the linear_api client",
+                                      "Update the Linear time estimates on every item", "Log Linear time entries",
+                                      "call it through LinearClient", "update linear", "move the linear ticket",
+                                      "Linear regression issue is closed",
                                       "\n- update Linear\n- regression tests are listed"])
 def test_a_task_that_names_linear_needs_tracker_authority(project, criteria):
     project.board({"Acceptance Criteria": criteria})
-    said(project.assisted(), 2, "external tracker write/import authority required")
+    said(project.assisted(), 2, "external tracker write/import authority required", "reword")
 
 
 @pytest.mark.parametrize("impact", ["blocks nothing; advances gate", "blocks Gate 1 until reviewed", "blocks", "advances", "", "no"])

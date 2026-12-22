@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 import argparse, pathlib, re, sys
-PLACEHOLDER_RE = re.compile(r'(?<![!])\[[^\]]+\](?!\()')
+PLACEHOLDER_RE = re.compile(r'(?<![!])\[[^\[\]]+\](?!\()')
 REQUIRED_TEMPLATE_FIELDS = ['Project Name','Status','System Overview','Architecture Specification','Agent Work Packages']
-# A code span that holds only a bracketed phrase: `[Define the core tables]`, unlike `[id]` or `[a, b]`.
-CODE_PLACEHOLDER_RE = re.compile(r'`\s*\[[A-Za-z][\w./-]* [^\]]+\]\s*`')
-CODE_STATUS_RE = re.compile(r'^(\W*Status\W*?:\W*?)`([^`]*)`\s*$', re.IGNORECASE)
+# An instruction left in place although it was formatted as code.
+CODE_INSTRUCTION_RE = re.compile(r'\[(?:Define|Describe|Inject|Insert|Specify|Fill in|e\.g\.)\s[^\[\]]*\]', re.IGNORECASE)
+# The spec's own Status line, whose value is unresolved however it is formatted.
+STATUS_LINE_RE = re.compile(r'\*{0,2}Status\*{0,2}:')
 GAP_LABELS = ['Draft','Gap','Reference Needed','Not Authoritatively Mapped','Pending','N/A','Not Approved']
 # Where a status label sits: the start of a line, list item, field value,
 # table cell, bracket or slash-separated choice (optionally in bold).
@@ -89,18 +90,20 @@ def locked_problems(txt):
         errors.append('lock readiness: Project Name is missing')
     fenced = False
     for i, line in enumerate(txt.splitlines(), 1):
-        if line.lstrip().startswith(('```', '~~~')):
+        line = ' '.join(line.split())  # a long run of spaces must not slow the patterns down
+        if line.startswith(('```', '~~~')):
             fenced = not fenced
         # Brackets and words inside code are content: a Mermaid node, a route
         # such as `[id]`, a status value such as `Pending`.
         # Formatting a template placeholder or the Status field as code doesn't answer it.
-        prose = '' if fenced else re.sub(r'`[^`]*`', '', CODE_STATUS_RE.sub(r'\1\2', line))
+        code = [line] if fenced else [span.strip() for span in re.findall(r'`([^`]*)`', line)]
+        status = not fenced and STATUS_LINE_RE.match(line)
+        prose = '' if fenced else line.replace('`', '').replace('**', '') if status else re.sub(r'`[^`]*`', '', line)
         placeholder = (PLACEHOLDER_RE.search(re.sub(r'\[[xX]\]', '', prose))
-                       or any(p in line for p in template_placeholders)
-                       or (not fenced and CODE_PLACEHOLDER_RE.search(line)))
+                       or any(c in template_placeholders or CODE_INSTRUCTION_RE.fullmatch(c) for c in code))
         if placeholder or 'TBD' in line or 'TODO' in line:
             errors.append(f"lock readiness line {i}: unresolved placeholder/TBD/TODO")
-        if unresolved_label(prose):
+        if unresolved_label(prose) or (status and re.search(r':\s*(?:draft|pending|not approved)\b', prose, re.IGNORECASE)):
             errors.append(f"lock readiness line {i}: unresolved status label remains")
     return errors
 
