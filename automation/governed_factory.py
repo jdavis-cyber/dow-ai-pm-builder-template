@@ -2606,7 +2606,8 @@ def unproven_completions(tasks: list[dict]) -> list[str]:
 
     A gate decision or planned task needs the operator's signature. A task the
     factory dispatched needs its latest record to be a passed run, not a plan, a
-    violation or a block. A task a person did outside the factory has no record.
+    violation or a block. A gate decision needs its planning run, if it had one, to
+    have passed: signing it doesn't clear a failed run. A task a person did outside the factory has no record.
     """
     latest = _latest_runs()
     problems = []
@@ -2623,10 +2624,10 @@ def unproven_completions(tasks: list[dict]) -> list[str]:
                             f"`python3 automation/gatekeeper.py approve-plan {name} {plan_path(task)}`")
         elif problem:
             problems.append(f"{name} is {task['Status']}, but {problem}")
-        elif record and record.get("outcome") != "pass" and not is_gate_decision(task):
+        elif record and record.get("outcome") != "pass":
             problems.append(f"{name} is {task['Status']}, but its last run was recorded as "
                             f"'{record.get('outcome')}'; correct it, set it to "
-                            f"{_reopen_status(task, record.get('dispatch_phase') == 'plan')} and run it again")
+                            f"{_reopen_status(task, record.get('dispatch_phase') == 'plan' or is_gate_decision(task))} and run it again")
         elif record and record.get("outcome") == "pass" and missing_evidence(task):
             problems.append(f"{name} is {task['Status']}, but its evidence is gone or empty: "
                             + ", ".join(missing_evidence(task)) + "; restore it from git or, if it was renamed or "

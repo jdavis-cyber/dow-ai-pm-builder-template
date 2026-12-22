@@ -291,6 +291,37 @@ def test_a_gate_decision_whose_plan_was_run_can_be_approved(project):
     said(project.assisted(), 0, "NEXT GOVERNED FACTORY TASK: TASK-901")
 
 
+@pytest.mark.parametrize("body, exit_code, outcome", [
+    ("write('src/impl.py'); status('TASK-014', 'Planned')", 3, "violation: unauthorized writes"),
+    ("status('TASK-014', 'Blocked')", 5, "blocked"),
+])
+def test_signing_a_gate_does_not_clear_its_failed_planning_run(project, body, exit_code, outcome):
+    plan = "docs/verification/TASK-014/plan.md"
+    planned = FINISH + f"write('{plan}', open('{plan}').read() + 'x' if os.path.exists('{plan}') else 'plan'); "
+    project.board({"Task ID": "TASK-014", "Phase": "CPMAI Phase IV", "Gate Impact": "advances gate", "Human Gate": "yes",
+                   "Plan": f"`{plan}`", "Evidence Required": "`docs/verification/TASK-014/decision.md`"},
+                  {"Dependencies": "TASK-014"})
+
+    def sign():
+        project.write("docs/verification/TASK-014/decision.md")
+        project.set_status("TASK-014", "Done")
+        said(project.approve_gate("--authorize", "implementation"), 0)
+        said(project.tool("gatekeeper", "approve-plan", "TASK-014", plan), 0)
+        project.commit()
+
+    said(project.shell(planned + body + "\n"), exit_code)
+    assert project.result()["outcome"] == outcome
+    sign()
+    said(project.assisted(), 2, "TASK-014 is Done, but its last run was recorded as", outcome, "set it to Ready")
+
+    (project.root / "src/impl.py").unlink(missing_ok=True)
+    project.set_status("TASK-014", "Ready")
+    project.commit()
+    said(project.shell(planned + "status('TASK-014', 'Planned')\n"), 0)
+    sign()
+    said(project.assisted(), 0, "NEXT GOVERNED FACTORY TASK: TASK-901")
+
+
 # ---- hidden, linked and planted writes --------------------------------------
 
 @pytest.mark.parametrize("body, path", [
