@@ -662,6 +662,39 @@ def test_a_control_file_the_operator_deleted_and_committed_is_not_a_violation(pr
     assert project.result()["outcome"] == "pass"
 
 
+def remove_task(project, name):
+    path = project.root / "orchestration/tasks.md"
+    text = path.read_text(encoding="utf-8")
+    start = text.index(f"#### {name}:")
+    end = text.find("\n#### ", start)
+    path.write_text(text[:start] + (text[end + 1:] if end != -1 else ""), encoding="utf-8")
+
+
+@pytest.mark.parametrize("committed", [True, False])
+def test_only_a_committed_task_removal_is_the_operators(project, committed):
+    project.board({}, {"Task ID": "TASK-902", "Status": "Backlog"})
+    said(project.assisted(), 0)
+    remove_task(project, "TASK-902")
+    if committed:
+        project.commit()
+    project.write("docs/verification/TASK-001/interview.md")
+    project.set_status("TASK-901", "Done")
+    result = project.tool("governed_factory", "--adapter", "assisted", "--check")
+    said(result, 0) if committed else said(result, 3, "TASK-902 was removed")
+
+
+def test_removing_a_task_that_was_never_committed_is_not_taken_for_the_operators(project):
+    project.board({})
+    board = project.root / "orchestration/tasks.md"
+    text = board.read_text(encoding="utf-8")
+    board.write_text(text + text.replace("TASK-901", "TASK-902").replace(": Ready", ": Backlog"), encoding="utf-8")
+    said(project.assisted(), 0)
+    remove_task(project, "TASK-902")
+    project.write("docs/verification/TASK-001/interview.md")
+    project.set_status("TASK-901", "Done")
+    said(project.tool("governed_factory", "--adapter", "assisted", "--check"), 3, "TASK-902 was removed")
+
+
 def test_rewinding_history_does_not_hide_a_control_file_deletion(project):
     earlier = project.run("git", "rev-parse", "HEAD").stdout.strip()
     shutil.copy(project.root / "factory.config.example.json", project.root / "factory.config.json")

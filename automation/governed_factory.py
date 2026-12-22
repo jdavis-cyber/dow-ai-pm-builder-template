@@ -1592,6 +1592,14 @@ def _held(commit: str | None, path: str) -> bool | None:
     return bool(listed.stdout) if listed.returncode == 0 else None
 
 
+def _committed_board(commit: str | None) -> list[dict] | None:
+    """The tasks on the board a commit holds; None when it holds none."""
+    shown = _git("show", f"{commit}:./{TASKS_FILE.relative_to(ROOT).as_posix()}")
+    if shown.returncode != 0:
+        return None
+    return parse_tasks(shown.stdout.decode("utf-8-sig", "replace").replace("\r\n", "\n"))
+
+
 def _committed_as_is(path: str, since: str | None) -> bool:
     """Whether the path on disk is what HEAD holds, so whoever committed it kept it.
 
@@ -2306,9 +2314,10 @@ def post_dispatch_checks(task: dict, state: dict, before,
     else:
         result["checks"]["status_transitioned"] = "pass"
     if board_before is not None:
-        shown = _git("show", "HEAD:" + TASKS_FILE.relative_to(ROOT).as_posix()) if assisted else None
-        accepted = parse_tasks(shown.stdout.decode("utf-8", "replace")) if shown and shown.returncode == 0 else None
-        changes, added_tasks = unexpected_changes(board_before, board_after, task["Task ID"], accepted)
+        accepted = _committed_board("HEAD") if assisted else None
+        handed_out = _committed_board(head_before) if accepted is not None and _follows(head_before) else None
+        removed = {t["Task ID"] for t in handed_out or []} - {t["Task ID"] for t in accepted or []}
+        changes, added_tasks = unexpected_changes(board_before, board_after, task["Task ID"], accepted, removed)
         problems = board_problems(board_text) + changes
         result["checks"]["task_board"] = {"problems": problems} if problems else "pass"
         if added_tasks:

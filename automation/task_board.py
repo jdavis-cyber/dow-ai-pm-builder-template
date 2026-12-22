@@ -202,17 +202,19 @@ def _content(task: dict) -> dict:
 
 
 def unexpected_changes(before: list[dict], after: list[dict], task_id: str,
-                       accepted: list[dict] | None = None) -> tuple[list[str], list[str]]:
+                       accepted: list[dict] | None = None,
+                       removed: set[str] | frozenset = frozenset()) -> tuple[list[str], list[str]]:
     """What a run changed on the board beyond its own status: (problems, added task IDs).
 
     A run may set the dispatched task's Status, move another task between open
     statuses, and propose new tasks as Backlog. ``accepted`` is a board the
     operator has committed; a task that matches it is the operator's own edit.
+    ``removed`` names the tasks the operator's commits took off the board.
     """
     old, new = ({t["Task ID"]: t for t in tasks} for tasks in (before, after))
     committed = {t["Task ID"]: _content(t) for t in accepted or []}
     problems, added = [], []
-    for name in sorted(set(old) - set(new)):
+    for name in sorted(set(old) - set(new) - removed):
         problems.append(f"{name} was removed")
     for name, task in new.items():
         if committed.get(name) == _content(task):
