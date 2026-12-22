@@ -48,6 +48,8 @@ Fixed
 - Generated projects lacked files their own board and guides refer to.
 
 ### Fixed
+- The test suite passes on a computer that signs its commits. Tests now run with a
+  throwaway home folder instead of the user's own git settings.
 - Lock 0 checks both valid interpretations of an ambiguous Windows spec path.
 - Windows adapter waits now process console stops during a long dispatch. The
   required Windows CI job exercises six interruption and recovery scenarios.
