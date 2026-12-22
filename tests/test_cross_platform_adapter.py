@@ -398,11 +398,16 @@ class SuspendedWindowsStartTests(unittest.TestCase):
         self._assert_fell_back(events, procs)
 
     def test_posix_does_not_start_suspended(self):
+        # Windows has no killpg or SIGKILL. Elsewhere the fake pid must never reach the real one.
         with mock.patch.object(gf, "_on_windows", return_value=False), \
+                mock.patch.object(gf.os, "killpg", create=True) as killpg, \
+                mock.patch.object(gf.signal, "SIGKILL", 9, create=True), \
                 mock.patch.object(gf.subprocess, "Popen") as popen:
+            popen.return_value.pid = 4242
             popen.return_value.communicate.return_value = ("", "")
             popen.return_value.returncode = 0
             gf._run_adapter("adapter", "", {}, 30)
+        killpg.assert_called_once_with(4242, 9)
         self.assertEqual(popen.call_count, 1)
         self.assertNotIn("creationflags", popen.call_args.kwargs)
         self.assertTrue(popen.call_args.kwargs["start_new_session"])
