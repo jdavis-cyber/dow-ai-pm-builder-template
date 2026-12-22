@@ -733,6 +733,25 @@ def test_deleting_a_control_file_git_never_held_is_still_a_violation(project):
     said(project.tool("governed_factory", "--adapter", "assisted", "--check"), 3, "factory.config.json")
 
 
+@pytest.mark.parametrize("path", ["QA evidence/report.md", "QA evidence - final/report.md"])
+def test_evidence_in_a_folder_with_a_space_in_its_name_counts(project, path):
+    said(project.approve_gate("--authorize", "implementation"), 0)
+    task = {"Evidence Required": f"`{path}`", "Requires Authority": "implementation"}
+    project.board(task)
+    said(project.shell(FINISH + "status('TASK-901', 'Done')\n"), 3, "evidence missing", path)
+    project.board(task)
+    said(project.shell(FINISH + f"write('{path}'); status('TASK-901', 'Done')\n"), 0)
+
+
+@pytest.mark.parametrize("command", ["pytest tests/ -q", "python3 -m unittest tests/test_x.py", "pytest tests/test_x.py",
+                                     "npm run test/unit", "sometool tests/x --all"])
+def test_a_command_beside_the_evidence_is_not_a_path(project, command):
+    said(project.approve_gate("--authorize", "implementation"), 0)
+    project.board({"Evidence Required": f"`docs/verification/TASK-901/out.txt`, from `{command}`",
+                   "Requires Authority": "implementation"})
+    said(project.shell(FINISH + "write('docs/verification/TASK-901/out.txt'); status('TASK-901', 'Done')\n"), 0)
+
+
 def test_commits_made_during_an_assisted_task_are_listed(project):
     said(project.assisted(), 0)
     project.write("docs/verification/TASK-001/interview.md")

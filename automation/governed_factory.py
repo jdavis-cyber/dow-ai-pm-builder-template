@@ -1616,14 +1616,22 @@ def _committed_as_is(path: str, since: str | None) -> bool:
 EVIDENCE_FILE_RE = re.compile(r"[\w.-]+\.(?:md|txt|json|jsonl|xml|html|csv|pdf|png|jpg|svg|ya?ml|toml|log|out|py|js|ts)")
 
 
+# A quoted command, unlike a path whose first folder has a space in its name. One that isn't
+# recognized is taken for a path, so it is reported as missing evidence and never skipped.
+COMMAND_RE = re.compile(r"(?:python[\d.]*|py|pytest|uv|ruff|mypy|tox|npm|npx|yarn|pnpm|node|deno|bun|make|cmake|cargo|go|git|gh|"
+                        r"bash|sh|zsh|pwsh|powershell|docker|kubectl|terraform|java|mvn|gradle|dotnet|ruby|bundle|php|"
+                        r"cat|ls|grep|find|curl|diff)\s|.*\s(?:--?\w|/)")
+
+
 def evidence_paths(task: dict) -> list[str]:
     if task.get("_plan_only"):
         plan = plan_path(task)
         return [plan] if "/" in plan else []
     field = str(task.get("Evidence Required", ""))
     tokens = [tok.strip() for tok in re.findall(r"`([^`]+)`", field)]
-    # `docs/my notes.md` is a path; `pytest tests/ -q` and `requests.get` are not.
-    return [tok for tok in tokens if "/" in (tok.split() or [""])[0] or EVIDENCE_FILE_RE.fullmatch(tok)]
+    # `docs/my notes.md` and `QA evidence/report.md` are paths; `pytest tests/ -q` and `requests.get` are not.
+    return [tok for tok in tokens if "/" in (tok.split() or [""])[0] or EVIDENCE_FILE_RE.fullmatch(tok)
+            or ("/" in tok and not COMMAND_RE.match(tok))]
 
 
 def ignored_evidence(task: dict) -> list[str]:
