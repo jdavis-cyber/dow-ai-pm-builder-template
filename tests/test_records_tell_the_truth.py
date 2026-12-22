@@ -58,7 +58,7 @@ class Project:
 
     def run(self, *args, **env):
         return subprocess.run(args, cwd=self.root, env=environment(self.home, **env), capture_output=True,
-                              text=True, encoding="utf-8", timeout=60)
+                              text=True, encoding="utf-8", errors="replace", timeout=60)  # a Windows console is cp1252
 
     def tool(self, script, *args, **env):
         return self.run(sys.executable, f"automation/{script}.py", *args, **env)
