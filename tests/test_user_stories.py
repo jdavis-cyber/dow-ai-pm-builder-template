@@ -27,9 +27,9 @@ STORY = """# User stories
 - AC2: Given an empty note, when I save it, then it is refused.
 """
 ACCEPTED = """## Story acceptance: US-001
-- Tests: Passed
+- Tests: Passed (18 passed, 0 failed)
 - AC1: Confirmed
-- AC2: Confirmed (tests/test_notes.py)
+- AC2: Confirmed
 """
 BUILD = {"Task ID": "TASK-901", "Owner Agent": "Backend Developer", "Requires Authority": "implementation",
          "Evidence Required": f"`{BUILT}`", "Story ID": "US-001"}
@@ -194,6 +194,7 @@ def test_the_user_story_agent_cannot_finish_with_a_story_that_cannot_be_read(pro
      "**AC2 search**: ignores case\n", "US-002"),
     ("#### US-001 open questions\n**US-001 depends on nothing**\n", ""),
     ("## US-001 to US-005: Notes epic\n", ""),
+    ("## US-001: edge cases\n- AC3: Given two notes, both are stored.\n", "'US-001: edge cases' is not read as a story"),
     ("## US-001: Find a note\n**Story Points**: 3\n", "'US-001: Find a note' is not read as a story"),
     ("**Note**: AC1 covers the happy path.\nAC1 of the earlier draft was dropped.\n", ""),
 ])
@@ -262,19 +263,21 @@ def test_an_accepted_story_shows_its_start_acceptance_and_time_per_point(buildin
 
 
 @pytest.mark.parametrize("record, problem", [
-    (ACCEPTED.replace("Tests: Passed", "Tests: Failed"), "its tests are not recorded as Passed"),
-    (ACCEPTED.replace("- Tests: Passed\n", ""), "its tests are not recorded as Passed"),
+    (ACCEPTED.replace("Tests: Passed (18 passed, 0 failed)", "Tests: Failed"), "its tests are not recorded as Passed"),
+    (ACCEPTED.replace("- Tests: Passed (18 passed, 0 failed)\n", ""), "its tests are not recorded as Passed"),
     (ACCEPTED.replace("AC2: Confirmed", "AC2: Not confirmed"), "AC2 is not Confirmed"),
-    (ACCEPTED.replace("AC2: Confirmed (tests/test_notes.py)", "AC2: Confirmed except for spaces"), "AC2 is not Confirmed"),
-    (ACCEPTED.replace("- AC2: Confirmed (tests/test_notes.py)\n", ""), "AC2 is not Confirmed"),
+    (ACCEPTED.replace("AC2: Confirmed", "AC2: Confirmed except for spaces"), "AC2 is not Confirmed"),
+    (ACCEPTED.replace("- AC2: Confirmed\n", ""), "AC2 is not Confirmed"),
     (ACCEPTED + "- AC1: Failed\n", "AC1 is not Confirmed"),
-    *((ACCEPTED.replace("Tests: Passed", f"Tests: Passed ({proof})"), "its Tests line may hold only")
-      for proof in ("10 passed, 3 failed", "three failed", "2 collection errors", "1 error", "skipped=0 failed=3", "0 failed: 3",
-                    "no failures except test_save", "0 errors, 2 crashed", "10 of 13 passed", "10 passed, 3 broken",
-                    "3 did not pass", "no error; 2 timed out", "3 failed.log", "10 failed", "3 not passed",
-                    "tests/test_save.py::test_empty:FAILED", "tests/test_save.py::test_empty[a]-failed", "test_save.py[3 failed]")),
-    (ACCEPTED.replace("Tests: Passed\n", "Tests: Passed\n  - 3 failed, 10 passed\n"), "'- 3 failed, 10 passed' is not a result"),
+    *((ACCEPTED.replace("Passed (18 passed, 0 failed)", result), "its tests are not recorded as Passed")
+      for result in ("Passed", "Passed (10 passed, 3 failed)", "Passed (10 passed, 0 failed, 3 crashed)", "Passed (0 passed, 0 failed)",
+                     "Passed (0 passed, 0 failed, 5 skipped)", "Passed (10 of 13 passed)", "Passed (no failures except test_save)",
+                     "Passed (18 passed, 0 failed) but test_save fails", "Not Passed (18 passed, 0 failed)")),
+    (ACCEPTED.replace("AC1: Confirmed", "AC1: Confirmed (3 failed, 10 passed)"), "AC1 is not Confirmed"),
+    (ACCEPTED + "  - 3 failed, 10 passed\n", "'- 3 failed, 10 passed' is not a result"),
     (ACCEPTED + "- Tests (browser): Failed\n", "'- Tests (browser): Failed' is not a result"),
+    (ACCEPTED + "```\n3 failed, 10 passed\n```\n", "is not a result"),
+    (ACCEPTED + "<!-- 3 failed -->\n", "is not a result"),
     (ACCEPTED.replace("US-001", "US-002"), "no new '## Story acceptance: US-001' section"),
     (ACCEPTED + "\n" + ACCEPTED.replace("AC1: Confirmed", "AC1: Failed"), "AC1 is not Confirmed"),
     ("```\n" + ACCEPTED + "```\n", "no new '## Story acceptance: US-001' section"),
@@ -300,14 +303,14 @@ def test_the_checking_agent_cannot_drop_a_criterion(building):
     said(building.shell(BUILD_DONE), 0)
     building.commit()
     fewer = STORY.replace("- AC2: Given an empty note, when I save it, then it is refused.\n", "")
-    body = finish("TASK-902", CHECKED, ACCEPTED.replace("- AC2: Confirmed (tests/test_notes.py)\n", ""),
+    body = finish("TASK-902", CHECKED, ACCEPTED.replace("- AC2: Confirmed\n", ""),
                   f"write({STORIES!r}, {fewer!r})")
     said(building.shell(body), 3, "changed docs/product/user_stories.md")
     assert "accepted_at_utc" not in building.result()["story"]
     # The lowered story can't be used later either, even when it has been committed.
     building.set_status("TASK-902", "Ready")
     building.commit()
-    again = finish("TASK-902", CHECKED, ACCEPTED.replace("- AC2: Confirmed (tests/test_notes.py)", "Second look."))
+    again = finish("TASK-902", CHECKED, ACCEPTED.replace("- AC2: Confirmed", "Second look."))
     said(building.shell(again), 2, STORIES)
     building.write(STORIES, STORY)
     building.commit()
@@ -390,13 +393,14 @@ def test_a_developer_cannot_write_the_confirmation(building, assisted, note):
     assert "accepted_at_utc" not in building.result()["story"]
 
 
-@pytest.mark.parametrize("proof", ["18 passed, 0 failed", "no failures", "failures: 0", "tests/test_errors.py, 4 passed",
-                                   "tests/failed/test_login.py::test_errors, 0 errors", "0 tests failed",
-                                   "18 tests passed, 2 skipped in 3.41s", "4 passed in tests/test_notes.py"])
-def test_a_clean_test_result_may_say_that_nothing_failed(building, proof):
+@pytest.mark.parametrize("record", [
+    ACCEPTED.replace("0 failed", "0 failed, 2 skipped"),
+    ACCEPTED + "\n---\n\n## Proof\nAC1 was checked by hand. An earlier run had 3 failed.\n```\n18 passed in 0.51s\n```\n",
+])
+def test_the_proof_goes_outside_the_acceptance_section(building, record):
     said(building.shell(BUILD_DONE), 0)
     building.commit()
-    said(building.shell(finish("TASK-902", CHECKED, ACCEPTED.replace("Tests: Passed", f"Tests: Passed ({proof})"))), 0)
+    said(building.shell(finish("TASK-902", CHECKED, record)), 0, "US-001 accepted")
 
 
 def test_writing_a_story_is_not_building_it(building):

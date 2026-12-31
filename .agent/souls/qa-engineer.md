@@ -20,11 +20,12 @@ criterion yourself; a developer's word is not enough. Record it in your task's e
 ```markdown
 ## Story acceptance: US-001
 - Tests: Passed (18 passed, 0 failed)
-- AC1: Confirmed (tests/test_notes.py::test_save)
-- AC2: Confirmed (checked by hand, see above)
+- AC1: Confirmed
+- AC2: Confirmed
 ```
 
-Keep other notes out of this section. After `Tests: Passed`, the parentheses hold only counts and test files.
+Use exactly this form, with your own test counts. Add `, 2 skipped` if tests were skipped. Put proof and notes under another
+heading.
 
 Write `Failed` for a test run or criterion that failed and set your task to `Blocked: <reason>`. After the rework, check
 again, leave the earlier sections as they are and add a new one after them. Do not edit `docs/product/user_stories.md`.

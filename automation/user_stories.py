@@ -43,13 +43,9 @@ LIST_ITEM_RE = re.compile(r"(?:[-*+]|\d+[.)])\s+\S")
 NO_MILESTONE_RE = re.compile(r"(?:none|n/?a|tb[acd]|unknown|undecided|not (?:yet|recorded|set|decided|known|planned)|"
                              r"to be (?:determined|decided|defined|confirmed|agreed|set|scheduled))\b.*|"
                              r"(?:later|pending|future|someday)\b\D*|[\W_]*", re.IGNORECASE)
-# A passed test result, with nothing in parentheses but counts, a duration and names of test files. Anything else is
-# refused: a list of words that mean failure would always miss one.
-TEST_COUNT = (r"(?:\d+ (?:(?:sub)?tests? )?(?:passed|skipped)|(?:0|no) (?:tests? )?(?:failed|failures?|errors?)|"
-              r"(?:failed|failures|errors)[:=] ?0)")
-TEST_FILE = r"[\w./\\-]*\w\.(?:py|jsx?|tsx?|go|rs|java|rb|sh)(?:(?:::\w+)+(?:\[[^\]]*\])?)?"
-TEST_NOTE = rf"(?:{TEST_COUNT}|{TEST_FILE}|\d+(?:\.\d+)? ?s)"
-TESTS_PASSED_RE = re.compile(rf"Passed(?: ?\({TEST_NOTE}(?:(?:[,;]| and| in)? {TEST_NOTE})*\))?\.?", re.IGNORECASE)
+# One form only. Reading free text for signs of failure would always miss one.
+TESTS_PASSED = "Passed (18 passed, 0 failed)"
+TESTS_PASSED_RE = re.compile(r"Passed \([1-9]\d* passed, 0 failed(?:, \d+ skipped)?\)")
 RESULT_RE = re.compile(r"(?:[-*+]\s+)?\**(Tests|AC\d+)\**\s*:\s*\**\s*(.*)")
 
 
@@ -66,27 +62,28 @@ def _read(path: Path) -> str:
         return ""
 
 
-def _prose(text: str) -> list[str]:
-    """The lines a reader sees as text: no comments and no code blocks."""
+def _prose(text: str, hidden: str = "") -> list[str]:
+    """The lines a reader sees as text: no comments and no code blocks, only ``hidden`` in their place."""
     lines, fence = [], ""
-    for line in re.sub(r"<!--.*?(?:-->|\Z)", "", text, flags=re.S).splitlines():
+    for line in re.sub(r"<!--.*?(?:-->|\Z)", hidden, text, flags=re.S).splitlines():
         marker = re.match(r" {0,3}(`{3,}|~{3,})(.*)", line)
         if fence:
             if marker and marker.group(1).startswith(fence) and not marker.group(2).strip():
                 fence = ""
         elif marker:
             fence = marker.group(1)
+            lines.append(hidden)
         else:
             words = " ".join(line.split())  # a long run of spaces must not slow the patterns down
             lines.append(words if line[:1].strip() else "  " + words if words else "")
     return lines
 
 
-def _sections(text: str, level: int) -> list[tuple[str, list[str]]]:
+def _sections(text: str, level: int, hidden: str = "") -> list[tuple[str, list[str]]]:
     """(heading, lines) of each section at this heading level, in order."""
     found: list[tuple[str, list[str]]] = []
     inside = False
-    for line in _prose(text):
+    for line in _prose(text, hidden):
         heading = re.match(r"(#{1,6})\s+(.*)", line)
         if heading and len(heading.group(1)) <= level:
             inside = len(heading.group(1)) == level
@@ -189,7 +186,8 @@ def _unread_stories(text: str) -> list[str]:
             note = heading.group(1) != "###" and about and about.group() in readable  # about a story, not one itself
             if not read and not note and STORY_LIKE_RE.match(name):
                 unread.append(name)
-        elif field and not is_story and field.group(1).strip() in ("Story Points", "Acceptance Criteria"):
+        elif not is_story and (field and field.group(1).strip() in ("Story Points", "Acceptance Criteria")
+                               or STORY_LIKE_RE.match(title) and CRITERION_LIKE_RE.match(line)):
             unread.append(title)
     return [f"{name!r} is not read as a story; write its heading as '### US-001: <title>'" for name in dict.fromkeys(unread)]
 
@@ -279,22 +277,22 @@ def checking_instructions(root: Path, task: dict) -> list[str]:
         return []
     name = story_id(task)
     story = _stories(_read(root / STORIES)).get(name, [{"criteria": []}])[0]
-    lines = "\n".join([f"## Story acceptance: {name}", "- Tests: Passed",
+    lines = "\n".join([f"## Story acceptance: {name}", f"- Tests: {TESTS_PASSED}",
                        *(f"- {ac}: Confirmed" for ac, _ in story["criteria"])])
     return [f"Run the tests of {name} and check every acceptance criterion in {STORIES}. Record what you found in this "
-            "task's evidence file as its own section, in exactly this form and with no other lines. Put the proof in "
-            "parentheses after a result; after Tests, only counts and test files, such as (18 passed, 0 failed). Where a test "
-            "fails or a criterion isn't met, write Failed and set this task's Status to "
-            f"'Blocked: <reason>'. Only a section added in this run counts: leave earlier ones as they are "
-            f"and add yours after them.\n{lines}"]
+            "task's evidence file as its own section, in exactly this form, with your own test counts (add ', 2 skipped' if "
+            "tests were skipped) and no other lines. Put proof and notes under another heading. Where a test fails or a "
+            "criterion isn't met, write Failed and set this task's Status to 'Blocked: <reason>'. Only a section added in "
+            f"this run counts: leave earlier ones as they are and add yours after them.\n{lines}"]
 
 
 # ---- acceptance -------------------------------------------------------------
 
 def _confirmations(text: str, name: str) -> list[str]:
-    """Every acceptance section for this story in an evidence file, in order."""
-    return ["\n".join(line.strip() for line in body if line.strip())
-            for title, body in _sections(text.lstrip("\ufeff"), 2) if title == f"Story acceptance: {name}"]
+    """Every acceptance section for this story in an evidence file, in order, without blank lines and rules."""
+    return ["\n".join(line.strip() for line in body if not re.fullmatch(r"([-*_])(?: ?\1){2,}|", line.strip()))
+            for title, body in _sections(text.lstrip("\ufeff"), 2, "(a comment or code block)")
+            if title == f"Story acceptance: {name}"]
 
 
 def confirmations(texts: dict[str, str], name: str) -> dict[str, list[str]]:
@@ -356,20 +354,14 @@ def acceptance(root: Path, task: dict, tasks: list[dict], records: list[dict], l
             if match:
                 results.setdefault(match.group(1), []).append(match.group(2))
             else:
-                problems.append(f"{line!r} is not a result; keep notes out of the '## Story acceptance' section")
+                problems.append(f"{line!r} is not a result; put notes and proof under another heading")
 
-        def all_say(key: str, word: str) -> bool:
-            return bool(results.get(key)) and all(re.fullmatch(word + r"\.?(?:\s*\(.*\))?\.?", r) for r in results[key])
-
-        if not all_say("Tests", "Passed"):
-            problems.append("its tests are not recorded as Passed")
-        elif not all(map(TESTS_PASSED_RE.fullmatch, results["Tests"])):
-            problems.append("its Tests line may hold only counts and test files after Passed, such as "
-                            "(18 passed, 0 failed, tests/test_notes.py)")
-        named = [ac for ac, _ in story["criteria"]]
-        for ac in dict.fromkeys([*named, *(k for k in results if k != "Tests")]):
-            if not all_say(ac, "Confirmed"):
-                problems.append(f"{ac} is not Confirmed")
+        tests = results.pop("Tests", [])
+        if not tests or not all(map(TESTS_PASSED_RE.fullmatch, tests)):
+            problems.append(f"its tests are not recorded as Passed, in the form 'Tests: {TESTS_PASSED}'")
+        for ac in dict.fromkeys([*(ac for ac, _ in story["criteria"]), *results]):
+            if set(results.get(ac, [])) != {"Confirmed"}:
+                problems.append(f"{ac} is not Confirmed; when it is, write only '{ac}: Confirmed'")
     work = _work(name, tasks, records)
     started = min(filter(None, (r.get("dispatched_at_utc") or r.get("checked_at_utc") for r in work)), default=None)
     if not started or not any(r.get("outcome") == "pass" and r.get("dispatch_phase") != "plan" for r in work):
