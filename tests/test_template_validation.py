@@ -162,6 +162,7 @@ class TemplateValidationTests(unittest.TestCase):
             clone = self._clean_clone(d)
             (clone / 'scratch-notes.md').write_text('complete AI development team - ' + '14\n', encoding="utf-8")
             (clone / '.agent/souls/local-experiment.md').write_text('# untracked local soul\n', encoding="utf-8")
+            (clone / 'directives/templates/local-notes.md').write_text('# Phase 2: Data Management\n', encoding="utf-8")
             r = run(sys.executable, 'automation/validate_template.py', cwd=clone)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 

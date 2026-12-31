@@ -4,20 +4,21 @@ ROOT=pathlib.Path(__file__).resolve().parent.parent
 ACCOUNTABLE=["requirements-ba","user-story-ba","ui-ux-designer","architecture-se","database-engineer","backend-developer","frontend-developer","pipeline-devops","performance-devops","qa-engineer","automation-test-engineer","scrum-master","program-analyst","documentation-se","security-compliance-officer"]
 TEXT_SUFFIXES={'.md','.py','.json','.toml','.yml','.yaml','.sh'}
 SKIP_DIRS={'.git','graphify-out','.claude','.codex','node_modules','venv','env','.pytest_cache','htmlcov'}
-def template_files(rel='.'):
+def template_files(rel='.', root=ROOT):
     """Files that make up the template under ``rel``.
 
     In a git checkout only tracked files count, so a workstation with untracked
     local files validates exactly like a clean clone. Outside git (an exported
     copy) every file is considered, minus local tool/cache directories.
     """
-    base=(ROOT/rel).resolve()
-    top=subprocess.run(['git','rev-parse','--show-toplevel'],cwd=ROOT,capture_output=True,text=True)
-    if top.returncode==0 and pathlib.Path(top.stdout.strip()).resolve()==ROOT.resolve():
-        listed=subprocess.run(['git','ls-files','-z','--',str(base)],cwd=ROOT,capture_output=True,check=True)
-        paths=[ROOT/f for f in listed.stdout.decode().split('\0') if f]
+    root=root.resolve()
+    base=(root/rel).resolve()
+    top=subprocess.run(['git','rev-parse','--show-toplevel'],cwd=root,capture_output=True,text=True)
+    if top.returncode==0 and pathlib.Path(top.stdout.strip()).resolve()==root:
+        listed=subprocess.run(['git','ls-files','-z','--',str(base)],cwd=root,capture_output=True,check=True)
+        paths=[root/f for f in listed.stdout.decode().split('\0') if f]
     else:
-        paths=[p for p in base.glob('**/*') if not (SKIP_DIRS & set(p.relative_to(ROOT).parts))]
+        paths=[p for p in base.glob('**/*') if not (SKIP_DIRS & set(p.relative_to(root).parts))]
     return sorted(p for p in paths if p.is_file())
 def run(cmd):
     r=subprocess.run(cmd,cwd=ROOT,capture_output=True,text=True,errors="replace")
@@ -39,7 +40,8 @@ def gate_form_problems(root=ROOT):
     missing=[f'missing form: {f}' for f in ['phase-gate-review.md','TEMPLATE-INDEX.md'] if not (forms/f).is_file()]
     if missing: return missing
     numerals=dict(zip(['I','II','III','IV','V','VI'],range(1,7)))
-    for path in sorted(forms.glob('*.md')):
+    for path in template_files('directives/templates',root):
+        if path.suffix!='.md' or path.parent!=forms.resolve(): continue
         # A name follows "Phase N" at the start of a line, cell, checkbox, bracket or quote; mid-sentence text and gate status are not names.
         for number,name in re.findall(r'(?m)(?:^(?:\d+\.)?[ #>*-]*|[|/["(\]] *\**)(?:CPMAI )?(?i:phase|gate) ([1-6]|IV|VI?|I{1,3})(?:\*\*)?(?:[ \t]+[-–—|][ \t]+|:[ \t]+|[ \t]+\()(?!(?:Approved|Conditionally|Not|Rejected|Pending|In Progress|Complete)\b)([A-Z][^\n|/()*"]*)',path.read_text(encoding="utf-8")):
             phase=numerals.get(number) or int(number)
