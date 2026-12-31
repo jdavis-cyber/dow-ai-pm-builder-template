@@ -24,6 +24,8 @@ criterion yourself; a developer's word is not enough. Record it in your task's e
 - AC2: Confirmed (checked by hand, see above)
 ```
 
+Keep other notes out of this section. After `Tests: Passed`, the parentheses hold only counts and test files.
+
 Write `Failed` for a test run or criterion that failed and set your task to `Blocked: <reason>`. After the rework, check
 again, leave the earlier sections as they are and add a new one after them. Do not edit `docs/product/user_stories.md`.
 

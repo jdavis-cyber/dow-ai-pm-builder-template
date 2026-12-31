@@ -79,6 +79,7 @@ def test_a_spec_whose_requirements_have_milestones_can_be_locked(project):
     ("| R1 | Save notes | v1.0 |", "'R1' must look like REQ-001"),
     ("| REQ-001 | Save notes | v1.0 |\n| REQ-001 | Find notes | v1.0 |", "REQ-001 is listed more than once"),
     ("", "Requirements lists no requirement"),
+    *((f"| REQ-001 | Save notes | {undecided} |", "REQ-001") for undecided in ("To be scheduled", "Later, when funded")),
 ])
 def test_a_requirement_without_a_milestone_stops_the_lock(project, row, problem):
     spec = re.sub(r"^\| REQ-001 .*\n", row + "\n" if row else "", filled_spec(), flags=re.M)
@@ -191,6 +192,9 @@ def test_the_user_story_agent_cannot_finish_with_a_story_that_cannot_be_read(pro
      "AC2 the search ignores case\n", "US-002"),
     ("### US-002: Find a note\n**Requirement**: REQ-001\n**Story Points**: 3\n- AC1: Given a note, it is found.\n"
      "**AC2 search**: ignores case\n", "US-002"),
+    ("#### US-001 open questions\n**US-001 depends on nothing**\n", ""),
+    ("## US-001 to US-005: Notes epic\n", ""),
+    ("## US-001: Find a note\n**Story Points**: 3\n", "'US-001: Find a note' is not read as a story"),
     ("**Note**: AC1 covers the happy path.\nAC1 of the earlier draft was dropped.\n", ""),
 ])
 def test_a_story_is_reported_only_when_it_was_meant_as_one(project, more, problem):
@@ -264,9 +268,13 @@ def test_an_accepted_story_shows_its_start_acceptance_and_time_per_point(buildin
     (ACCEPTED.replace("AC2: Confirmed (tests/test_notes.py)", "AC2: Confirmed except for spaces"), "AC2 is not Confirmed"),
     (ACCEPTED.replace("- AC2: Confirmed (tests/test_notes.py)\n", ""), "AC2 is not Confirmed"),
     (ACCEPTED + "- AC1: Failed\n", "AC1 is not Confirmed"),
-    *((ACCEPTED.replace("Tests: Passed", f"Tests: Passed ({proof})"), "mentions failures or errors")
-      for proof in ("10 passed, 3 failed", "three failed", "all but one; test_save fails", "2 collection errors", "3 unit tests failed", "1 error", "skipped=0 failed=3", "Skipped: 0 Failed: 3", "10 failed", "0 failed: 3",
+    *((ACCEPTED.replace("Tests: Passed", f"Tests: Passed ({proof})"), "its Tests line may hold only")
+      for proof in ("10 passed, 3 failed", "three failed", "2 collection errors", "1 error", "skipped=0 failed=3", "0 failed: 3",
+                    "no failures except test_save", "0 errors, 2 crashed", "10 of 13 passed", "10 passed, 3 broken",
+                    "3 did not pass", "no error; 2 timed out", "3 failed.log", "10 failed", "3 not passed",
                     "tests/test_save.py::test_empty:FAILED", "tests/test_save.py::test_empty[a]-failed", "test_save.py[3 failed]")),
+    (ACCEPTED.replace("Tests: Passed\n", "Tests: Passed\n  - 3 failed, 10 passed\n"), "'- 3 failed, 10 passed' is not a result"),
+    (ACCEPTED + "- Tests (browser): Failed\n", "'- Tests (browser): Failed' is not a result"),
     (ACCEPTED.replace("US-001", "US-002"), "no new '## Story acceptance: US-001' section"),
     (ACCEPTED + "\n" + ACCEPTED.replace("AC1: Confirmed", "AC1: Failed"), "AC1 is not Confirmed"),
     ("```\n" + ACCEPTED + "```\n", "no new '## Story acceptance: US-001' section"),
@@ -383,7 +391,8 @@ def test_a_developer_cannot_write_the_confirmation(building, assisted, note):
 
 
 @pytest.mark.parametrize("proof", ["18 passed, 0 failed", "no failures", "failures: 0", "tests/test_errors.py, 4 passed",
-                                   "tests/failed/test_login.py::test_errors, 0 errors"])
+                                   "tests/failed/test_login.py::test_errors, 0 errors", "0 tests failed",
+                                   "18 tests passed, 2 skipped in 3.41s", "4 passed in tests/test_notes.py"])
 def test_a_clean_test_result_may_say_that_nothing_failed(building, proof):
     said(building.shell(BUILD_DONE), 0)
     building.commit()

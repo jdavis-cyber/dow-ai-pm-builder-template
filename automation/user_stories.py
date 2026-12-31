@@ -41,13 +41,15 @@ CRITERION_RE = re.compile(r"(?:(?:[-*+]|\d+[.)])\s+)?\**(AC\d+)\**\s*:\s*\**\s*(
 CRITERION_LIKE_RE = re.compile(r"(?!AC\d+ (?:of|was|covers|and)\b)[\W_]*(?:\d+[.)][\W_]*)?AC[\s_-]*\d", re.IGNORECASE)
 LIST_ITEM_RE = re.compile(r"(?:[-*+]|\d+[.)])\s+\S")
 NO_MILESTONE_RE = re.compile(r"(?:none|n/?a|tb[acd]|unknown|undecided|not (?:yet|recorded|set|decided|known|planned)|"
-                             r"to be (?:determined|decided|defined|confirmed|agreed|set))\b.*|"
-                             r"(?:later|pending|future|someday)?[\W_]*", re.IGNORECASE)
-# What a test result may say besides its counts: that nothing failed, and the names of its files.
-NO_FAILURE_RE = re.compile(r"(?<![\w.])(?:0|no|zero)\s+(?:fail(?:ed|ures?)|errors?)\b(?!\s*[:=])|"
-                           r"\b(?:fail(?:ed|ures?)|errors?)\s*[:=]\s*0(?![\w.])", re.IGNORECASE)
-FILE_NAME_RE = re.compile(r"[\w./\\-]*\w\.(?:py|jsx?|tsx?|go|rs|java|rb|sh|md|txt|log|json|html|xml)\b"
-                          r"(?:(?:::(?!FAILED|ERROR)\w+)+(?:\[[^\]]*\])?)?")
+                             r"to be (?:determined|decided|defined|confirmed|agreed|set|scheduled))\b.*|"
+                             r"(?:later|pending|future|someday)\b\D*|[\W_]*", re.IGNORECASE)
+# A passed test result, with nothing in parentheses but counts, a duration and names of test files. Anything else is
+# refused: a list of words that mean failure would always miss one.
+TEST_COUNT = (r"(?:\d+ (?:(?:sub)?tests? )?(?:passed|skipped)|(?:0|no) (?:tests? )?(?:failed|failures?|errors?)|"
+              r"(?:failed|failures|errors)[:=] ?0)")
+TEST_FILE = r"[\w./\\-]*\w\.(?:py|jsx?|tsx?|go|rs|java|rb|sh)(?:(?:::\w+)+(?:\[[^\]]*\])?)?"
+TEST_NOTE = rf"(?:{TEST_COUNT}|{TEST_FILE}|\d+(?:\.\d+)? ?s)"
+TESTS_PASSED_RE = re.compile(rf"Passed(?: ?\({TEST_NOTE}(?:(?:[,;]| and| in)? {TEST_NOTE})*\))?\.?", re.IGNORECASE)
 RESULT_RE = re.compile(r"(?:[-*+]\s+)?\**(Tests|AC\d+)\**\s*:\s*\**\s*(.*)")
 
 
@@ -173,6 +175,7 @@ def _stories(text: str) -> dict[str, list[dict]]:
 
 def _unread_stories(text: str) -> list[str]:
     """Headings and bold lines that were meant as a story but are not one."""
+    readable = _stories(text)
     unread, title, is_story = [], "", False
     for line in _prose(text):
         heading = re.match(r"(#{1,6})\s+(.*)|\*\*([^*]+)\*\*$", line)
@@ -182,7 +185,9 @@ def _unread_stories(text: str) -> list[str]:
             read = heading.group(1) == "###" and bool(STORY_ID_RE.fullmatch(name.split(":")[0].strip()))
             if len(heading.group(1) or "") in (1, 2, 3):
                 title, is_story = name, read
-            if not read and STORY_LIKE_RE.match(name):
+            about = re.match(r"US-\d+\b", name)
+            note = heading.group(1) != "###" and about and about.group() in readable  # about a story, not one itself
+            if not read and not note and STORY_LIKE_RE.match(name):
                 unread.append(name)
         elif field and not is_story and field.group(1).strip() in ("Story Points", "Acceptance Criteria"):
             unread.append(title)
@@ -277,8 +282,9 @@ def checking_instructions(root: Path, task: dict) -> list[str]:
     lines = "\n".join([f"## Story acceptance: {name}", "- Tests: Passed",
                        *(f"- {ac}: Confirmed" for ac, _ in story["criteria"])])
     return [f"Run the tests of {name} and check every acceptance criterion in {STORIES}. Record what you found in this "
-            "task's evidence file as its own section, in exactly this form. Put the proof in parentheses after a "
-            "result. Where a test fails or a criterion isn't met, write Failed and set this task's Status to "
+            "task's evidence file as its own section, in exactly this form and with no other lines. Put the proof in "
+            "parentheses after a result; after Tests, only counts and test files, such as (18 passed, 0 failed). Where a test "
+            "fails or a criterion isn't met, write Failed and set this task's Status to "
             f"'Blocked: <reason>'. Only a section added in this run counts: leave earlier ones as they are "
             f"and add yours after them.\n{lines}"]
 
@@ -345,17 +351,21 @@ def acceptance(root: Path, task: dict, tasks: list[dict], records: list[dict], l
                         "earlier sections as they are and add a new one after them")
     else:
         results: dict[str, list[str]] = {}
-        for match in filter(None, map(RESULT_RE.fullmatch, lines)):
-            results.setdefault(match.group(1), []).append(match.group(2))
+        for line in lines:
+            match = RESULT_RE.fullmatch(line)
+            if match:
+                results.setdefault(match.group(1), []).append(match.group(2))
+            else:
+                problems.append(f"{line!r} is not a result; keep notes out of the '## Story acceptance' section")
 
         def all_say(key: str, word: str) -> bool:
             return bool(results.get(key)) and all(re.fullmatch(word + r"\.?(?:\s*\(.*\))?\.?", r) for r in results[key])
 
         if not all_say("Tests", "Passed"):
             problems.append("its tests are not recorded as Passed")
-        elif any(re.search("fail|error", NO_FAILURE_RE.sub("", FILE_NAME_RE.sub("", r)), re.I) for r in results["Tests"]):
-            problems.append("its Tests line mentions failures or errors; if there were none, write 0 failed and keep "
-                            "other notes off that line")
+        elif not all(map(TESTS_PASSED_RE.fullmatch, results["Tests"])):
+            problems.append("its Tests line may hold only counts and test files after Passed, such as "
+                            "(18 passed, 0 failed, tests/test_notes.py)")
         named = [ac for ac, _ in story["criteria"]]
         for ac in dict.fromkeys([*named, *(k for k in results if k != "Tests")]):
             if not all_say(ac, "Confirmed"):
