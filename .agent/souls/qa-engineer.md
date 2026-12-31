@@ -24,8 +24,8 @@ criterion yourself; a developer's word is not enough. Record it in your task's e
 - AC2: Confirmed
 ```
 
-Use exactly this form, with your own test counts. Add `, 2 skipped` if tests were skipped. Put proof and notes under another
-heading.
+Use exactly this form, with your own test counts. Add `, 2 skipped` if tests were skipped. Put proof and notes in a
+separate `## Proof` section.
 
 Write `Failed` for a test run or criterion that failed and set your task to `Blocked: <reason>`. After the rework, check
 again, leave the earlier sections as they are and add a new one after them. Do not edit `docs/product/user_stories.md`.

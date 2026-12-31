@@ -293,6 +293,18 @@ def test_a_failed_test_or_unconfirmed_criterion_is_not_accepted(building, record
     assert (metrics["accepted"], metrics["not_accepted"]) == ([], ["US-001"])
 
 
+def test_the_instructions_copied_unchanged_are_not_a_result(building):
+    sys.path.insert(0, str(ROOT / "automation"))
+    import user_stories
+    said(building.shell(BUILD_DONE), 0)
+    building.commit()
+    packet = "\n".join(user_stories.checking_instructions(building.root, {**CHECK, "Story ID": "US-001"}))
+    form = packet[packet.index("## Story acceptance: US-001\n"):]
+    refused = building.shell(finish("TASK-902", CHECKED, form))
+    said(refused, 3, "its tests are not recorded as Passed")
+    assert "is not Confirmed" not in refused.stdout
+
+
 def test_a_story_with_unfinished_work_is_not_accepted(building):
     building.board({**CHECK, "Dependencies": "None"}, BUILD)
     said(building.shell(finish("TASK-902", CHECKED, ACCEPTED)), 3, "TASK-901 is Ready")

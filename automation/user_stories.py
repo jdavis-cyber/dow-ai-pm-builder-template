@@ -277,12 +277,12 @@ def checking_instructions(root: Path, task: dict) -> list[str]:
         return []
     name = story_id(task)
     story = _stories(_read(root / STORIES)).get(name, [{"criteria": []}])[0]
-    lines = "\n".join([f"## Story acceptance: {name}", f"- Tests: {TESTS_PASSED}",
+    lines = "\n".join([f"## Story acceptance: {name}", "- Tests: Passed (<N> passed, 0 failed)",
                        *(f"- {ac}: Confirmed" for ac, _ in story["criteria"])])
     return [f"Run the tests of {name} and check every acceptance criterion in {STORIES}. Record what you found in this "
             "task's evidence file as its own section, in exactly this form, with your own test counts (add ', 2 skipped' if "
-            "tests were skipped) and no other lines. Put proof and notes under another heading. Where a test fails or a "
-            "criterion isn't met, write Failed and set this task's Status to 'Blocked: <reason>'. Only a section added in "
+            "tests were skipped) and no other lines. Put proof and notes in a separate '## Proof' section. Where a test fails "
+            "or a criterion isn't met, write Failed and set this task's Status to 'Blocked: <reason>'. Only a section added in "
             f"this run counts: leave earlier ones as they are and add yours after them.\n{lines}"]
 
 
@@ -354,11 +354,12 @@ def acceptance(root: Path, task: dict, tasks: list[dict], records: list[dict], l
             if match:
                 results.setdefault(match.group(1), []).append(match.group(2))
             else:
-                problems.append(f"{line!r} is not a result; put notes and proof under another heading")
+                problems.append(f"{line!r} is not a result; put notes and proof in a separate '## Proof' section")
 
         tests = results.pop("Tests", [])
         if not tests or not all(map(TESTS_PASSED_RE.fullmatch, tests)):
-            problems.append(f"its tests are not recorded as Passed, in the form 'Tests: {TESTS_PASSED}'")
+            problems.append(f"its tests are not recorded as Passed, in the form 'Tests: {TESTS_PASSED}': at least 1 passed, "
+                            "', 2 skipped' if tests were skipped, and nothing else")
         for ac in dict.fromkeys([*(ac for ac, _ in story["criteria"]), *results]):
             if set(results.get(ac, [])) != {"Confirmed"}:
                 problems.append(f"{ac} is not Confirmed; when it is, write only '{ac}: Confirmed'")
