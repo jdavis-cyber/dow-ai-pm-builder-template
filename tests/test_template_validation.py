@@ -117,7 +117,7 @@ class TemplateValidationTests(unittest.TestCase):
                 shutil.copytree(ROOT / part, copy / part)
             report = copy / 'directives/templates/ccv-report.md'
             report.write_text(report.read_text(encoding="utf-8") + '\nAt Gate 5: Approve the release.\n'
-                              '| Gate 5 | Approved |\nGate 5: Not Approved\n## Phase 5\n\n- Approve the release\n', encoding="utf-8")
+                              '| Gate 5 | Approved |\nGate 5: Not Approved\n| Gate 5 | In Progress |\n| Gate 5 | Not Started |\nGate 5: Complete\nGate 5: Rejected\n## Phase 5\n\n- Approve the release\n', encoding="utf-8")
             (copy / '.governance/Phase_Gates/Gate1_notes.md').write_text('notes', encoding="utf-8")
             self.assertEqual(gate_form_problems(copy), [])
             (copy / 'directives/templates/phase-gate-review.md').unlink()

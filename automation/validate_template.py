@@ -40,8 +40,8 @@ def gate_form_problems(root=ROOT):
     if missing: return missing
     numerals=dict(zip(['I','II','III','IV','V','VI'],range(1,7)))
     for path in sorted(forms.glob('*.md')):
-        # A name follows "Phase N" at the start of a line, cell, checkbox, bracket or quote; mid-sentence text and gate decisions are not names.
-        for number,name in re.findall(r'(?m)(?:^(?:\d+\.)?[ #>*-]*|[|/["(\]] *\**)(?:CPMAI )?(?i:phase|gate) ([1-6]|IV|VI?|I{1,3})(?:\*\*)?(?:[ \t]+[-–—|][ \t]+|:[ \t]+|[ \t]+\()(?!(?:Approved|Conditionally Approved|Not Approved|Pending)\b)([A-Z][^\n|/()*"]*)',path.read_text(encoding="utf-8")):
+        # A name follows "Phase N" at the start of a line, cell, checkbox, bracket or quote; mid-sentence text and gate status are not names.
+        for number,name in re.findall(r'(?m)(?:^(?:\d+\.)?[ #>*-]*|[|/["(\]] *\**)(?:CPMAI )?(?i:phase|gate) ([1-6]|IV|VI?|I{1,3})(?:\*\*)?(?:[ \t]+[-–—|][ \t]+|:[ \t]+|[ \t]+\()(?!(?:Approved|Conditionally|Not|Rejected|Pending|In Progress|Complete)\b)([A-Z][^\n|/()*"]*)',path.read_text(encoding="utf-8")):
             phase=numerals.get(number) or int(number)
             name=re.sub(r' (Gate|Deliverables|Acceptance Criteria)$','',name.strip())
             if name!=names[phase]: problems.append(f'{path.name} calls phase {phase} "{name}", not "{names[phase]}"')
