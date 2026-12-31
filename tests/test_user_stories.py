@@ -187,6 +187,10 @@ def test_the_user_story_agent_cannot_finish_with_a_story_that_cannot_be_read(pro
     ("### US-002a: Find a note\n", "'US-002a: Find a note' is not read as a story"),
     ("### US-001 Find a note\n", "'US-001 Find a note' is not read as a story"),
     ("## Later\nSplit from US-007, which was dropped. Notes are open in the US 24 hours a day.\n", ""),
+    ("### US-002: Find a note\n**Requirement**: REQ-001\n**Story Points**: 3\n- AC1: Given a note, it is found.\n"
+     "AC2 the search ignores case\n", "US-002"),
+    ("### US-002: Find a note\n**Requirement**: REQ-001\n**Story Points**: 3\n- AC1: Given a note, it is found.\n"
+     "**AC2 search**: ignores case\n", "US-002"),
     ("**Note**: AC1 covers the happy path.\nAC1 of the earlier draft was dropped.\n", ""),
 ])
 def test_a_story_is_reported_only_when_it_was_meant_as_one(project, more, problem):
@@ -261,7 +265,8 @@ def test_an_accepted_story_shows_its_start_acceptance_and_time_per_point(buildin
     (ACCEPTED.replace("- AC2: Confirmed (tests/test_notes.py)\n", ""), "AC2 is not Confirmed"),
     (ACCEPTED + "- AC1: Failed\n", "AC1 is not Confirmed"),
     *((ACCEPTED.replace("Tests: Passed", f"Tests: Passed ({proof})"), "mentions failures or errors")
-      for proof in ("10 passed, 3 failed", "three failed", "all but one; test_save fails", "2 collection errors", "3 unit tests failed", "1 error", "skipped=0 failed=3", "Skipped: 0 Failed: 3", "10 failed", "0 failed: 3")),
+      for proof in ("10 passed, 3 failed", "three failed", "all but one; test_save fails", "2 collection errors", "3 unit tests failed", "1 error", "skipped=0 failed=3", "Skipped: 0 Failed: 3", "10 failed", "0 failed: 3",
+                    "tests/test_save.py::test_empty:FAILED", "tests/test_save.py::test_empty[a]-failed", "test_save.py[3 failed]")),
     (ACCEPTED.replace("US-001", "US-002"), "no new '## Story acceptance: US-001' section"),
     (ACCEPTED + "\n" + ACCEPTED.replace("AC1: Confirmed", "AC1: Failed"), "AC1 is not Confirmed"),
     ("```\n" + ACCEPTED + "```\n", "no new '## Story acceptance: US-001' section"),
@@ -411,6 +416,15 @@ def test_a_story_changed_only_in_the_git_index_is_noticed(building):
     stage = (f"write({STORIES!r}, {fewer!r}); subprocess.run(['git', 'add', {STORIES!r}], check=True); "
              f"write({STORIES!r}, {STORY!r})")
     said(building.shell(finish("TASK-902", CHECKED, ACCEPTED, stage)), 3, f"changed {STORIES}")
+
+
+@pytest.mark.parametrize("tracked", [True, False])
+def test_a_control_file_git_ignores_is_still_watched(building, tracked):
+    if not tracked:
+        (building.root / ".governance/story-tracking.md").unlink()
+        building.commit()
+    settings = ".claude/settings.local.json"
+    said(building.shell(finish("TASK-901", BUILT, more=f"write({settings!r}, '{{}}')")), 3, f"after dispatch: {settings}")
 
 
 def test_turning_tracking_off_during_a_run_does_not_hide_a_changed_story(building):

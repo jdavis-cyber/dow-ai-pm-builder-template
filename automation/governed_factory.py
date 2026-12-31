@@ -2253,9 +2253,9 @@ def post_dispatch_checks(task: dict, state: dict, before,
             controls = control_audit.changed(controls_before, control_snapshot(state, "assisted" if assisted else "shell"))
             stories_changed = tracked and user_stories.STORIES in controls
             controls.discard(user_stories.STORIES)  # reported on its own below
+            found |= {p for p in controls if not (assisted and _committed_as_is(p, head_before))}
         if audited and tracked:  # git also sees a change that was only staged
             stories_changed |= user_stories.STORIES in adapter_changes(before, after) | committed
-            found |= {p for p in controls if not (assisted and _committed_as_is(p, head_before))}
         if found & operator_records:
             result["checks"]["operator_records"] = sorted(found & operator_records)
         viol = sorted(found - operator_records)

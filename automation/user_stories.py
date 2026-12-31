@@ -30,15 +30,15 @@ TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 STORY_ID_RE = re.compile(r"US-\d+")
 NO_STORY_RE = re.compile(r"none: *\S.*", re.IGNORECASE)
 REQUIREMENT_ID_RE = re.compile(r"REQ-\d+")
-REQUIREMENT_LIKE_RE = re.compile(r"[\W_]*REQ[-_ ]?\d+[\s*_`)\]]*(?:[:|\u2013\u2014-]|$)", re.IGNORECASE)
+REQUIREMENT_LIKE_RE = re.compile(r"(?!REQ-\d+ (?:comes|of|was|covers|and)\b)[\W_]*REQ[-_ ]?\d", re.IGNORECASE)
 REQUIREMENT_COLUMNS = ("id", "requirement", "target milestone")
 STORY_LIKE_RE = re.compile(r"[\W_]*(?:(?:user\s+)?story\s+)?US[-_ ]?\d", re.IGNORECASE)
 STORY_FIELDS = ("Requirement", "Story Points", "Acceptance Criteria")
 FIELD_RE = re.compile(r"\*\*([^*]+?)\s*(?::\*\*|\*\*\s*:)\s*(.*)")
 CRITERION_RE = re.compile(r"(?:(?:[-*+]|\d+[.)])\s+)?\**(AC\d+)\**\s*:\s*\**\s*(.*)")
-# A line meant as a criterion, such as "AC 2: ..." or "AC2 - ...", even when CRITERION_RE can't read it.
-CRITERION_LIKE_RE = re.compile(r"[\W_]*(?:\d+[.)][\W_]*)?AC[\s_-]*\d+[\s*_`)\]]*(?:\([^)]*\)[\s*_]*)?"
-                               r"(?:[:|\u2013\u2014-]|\.\s+\S|(?:Given|When|If)\b|$)", re.IGNORECASE)
+# A line meant as a criterion even when CRITERION_RE can't read it. Only plain remarks such as "AC1 of the
+# earlier draft" are left out, so a criterion is never dropped in silence.
+CRITERION_LIKE_RE = re.compile(r"(?!AC\d+ (?:of|was|covers|and)\b)[\W_]*(?:\d+[.)][\W_]*)?AC[\s_-]*\d", re.IGNORECASE)
 LIST_ITEM_RE = re.compile(r"(?:[-*+]|\d+[.)])\s+\S")
 NO_MILESTONE_RE = re.compile(r"(?:none|n/?a|tb[acd]|unknown|undecided|not (?:yet|recorded|set|decided|known|planned)|"
                              r"to be (?:determined|decided|defined|confirmed|agreed|set))\b.*|"
@@ -46,7 +46,8 @@ NO_MILESTONE_RE = re.compile(r"(?:none|n/?a|tb[acd]|unknown|undecided|not (?:yet
 # What a test result may say besides its counts: that nothing failed, and the names of its files.
 NO_FAILURE_RE = re.compile(r"(?<![\w.])(?:0|no|zero)\s+(?:fail(?:ed|ures?)|errors?)\b(?!\s*[:=])|"
                            r"\b(?:fail(?:ed|ures?)|errors?)\s*[:=]\s*0(?![\w.])", re.IGNORECASE)
-FILE_NAME_RE = re.compile(r"[\w./\\-]*\w\.(?:py|jsx?|tsx?|go|rs|java|rb|sh|md|txt|log|json|html|xml)\b(?:::[\w:\[\]-]+)?")
+FILE_NAME_RE = re.compile(r"[\w./\\-]*\w\.(?:py|jsx?|tsx?|go|rs|java|rb|sh|md|txt|log|json|html|xml)\b"
+                          r"(?:(?:::(?!FAILED|ERROR)\w+)+(?:\[[^\]]*\])?)?")
 RESULT_RE = re.compile(r"(?:[-*+]\s+)?\**(Tests|AC\d+)\**\s*:\s*\**\s*(.*)")
 
 
