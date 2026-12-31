@@ -44,6 +44,10 @@ An approval signed on a branch is the newest one. Merge that branch before runni
 5. Commit, then run the factory. If it says a finished task's evidence is gone, restore the file or correct that
    task's Evidence Required.
 
+Milestones, story points and story acceptance stay off in a project made before them. To turn them on, add the
+`Requirements` table from `orchestration/system-spec-template.md` to your spec, give open build tasks a `Story ID`, create
+an empty file `.governance/story-tracking.md` yourself and commit. Estimate future work only.
+
 ## The loop
 
 ```bash
@@ -126,14 +130,23 @@ and the other authorities are separate.
 
 ## Building
 
-After Gate 1, add build tasks to `orchestration/tasks.md` (see `orchestration/task-schema.md`), or have an
+After Gate 1, have the **User Story BA** write `docs/product/user_stories.md`: one task, with that file as its
+evidence. Every story names its requirement and has story points. Confirm the points, then commit.
+
+Then add build tasks to `orchestration/tasks.md` (see `orchestration/task-schema.md`), or have an
 agent draft them as `Backlog`. A `Backlog` task never runs until you set it to `Ready`. Give each one `Requires Authority: implementation` and a test
-command.
+command. Name the story it builds in `Story ID`.
 
 Developers may not start until failing tests exist, so split each feature in two:
 
 1. **Automation Test Engineer** writes the tests. The evidence is a test run that fails because the feature is missing.
 2. **Backend or Frontend Developer** depends on that task and makes the tests pass. The evidence is the passing run.
+
+End each story with a **QA Engineer** task that has the same `Story ID` and depends on the story's other tasks. The
+factory records the story as accepted when its tests passed and QA confirmed every acceptance criterion. You don't
+sign each story. `python3 automation/factory_metrics.py` lists accepted stories with their start, acceptance and time per
+point. That time is elapsed time, pauses included, not working hours. A story reworked after acceptance needs a new
+QA run.
 
 For work that needs your approval first, use `Human Gate: yes` with a `Plan` path: the agent writes
 the plan, you run `approve-plan`, set the task to `Plan Approved`, commit, and only then does it build.
@@ -147,4 +160,4 @@ the plan, you run `approve-plan`, set the task to `Plan Approved`, commit, and o
 | `python3 automation/validate_spec.py orchestration/system_spec.md` | Check whether the spec can be locked |
 | `python3 automation/gatekeeper.py status` | See what is authorized |
 | `python3 automation/gatekeeper.py sign` | Sign a gate state you edited by hand |
-| `python3 automation/factory_metrics.py` | Count passes, blocks, violations and refusals |
+| `python3 automation/factory_metrics.py` | Count passes, blocks, violations and refusals, and show time per story point |

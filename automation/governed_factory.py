@@ -30,6 +30,7 @@ if __name__ == "__main__":
 
 import control_audit
 import gatekeeper
+import user_stories
 import validate_spec
 from task_board import (FIELDS, TASK_ID_RE, board_problems, gate_impact, human_gate,
                         is_gate_decision, owner, parse_tasks, plan_path, read_board, required_authorities,
@@ -543,6 +544,11 @@ def select_next_task(tasks: list[dict]) -> tuple[dict | None, str]:
             return None, _stop_for_human(task)
         if not task.get("_plan_only") and not approved_plan and task_needs_human(task):
             return None, _stop_for_human(task)
+        name = user_stories.story_id(task)
+        problems = (user_stories.story_problems(ROOT, name)
+                    if name and user_stories.tracked(ROOT) and owner(task) != user_stories.WRITER else [])
+        if problems:
+            return None, f"REFUSAL: {task['Task ID']} works on a story that isn't ready: " + "; ".join(problems)
         state = gatekeeper.effective_state(gatekeeper.load_state())
         denied = denied_task_paths(task, state)
         if denied:
@@ -606,14 +612,15 @@ def _verified_authority(task: dict) -> list[str]:
             "out of agent sessions, so do not run gatekeeper.py to check again; it would report the key missing."]
 
 
+def _dispatched_runs() -> list[dict]:
+    """The result of every dispatch, oldest first; refusals never started one."""
+    records = [json.loads(path.read_text(encoding="utf-8")) for path in _chain_records()]
+    return [r for r in records if not str(r.get("outcome", "")).startswith("refused")]
+
+
 def _latest_runs() -> dict[str, dict]:
-    """The newest result of each task that was dispatched; refusals never started one."""
-    latest: dict[str, dict] = {}
-    for path in _chain_records():
-        record = json.loads(path.read_text(encoding="utf-8"))
-        if not str(record.get("outcome", "")).startswith("refused"):
-            latest[str(record.get("task_id"))] = record
-    return latest
+    """The newest result of each task that was dispatched."""
+    return {str(record.get("task_id")): record for record in _dispatched_runs()}
 
 
 def _reopen_status(task: dict, plan_run: bool) -> str:
@@ -662,6 +669,8 @@ def build_packet(task: dict, state: dict) -> dict:
             "Execute only the selected task scope.",
             "Create/update required evidence artifacts.",
             "Run task verification commands and record their real output in the evidence.",
+            *([] if task.get("_plan_only") or not user_stories.tracked(ROOT)
+              else user_stories.checking_instructions(ROOT, task)),
             *([] if task.get("_plan_only") else
               ["When the acceptance criteria are met, set this task's Status to Done in orchestration/tasks.md."]),
             "Stop and report if human input, missing evidence, authority ambiguity, or validation failure appears: "
@@ -692,8 +701,10 @@ def packet_to_prompt(packet: dict, include_gate_state: bool = True) -> str:
         lines.append(f"Current Gate/Phase State: {json.dumps(packet['gate_state'], ensure_ascii=False)}")
     lines.append(UNTRUSTED_BEGIN)
     for key in ["Task ID", "Title", "Owner Agent", "Phase", "Status", "Required Inputs", "Acceptance Criteria",
-                "Evidence Required", "Verification Command or Method", "Handoff Target", "Requires Authority"]:
+                "Evidence Required", "Verification Command or Method", "Handoff Target", "Requires Authority", "Story ID"]:
         value = str(task.get(key, ""))
+        if key == "Story ID" and not value:
+            continue
         for marker in (UNTRUSTED_BEGIN, UNTRUSTED_END):
             value = value.replace(marker, "[removed delimiter]")
         lines.append(f"{key}: {value}")
@@ -1313,9 +1324,10 @@ def mark_in_flight(task_id: str, run_info: dict) -> None:
     name = Path(seal.get("path") or f"{now_id()}-{task_id}.json").stem
     path = _in_flight_dir() / f"{name}.json"
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    run_info["dispatched_at_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     path.write_text(json.dumps({
         "task_id": task_id,
-        "dispatched_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "dispatched_at_utc": run_info["dispatched_at_utc"],
         "adapter": "shell",
         "task_packet": seal or None,
         # Who owns the dispatch; recovery refuses a marker it can't prove is orphaned.
@@ -1584,6 +1596,8 @@ def control_snapshot(state: dict, adapter: str) -> dict:
         prefixes.add(_pending_dir().relative_to(ROOT).as_posix())
     if not state.get("implementation_authorized"):
         prefixes |= set(gatekeeper.PROTECTED_SOURCE_PREFIXES)
+    if user_stories.tracked(ROOT):
+        prefixes.add(user_stories.STORIES)
     return control_audit.snapshot(ROOT, prefixes)
 
 
@@ -1662,6 +1676,11 @@ def missing_evidence(task: dict) -> list[str]:
 
 def evidence_fingerprints(task: dict) -> dict[str, str | None]:
     return {p: _fingerprint(p) for p in evidence_paths(task)}
+
+
+def story_confirmations(task: dict) -> dict[str, list[str]]:
+    """The story acceptance sections already in this task's evidence, so a later check can tell which are new."""
+    return user_stories.confirmations({p: _read_text(p) for p in evidence_paths(task)}, user_stories.story_id(task))
 
 
 def chain_anchor_path() -> Path:
@@ -2003,6 +2022,13 @@ def write_run_result(task: dict, result: dict) -> Path:
     evidence trail, not from console output.
     """
     result = dict(result)
+    if user_stories.tracked(ROOT) and not str(result.get("outcome", "")).startswith("refused"):
+        # A recovered run only knows its task's ID, so the board names the story.
+        on_board = [t for t in parse_tasks(_read_text("orchestration/tasks.md")) if t.get("Task ID") == task["Task ID"]]
+        story = next(filter(None, map(user_stories.story_id, [task, *on_board])), "")
+        if story:
+            result.setdefault("story", {"id": story})
+            result.setdefault("owner", next((owner(t) for t in [task, *on_board] if "Owner Agent" in t), None))
     latest_name, result["previous_result_sha256"] = _latest_result()
     stamp = datetime.now(timezone.utc)
     if latest_name:
@@ -2124,6 +2150,7 @@ def added_verified_labels(paths, baseline: dict, head: str) -> list[dict]:
 def post_dispatch_checks(task: dict, state: dict, before,
                          adapter_returncode: int = 0,
                          evidence_before: dict | None = None,
+                         confirmations_before: dict[str, list[str]] | None = None,
                          run_info: dict | None = None,
                          git_before=NOT_AUDITED,
                          verified_before: dict | None = None,
@@ -2200,6 +2227,9 @@ def post_dispatch_checks(task: dict, state: dict, before,
     to_undo = set(git_moved)
     git_kinds: list[str] = []
     committed: set[str] = set()
+    # As it was before the run: an agent could delete the marker.
+    tracked = user_stories.tracked(ROOT) if controls_before is None else user_stories.MARKER in controls_before
+    stories_changed = False
     if git_before is not NOT_AUDITED:
         result["checks"]["commit_audit"], git_kinds, committed = commit_audit(git_before, git_state())
     after = None if git_unsafe else working_tree_changes()
@@ -2221,7 +2251,11 @@ def post_dispatch_checks(task: dict, state: dict, before,
         if controls_before is not None:
             # Hashed directly, so a change git was told to ignore still shows.
             controls = control_audit.changed(controls_before, control_snapshot(state, "assisted" if assisted else "shell"))
+            stories_changed = tracked and user_stories.STORIES in controls
+            controls.discard(user_stories.STORIES)  # reported on its own below
             found |= {p for p in controls if not (assisted and _committed_as_is(p, head_before))}
+        if audited and tracked:  # git also sees a change that was only staged
+            stories_changed |= user_stories.STORIES in adapter_changes(before, after) | committed
         if found & operator_records:
             result["checks"]["operator_records"] = sorted(found & operator_records)
         viol = sorted(found - operator_records)
@@ -2232,6 +2266,8 @@ def post_dispatch_checks(task: dict, state: dict, before,
             violation("unauthorized writes")
             if not assisted:
                 to_undo |= {p for p in viol if gatekeeper.is_control_path(p)}
+        if stories_changed and not assisted and owner(task) != user_stories.WRITER:
+            to_undo.add(user_stories.STORIES)  # or the next run would be checked against the changed stories
         if audited:
             touched = adapter_changes(before, after)
             others = sorted({p for t in board_before or [] if t["Task ID"] != task["Task ID"]
@@ -2350,6 +2386,20 @@ def post_dispatch_checks(task: dict, state: dict, before,
         if problems:
             print(f"STOP: {task['Task ID']} is Lock 0 but the spec fails locked validation: " + "; ".join(problems))
             violation("lock 0 spec validation failed")
+    story = user_stories.story_id(task) if tracked else ""
+    if tracked:
+        if (stories_changed and owner(task) != user_stories.WRITER
+                and not (assisted and _committed_as_is(user_stories.STORIES, head_before))):
+            print(f"STOP: {task['Task ID']} changed {user_stories.STORIES}; only a {user_stories.WRITER} task may, "
+                  "so the work can't lower what it is checked against"
+                  + (". If you made this edit yourself, commit it before running the factory" if assisted else ""))
+            violation("user stories changed")
+        if owner(task) == user_stories.WRITER and kind_after == "complete":
+            problems = user_stories.story_problems(ROOT)
+            result["checks"]["user_stories"] = {"problems": problems} if problems else "pass"
+            if problems:
+                print("STOP: the user stories are not ready to work on: " + "; ".join(problems))
+                violation("user stories incomplete")
     usage = (run_info or {}).get("usage")
     limits = factory_limits(load_factory_config())
     # Adapter-reported usage is self-attested; the dispatcher-enforced
@@ -2369,6 +2419,22 @@ def post_dispatch_checks(task: dict, state: dict, before,
             if over:
                 print("STOP: spend ceiling reached (" + ", ".join(over) + "); human review required before more runs.")
                 violation("budget ceiling reached")
+    if user_stories.checks_story(task) and story and not task.get("_plan_only"):
+        # Without a note of what was there before, no section can be shown to be new.
+        confirmed = [] if confirmations_before is None else user_stories.confirmation(
+            {p: _read_text(p) for p in declared}, story, confirmations_before)
+        result["checks"]["story_confirmation_sha256"] = user_stories.digest(confirmed)
+        if kind_after == "complete":
+            problems, accepted_story = user_stories.acceptance(
+                ROOT, task, board_after, _dispatched_runs(), confirmed, result["checked_at_utc"])
+            result["checks"]["story_acceptance"] = {"problems": problems} if problems else "pass"
+            if problems:
+                print(f"STOP: {story} is not accepted: " + "; ".join(problems))
+                violation("story not accepted")
+            elif code == 0 and not interrupted and adapter_returncode == 0:
+                result["story"] = accepted_story
+                print(f"{story} accepted: {accepted_story['points']} points, "
+                      f"{accepted_story['elapsed_seconds'] / 3600:.2f} hours from start to accepted")
     if blocked and code == 0:
         result["outcome"] = "blocked"
         code = BLOCKED_EXIT
@@ -2479,6 +2545,7 @@ def record_assisted_dispatch(task: dict, state: dict, packet_seal: dict | None =
         "gate_state": state,
         "working_tree": working_tree_snapshot(),
         "evidence_before": evidence_fingerprints(task),
+        "confirmations_before": story_confirmations(task),
         "board": read_board(TASKS_FILE),
         "head": (git_state() or {}).get("head"),
         "git_controls": control_audit.git_controls(ROOT),
@@ -2588,7 +2655,8 @@ def check_assisted_completions(tasks: list[dict]) -> tuple[int, set[str]]:
                   + ", ".join(p.strip() for p in steering))
         code = checked(dict(task, _plan_only=True) if planning else task,
                        record.get("gate_state") or {}, record.get("working_tree"),
-                       evidence_before=record.get("evidence_before"), open_kinds=open_kinds,
+                       evidence_before=record.get("evidence_before"),
+                       confirmations_before=record.get("confirmations_before"), open_kinds=open_kinds,
                        operator_records=operator_records,
                        board_before=parse_tasks(record["board"]) if "board" in record else None,
                        controls_before=record.get("controls"),
@@ -2683,6 +2751,8 @@ def unresolved_changes() -> list[str]:
     if names is None:
         left |= control_audit.changed(files, control_snapshot({"implementation_authorized": note.get("implementing")}, "shell"))
         left -= set(gatekeeper.operator_records(since=str(note.get("at") or "")))
+        if user_stories.STORIES not in files:
+            left.discard(user_stories.STORIES)  # the run was allowed to change it
         if left:
             print("NOTE: the factory was stopped during a run, so its changes were never checked. If you have worked "
                   "on the project since, some of these may be yours")
@@ -2785,6 +2855,12 @@ def _once(adapter: str, check_only: bool = False) -> int:
             print("REFUSAL: task board: " + problem)
         return 2
     tasks = parse_tasks(board)
+    if user_stories.tracked(ROOT):
+        problems = user_stories.board_problems(tasks)
+        if problems:
+            for problem in problems:
+                print("REFUSAL: task board: " + problem)
+            return 2
     code, pending = check_assisted_completions(tasks)
     if code != 0:
         return code
@@ -2829,10 +2905,16 @@ def _once(adapter: str, check_only: bool = False) -> int:
             print(problem)
             return 2
         evidence_before = evidence_fingerprints(task)
+        confirmations_before = story_confirmations(task)
         verified_before = verified_labels_baseline(before)
         controls_before = control_snapshot(state, "shell")
         git_controls_before = control_audit.git_controls(ROOT)
-        note_unresolved(None, git_controls_before, controls_before, bool(state.get("implementation_authorized")))
+        watched = dict(controls_before)
+        if user_stories.tracked(ROOT):
+            watched.setdefault(user_stories.STORIES, "absent")
+            if owner(task) == user_stories.WRITER:
+                del watched[user_stories.STORIES]
+        note_unresolved(None, git_controls_before, watched, bool(state.get("implementation_authorized")))
         run_info: dict = {}
         interrupted = None
         try:
@@ -2849,7 +2931,7 @@ def _once(adapter: str, check_only: bool = False) -> int:
             return code
         # A crash here leaves the in-flight marker; the next run records it.
         return checked(task, state, before, adapter_returncode=code,
-                       evidence_before=evidence_before, run_info=run_info,
+                       evidence_before=evidence_before, confirmations_before=confirmations_before, run_info=run_info,
                        git_before=git_before, verified_before=verified_before,
                        interrupted=interrupted, board_before=tasks,
                        controls_before=controls_before, git_controls_before=git_controls_before)

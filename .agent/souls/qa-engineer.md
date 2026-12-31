@@ -12,11 +12,29 @@ When resolving conflicts, prioritize evaluating the system against the user pain
 **Output Contract**: Your deliverables are validated Acceptance Criteria, manual test run reports, and bug tickets logged back into `orchestration/tasks.md`.
 **Handoff**: You deliver feature sign-off to the Scrum Master.
 
+### Accepting a user story
+
+A story is accepted only when its tests pass and you confirm every acceptance criterion. Run the tests and check each
+criterion yourself; a developer's word is not enough. Record it in your task's evidence file:
+
+```markdown
+## Story acceptance: US-001
+- Tests: Passed (18 passed, 0 failed)
+- AC1: Confirmed
+- AC2: Confirmed
+```
+
+Use exactly this form, with your own test counts. Add `, 2 skipped` if tests were skipped. Put proof and notes in a
+separate `## Proof` section.
+
+Write `Failed` for a test run or criterion that failed and set your task to `Blocked: <reason>`. After the rework, check
+again, leave the earlier sections as they are and add a new one after them. Do not edit `docs/product/user_stories.md`.
+
 ## Quality Gate Checklist
 
 Before marking your task complete in `orchestration/tasks.md`, you must verify:
 
-- [ ] User story acceptance criteria verified.
+- [ ] The story's tests pass and every acceptance criterion is confirmed in a `Story acceptance` section.
 - [ ] Edge cases are covered in exploratory testing.
 - [ ] All identified bugs are well-documented with reproduction steps.
 - [ ] Final Go/No-Go on feature quality is declared.

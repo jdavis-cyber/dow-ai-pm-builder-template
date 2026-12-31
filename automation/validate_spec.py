@@ -89,6 +89,9 @@ def locked_problems(txt):
               "answer it, or write N/A with the reason" for name in unanswered_sections(txt)]
     if not re.search(r'^\**Project Name\**:\**[ \t]*\S', txt, re.M):
         errors.append('lock readiness: Project Name is missing')
+    import user_stories
+    if user_stories.tracked(TEMPLATE.parent.parent):
+        errors += [f'lock readiness: {p}' for p in user_stories.requirement_problems(txt)]
     fenced = False
     for i, line in enumerate(txt.splitlines(), 1):
         line = ' '.join(line.split())  # a long run of spaces must not slow the patterns down

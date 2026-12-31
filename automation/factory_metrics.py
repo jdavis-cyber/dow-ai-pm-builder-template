@@ -2,7 +2,7 @@
 """Aggregate factory run-result records into objective metrics (FO-2..FO-4).
 
 Reads docs/verification/factory-runs/*-result.json and reports run counts,
-violation counts, and pass rate. The pristine template has no records; that
+violation counts, pass rate, accepted stories and their time per point. The pristine template has no records; that
 state reports honestly as "no runs recorded yet" and exits 0.
 """
 import json, pathlib, sys
@@ -30,6 +30,7 @@ def collect(runs_dir=RUNS_DIR):
 
 
 def summarize(records):
+    import user_stories
     parse_errors = [r for r in records if 'parse_error' in r]
     results = [r for r in records if 'parse_error' not in r
                and r.get('record_type') == 'factory-run-result']
@@ -57,6 +58,7 @@ def summarize(records):
         'unreadable_records': [r['file'] for r in parse_errors],
         'violation_files': [{'file': r['file'], 'outcome': r.get('outcome')}
                             for r in violated],
+        'stories': user_stories.summary(results),
     }
 
 

@@ -4,8 +4,11 @@ import pathlib, sys
 
 
 def validate(path):
-    import task_board
-    problems = task_board.board_problems(task_board.read_board(pathlib.Path(path)))
+    import task_board, user_stories
+    board = task_board.read_board(pathlib.Path(path))
+    problems = task_board.board_problems(board)
+    if user_stories.tracked(pathlib.Path(__file__).resolve().parent.parent):
+        problems += user_stories.board_problems(task_board.parse_tasks(board))
     for problem in problems:
         print(f"ERROR: {problem}")
     if not problems:
