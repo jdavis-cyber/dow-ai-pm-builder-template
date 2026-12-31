@@ -1596,6 +1596,8 @@ def control_snapshot(state: dict, adapter: str) -> dict:
         prefixes.add(_pending_dir().relative_to(ROOT).as_posix())
     if not state.get("implementation_authorized"):
         prefixes |= set(gatekeeper.PROTECTED_SOURCE_PREFIXES)
+    if user_stories.tracked(ROOT):
+        prefixes.add(user_stories.STORIES)
     return control_audit.snapshot(ROOT, prefixes)
 
 
@@ -1676,9 +1678,9 @@ def evidence_fingerprints(task: dict) -> dict[str, str | None]:
     return {p: _fingerprint(p) for p in evidence_paths(task)}
 
 
-def story_confirmations(task: dict) -> list[str]:
+def story_confirmations(task: dict) -> dict[str, list[str]]:
     """The story acceptance sections already in this task's evidence, so a later check can tell which are new."""
-    return user_stories.confirmations([_read_text(p) for p in evidence_paths(task)], user_stories.story_id(task))
+    return user_stories.confirmations({p: _read_text(p) for p in evidence_paths(task)}, user_stories.story_id(task))
 
 
 def chain_anchor_path() -> Path:
@@ -2026,6 +2028,7 @@ def write_run_result(task: dict, result: dict) -> Path:
         story = next(filter(None, map(user_stories.story_id, [task, *on_board])), "")
         if story:
             result.setdefault("story", {"id": story})
+            result.setdefault("owner", next((owner(t) for t in [task, *on_board] if "Owner Agent" in t), None))
     latest_name, result["previous_result_sha256"] = _latest_result()
     stamp = datetime.now(timezone.utc)
     if latest_name:
@@ -2147,7 +2150,7 @@ def added_verified_labels(paths, baseline: dict, head: str) -> list[dict]:
 def post_dispatch_checks(task: dict, state: dict, before,
                          adapter_returncode: int = 0,
                          evidence_before: dict | None = None,
-                         confirmations_before: list[str] | None = None,
+                         confirmations_before: dict[str, list[str]] | None = None,
                          run_info: dict | None = None,
                          git_before=NOT_AUDITED,
                          verified_before: dict | None = None,
@@ -2224,6 +2227,7 @@ def post_dispatch_checks(task: dict, state: dict, before,
     to_undo = set(git_moved)
     git_kinds: list[str] = []
     committed: set[str] = set()
+    stories_changed = False
     if git_before is not NOT_AUDITED:
         result["checks"]["commit_audit"], git_kinds, committed = commit_audit(git_before, git_state())
     after = None if git_unsafe else working_tree_changes()
@@ -2245,6 +2249,8 @@ def post_dispatch_checks(task: dict, state: dict, before,
         if controls_before is not None:
             # Hashed directly, so a change git was told to ignore still shows.
             controls = control_audit.changed(controls_before, control_snapshot(state, "assisted" if assisted else "shell"))
+            stories_changed = user_stories.STORIES in controls and user_stories.tracked(ROOT)
+            controls.discard(user_stories.STORIES)  # reported on its own below
             found |= {p for p in controls if not (assisted and _committed_as_is(p, head_before))}
         if found & operator_records:
             result["checks"]["operator_records"] = sorted(found & operator_records)
@@ -2256,8 +2262,7 @@ def post_dispatch_checks(task: dict, state: dict, before,
             violation("unauthorized writes")
             if not assisted:
                 to_undo |= {p for p in viol if gatekeeper.is_control_path(p)}
-        if (audited and not assisted and user_stories.tracked(ROOT) and owner(task) != user_stories.WRITER
-                and user_stories.STORIES in adapter_changes(before, after) | committed):
+        if stories_changed and not assisted and owner(task) != user_stories.WRITER:
             to_undo.add(user_stories.STORIES)  # or the next run would be checked against the changed stories
         if audited:
             touched = adapter_changes(before, after)
@@ -2379,8 +2384,7 @@ def post_dispatch_checks(task: dict, state: dict, before,
             violation("lock 0 spec validation failed")
     story = user_stories.story_id(task) if user_stories.tracked(ROOT) else ""
     if user_stories.tracked(ROOT):
-        changed = audited and user_stories.STORIES in adapter_changes(before, after) | committed
-        if (changed and owner(task) != user_stories.WRITER
+        if (stories_changed and owner(task) != user_stories.WRITER
                 and not (assisted and _committed_as_is(user_stories.STORIES, head_before))):
             print(f"STOP: {task['Task ID']} changed {user_stories.STORIES}; only a {user_stories.WRITER} task may, "
                   "so the work can't lower what it is checked against"
@@ -2414,7 +2418,7 @@ def post_dispatch_checks(task: dict, state: dict, before,
     if user_stories.checks_story(task) and story and not task.get("_plan_only"):
         # Without a note of what was there before, no section can be shown to be new.
         confirmed = [] if confirmations_before is None else user_stories.confirmation(
-            [_read_text(p) for p in declared], story, confirmations_before)
+            {p: _read_text(p) for p in declared}, story, confirmations_before)
         result["checks"]["story_confirmation_sha256"] = user_stories.digest(confirmed)
         if kind_after == "complete":
             problems, accepted_story = user_stories.acceptance(
@@ -2743,6 +2747,8 @@ def unresolved_changes() -> list[str]:
     if names is None:
         left |= control_audit.changed(files, control_snapshot({"implementation_authorized": note.get("implementing")}, "shell"))
         left -= set(gatekeeper.operator_records(since=str(note.get("at") or "")))
+        if user_stories.STORIES not in files:
+            left.discard(user_stories.STORIES)  # the run was allowed to change it
         if left:
             print("NOTE: the factory was stopped during a run, so its changes were never checked. If you have worked "
                   "on the project since, some of these may be yours")
@@ -2899,7 +2905,12 @@ def _once(adapter: str, check_only: bool = False) -> int:
         verified_before = verified_labels_baseline(before)
         controls_before = control_snapshot(state, "shell")
         git_controls_before = control_audit.git_controls(ROOT)
-        note_unresolved(None, git_controls_before, controls_before, bool(state.get("implementation_authorized")))
+        watched = dict(controls_before)
+        if user_stories.tracked(ROOT):
+            watched.setdefault(user_stories.STORIES, "absent")
+            if owner(task) == user_stories.WRITER:
+                del watched[user_stories.STORIES]
+        note_unresolved(None, git_controls_before, watched, bool(state.get("implementation_authorized")))
         run_info: dict = {}
         interrupted = None
         try:

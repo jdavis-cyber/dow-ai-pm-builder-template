@@ -41,7 +41,10 @@ CRITERION_LIKE_RE = re.compile(r"[\W_]*(?:\d+[.)][\W_]*)?AC\s*-?\d", re.IGNORECA
 LIST_ITEM_RE = re.compile(r"(?:[-*+]|\d+[.)])\s+\S")
 NO_MILESTONE_RE = re.compile(r"(?:none|n/?a|tb[acd]|to be|later|pending|unknown|undecided|"
                              r"not (?:yet|recorded|set|decided|known|planned))\b.*|[\W_]*", re.IGNORECASE)
-FAILURES_RE = re.compile(r"\b0*[1-9]\d*\s+(?:tests?\s+)?(?:fail|error)|\b(?:fail\w*|errors?)\s*[:=]\s*0*[1-9]", re.IGNORECASE)
+NO_FAILURE_RE = re.compile(r"\b(?:0+|no|zero)\s+(?:tests?\s+)?(?:fail\w*|errors?)\b|"
+                           r"\b(?:fail\w*|errors?)\s*[:=]\s*0+\b", re.IGNORECASE)
+# A file name such as errors.py is not a result.
+FAILURE_RE = re.compile(r"\b(?:fail(?:s|ed|ing|ures?)?|errors?)\b(?![./\\]\w)", re.IGNORECASE)
 RESULT_RE = re.compile(r"(?:[-*+]\s+)?\**(Tests|AC\d+)\**\s*:\s*\**\s*(.*)")
 
 
@@ -248,7 +251,8 @@ def checking_instructions(root: Path, task: dict) -> list[str]:
     return [f"Run the tests of {name} and check every acceptance criterion in {STORIES}. Record what you found in this "
             "task's evidence file as its own section, in exactly this form. Put the proof in parentheses after a "
             "result. Where a test fails or a criterion isn't met, write Failed and set this task's Status to "
-            f"'Blocked: <reason>'. Only a section written in this run counts, so after rework add a new one at the end.\n{lines}"]
+            f"'Blocked: <reason>'. Only a section added in this run counts: leave earlier ones as they are "
+            f"and add yours after them.\n{lines}"]
 
 
 # ---- acceptance -------------------------------------------------------------
@@ -259,20 +263,24 @@ def _confirmations(text: str, name: str) -> list[str]:
             for title, body in _sections(text.lstrip("\ufeff"), 2) if title == f"Story acceptance: {name}"]
 
 
-def confirmations(texts: list[str], name: str) -> list[str]:
-    """The acceptance sections a task's evidence holds, noted before it runs."""
-    return [section for text in texts for section in _confirmations(text, name)]
+def confirmations(texts: dict[str, str], name: str) -> dict[str, list[str]]:
+    """The acceptance sections in each of a task's evidence files, noted before it runs."""
+    return {path: _confirmations(text, name) for path, text in texts.items()}
 
 
-def confirmation(texts: list[str], name: str, before: list[str]) -> list[str]:
-    """The last acceptance section in each evidence file, as plain lines, if this run wrote it.
+def confirmation(texts: dict[str, str], name: str, before: dict[str, list[str]]) -> list[str]:
+    """The last acceptance section in each evidence file, as plain lines, if this run added it.
 
-    ``before`` is what the evidence held when the task was handed out. A section
-    that was already there may come from an earlier check or from a developer.
+    ``before`` is what the files held when the task was handed out. A section that
+    was already there may come from an earlier check or from a developer, so it
+    must stay as it was and a new one must follow it.
     """
-    now = confirmations(texts, name)
-    last = [sections[-1] for text in texts if (sections := _confirmations(text, name))]
-    return [line for section in last if now.count(section) > before.count(section) for line in section.splitlines()]
+    lines: list[str] = []
+    for path, sections in confirmations(texts, name).items():
+        old = before.get(path)
+        if old is not None and len(sections) > len(old) and sections[:len(old)] == old:
+            lines += sections[-1].splitlines()
+    return lines
 
 
 def digest(lines: list[str]) -> str | None:
@@ -280,14 +288,14 @@ def digest(lines: list[str]) -> str | None:
 
 
 def _work(name: str, tasks: list[dict], records: list[dict]) -> list[dict]:
-    """The runs that worked on this story. A run that only checked it is not work on it."""
+    """The runs that built this story. Writing the story or checking it is not building it."""
+    owners = {t["Task ID"]: owner(t) for t in tasks}
     ids = {t["Task ID"] for t in tasks if story_id(t) == name}
-    checkers = {t["Task ID"] for t in tasks if checks_story(t)}
     found = []
     for record in records:
-        story = record.get("story")
-        ours = story.get("id") == name if isinstance(story, dict) else record.get("task_id") in ids
-        if ours and record.get("task_id") not in checkers and "story_confirmation_sha256" not in record.get("checks", {}):
+        story, task = record.get("story"), record.get("task_id")
+        ours = story.get("id") == name if isinstance(story, dict) else task in ids
+        if ours and (record.get("owner") or owners.get(task)) not in (WRITER, CHECKER):
             found.append(record)
     return found
 
@@ -305,8 +313,8 @@ def acceptance(root: Path, task: dict, tasks: list[dict], records: list[dict], l
     problems += [f"{t['Task ID']} is {t.get('Status')}" for t in tasks if story_id(t) == name
                  and t["Task ID"] != task["Task ID"] and status_kind(t.get("Status", "")) != "complete"]
     if not lines:
-        problems.append(f"the evidence has no new '## Story acceptance: {name}' section; one that was there before "
-                        "this run doesn't count, so check the story and add a new section")
+        problems.append(f"the evidence has no new '## Story acceptance: {name}' section; check the story, leave "
+                        "earlier sections as they are and add a new one after them")
     else:
         results: dict[str, list[str]] = {}
         for match in filter(None, map(RESULT_RE.fullmatch, lines)):
@@ -317,7 +325,7 @@ def acceptance(root: Path, task: dict, tasks: list[dict], records: list[dict], l
 
         if not all_say("Tests", "Passed"):
             problems.append("its tests are not recorded as Passed")
-        elif any(map(FAILURES_RE.search, results["Tests"])):
+        elif any(FAILURE_RE.search(NO_FAILURE_RE.sub("", r)) for r in results["Tests"]):
             problems.append("its test results include failures")
         named = [ac for ac, _ in story["criteria"]]
         for ac in dict.fromkeys([*named, *(k for k in results if k != "Tests")]):

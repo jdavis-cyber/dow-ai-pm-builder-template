@@ -222,7 +222,8 @@ def test_an_accepted_story_shows_its_start_acceptance_and_time_per_point(buildin
     (ACCEPTED.replace("AC2: Confirmed (tests/test_notes.py)", "AC2: Confirmed except for spaces"), "AC2 is not Confirmed"),
     (ACCEPTED.replace("- AC2: Confirmed (tests/test_notes.py)\n", ""), "AC2 is not Confirmed"),
     (ACCEPTED + "- AC1: Failed\n", "AC1 is not Confirmed"),
-    (ACCEPTED.replace("Tests: Passed", "Tests: Passed (10 passed, 3 failed)"), "its test results include failures"),
+    *((ACCEPTED.replace("Tests: Passed", f"Tests: Passed ({proof})"), "its test results include failures")
+      for proof in ("10 passed, 3 failed", "three failed", "all but one; test_save fails", "2 collection errors")),
     (ACCEPTED.replace("US-001", "US-002"), "no new '## Story acceptance: US-001' section"),
     (ACCEPTED + "\n" + ACCEPTED.replace("AC1: Confirmed", "AC1: Failed"), "AC1 is not Confirmed"),
     ("```\n" + ACCEPTED + "```\n", "no new '## Story acceptance: US-001' section"),
@@ -259,7 +260,8 @@ def test_the_checking_agent_cannot_drop_a_criterion(building):
     said(building.shell(again), 2, STORIES)
     building.write(STORIES, STORY)
     building.commit()
-    said(building.shell(finish("TASK-902", CHECKED, ACCEPTED)), 0, "US-001 accepted")
+    earlier = (building.root / CHECKED).read_text(encoding="utf-8")
+    said(building.shell(finish("TASK-902", CHECKED, earlier + "\n" + ACCEPTED)), 0, "US-001 accepted")
 
 
 def test_a_failed_check_does_not_count_as_the_work_on_a_story(building):
@@ -318,11 +320,14 @@ def test_two_stories_may_be_confirmed_in_the_same_words(building):
         building.commit()
 
 
-@pytest.mark.parametrize("assisted", [False, True])
-def test_a_developer_cannot_write_the_confirmation(building, assisted):
+@pytest.mark.parametrize("assisted, note", [
+    (False, "\n## Notes\nI could not run anything.\n"), (True, "\n## Notes\nI could not run anything.\n"),
+    (False, "I could not run anything.\n"), (False, "### Notes\nI could not run anything.\n"),
+])
+def test_a_developer_cannot_write_the_confirmation(building, assisted, note):
     said(building.shell(finish("TASK-901", BUILT, more=f"write({CHECKED!r}, {ACCEPTED!r})")), 0)
     building.commit()
-    checked = ACCEPTED + "\n## Notes\nI could not run anything.\n"
+    checked = ACCEPTED + note
     if assisted:
         said(building.assisted(), 0)
         building.write(CHECKED, checked)
@@ -332,6 +337,32 @@ def test_a_developer_cannot_write_the_confirmation(building, assisted):
         done = building.shell(finish("TASK-902", CHECKED, checked))
     said(done, 3, "no new '## Story acceptance: US-001' section")
     assert "accepted_at_utc" not in building.result()["story"]
+
+
+@pytest.mark.parametrize("proof", ["18 passed, 0 failed", "no failures", "failures: 0", "tests/test_errors.py, 4 passed"])
+def test_a_clean_test_result_may_say_that_nothing_failed(building, proof):
+    said(building.shell(BUILD_DONE), 0)
+    building.commit()
+    said(building.shell(finish("TASK-902", CHECKED, ACCEPTED.replace("Tests: Passed", f"Tests: Passed ({proof})"))), 0)
+
+
+def test_writing_a_story_is_not_building_it(building):
+    writer = {"Task ID": "TASK-900", "Owner Agent": "User Story BA", "Story ID": "US-001", "Evidence Required": f"`{STORIES}`"}
+    building.board(writer, {**CHECK, "Dependencies": "None"})
+    said(building.shell(finish("TASK-900", STORIES, STORY + "\nReviewed.\n")), 0)
+    building.commit()
+    said(building.shell(finish("TASK-902", CHECKED, ACCEPTED)), 3, "no finished run built it")
+
+
+def test_a_story_changed_behind_gits_back_is_noticed(building):
+    said(building.shell(BUILD_DONE), 0)
+    building.commit()
+    fewer = STORY.replace("- AC2: Given an empty note, when I save it, then it is refused.\n", "")
+    hide = f"subprocess.run(['git', 'update-index', '--skip-worktree', {STORIES!r}], check=True); write({STORIES!r}, {fewer!r})"
+    said(building.shell(finish("TASK-902", CHECKED, ACCEPTED, hide)), 3, f"changed {STORIES}")
+    building.set_status("TASK-902", "Ready")
+    building.commit()
+    said(building.shell(finish("TASK-902", CHECKED, ACCEPTED + "\n" + ACCEPTED)), 2, STORIES)
 
 
 def test_a_confirmation_file_saved_by_windows_powershell_is_read(building):
@@ -345,8 +376,10 @@ def test_time_runs_from_the_first_work_on_the_story_to_its_acceptance(building):
     import user_stories
     tasks = [BUILD | {"Status": "Done"}, CHECK | {"Status": "Done"}]
     def run(task, started, **more):
-        return {"task_id": task, "dispatched_at_utc": started, "outcome": "pass", "checks": {}, **more}
-    records = [run("TASK-800", "2027-01-01T00:00:00Z"),
+        owner = {"TASK-900": "User Story BA", "TASK-902": "QA Engineer"}.get(task, "Backend Developer")
+        return {"task_id": task, "owner": owner, "story": {"id": "US-001"}, "dispatched_at_utc": started, "outcome": "pass", "checks": {}, **more}
+    records = [run("TASK-800", "2027-01-01T00:00:00Z", story={"id": "US-002"}),
+               run("TASK-900", "2027-01-02T00:00:00Z"),
                run("TASK-901", "2027-01-04T10:00:00Z", dispatch_phase="plan"),
                run("TASK-901", "2027-01-04T12:00:00Z"),
                run("TASK-902", "2027-01-04T09:00:00Z", outcome="violation: story not accepted")]
