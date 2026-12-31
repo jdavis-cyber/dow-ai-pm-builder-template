@@ -33,15 +33,15 @@ def gate_form_problems(root=ROOT):
     problems=[]
     forms=root/'directives/templates'
     names={}
-    folders=sorted(p.name for p in (root/'.governance/Phase_Gates').glob('Gate*'))
+    folders=sorted(p.name for p in (root/'.governance/Phase_Gates').glob('Gate*') if p.is_dir())
     if [f[:6] for f in folders]!=[f'Gate{n}_' for n in range(1,7)]: return [f'gate folders are not the six CPMAI phases: {folders}']
     for folder in folders: names[int(folder[4])]=re.sub(r'(?<=[a-z])(?=[A-Z])',' ',folder[6:])
     missing=[f'missing form: {f}' for f in ['phase-gate-review.md','TEMPLATE-INDEX.md'] if not (forms/f).is_file()]
     if missing: return missing
     numerals=dict(zip(['I','II','III','IV','V','VI'],range(1,7)))
     for path in sorted(forms.glob('*.md')):
-        # A name follows "Phase N" at the start of a line, cell, checkbox, bracket or quote; mid-sentence text is not a name.
-        for number,name in re.findall(r'(?m)(?:^[ #>*-]*|[|/["\]] *\**)(?:CPMAI )?(?i:phase|gate) ([1-6]|IV|VI?|I{1,3})(?:\*\*)?(?:\s+[-–—|]\s+|:\s+|\s+\()([A-Z][^\n|/()*"]*)',path.read_text(encoding="utf-8")):
+        # A name follows "Phase N" at the start of a line, cell, checkbox, bracket or quote; mid-sentence text and gate decisions are not names.
+        for number,name in re.findall(r'(?m)(?:^(?:\d+\.)?[ #>*-]*|[|/["(\]] *\**)(?:CPMAI )?(?i:phase|gate) ([1-6]|IV|VI?|I{1,3})(?:\*\*)?(?:[ \t]+[-–—|][ \t]+|:[ \t]+|[ \t]+\()(?!(?:Approved|Conditionally Approved|Not Approved|Pending)\b)([A-Z][^\n|/()*"]*)',path.read_text(encoding="utf-8")):
             phase=numerals.get(number) or int(number)
             name=re.sub(r' (Gate|Deliverables|Acceptance Criteria)$','',name.strip())
             if name!=names[phase]: problems.append(f'{path.name} calls phase {phase} "{name}", not "{names[phase]}"')

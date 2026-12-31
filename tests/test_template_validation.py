@@ -95,6 +95,8 @@ class TemplateValidationTests(unittest.TestCase):
             (gate, '`risk-register.md` § 5. Risk Register', '`risk-register.md` §5. Risk Register', 'without naming its form'),
             (gate, '`risk-register.md` § 5. Risk Register', '`risk-register.md` 99. Nope', 'without naming its form'),
             ('governance-scope-statement.md', '- [ ] Phase 5 - Model Evaluation', '- [ ] Phase 5 - Compliance', 'calls phase 5 "Compliance"'),
+            ('ccv-report.md', 'Phase V - Model Evaluation', '(Phase V - Compliance)', 'calls phase 5 "Compliance"'),
+            ('governance-scope-statement.md', '- [ ] Phase 5 - Model Evaluation', '1. Phase 5 - Compliance', 'calls phase 5 "Compliance"'),
             ('ccv-report.md', 'Phase V - Model Evaluation', 'Phase V – Compliance', 'calls phase 5 "Compliance"'),
             ('ccv-report.md', 'Phase V - Model Evaluation', 'Phase V (Compliance)', 'calls phase 5 "Compliance"'),
         ]:
@@ -114,7 +116,9 @@ class TemplateValidationTests(unittest.TestCase):
             for part in ['directives/templates', '.governance/Phase_Gates', 'orchestration']:
                 shutil.copytree(ROOT / part, copy / part)
             report = copy / 'directives/templates/ccv-report.md'
-            report.write_text(report.read_text(encoding="utf-8") + '\nAt Gate 5: Approve the release.\n', encoding="utf-8")
+            report.write_text(report.read_text(encoding="utf-8") + '\nAt Gate 5: Approve the release.\n'
+                              '| Gate 5 | Approved |\nGate 5: Not Approved\n## Phase 5\n\n- Approve the release\n', encoding="utf-8")
+            (copy / '.governance/Phase_Gates/Gate1_notes.md').write_text('notes', encoding="utf-8")
             self.assertEqual(gate_form_problems(copy), [])
             (copy / 'directives/templates/phase-gate-review.md').unlink()
             self.assertEqual(gate_form_problems(copy), ['missing form: phase-gate-review.md'])

@@ -263,7 +263,7 @@ This gate review validates that:
 | Incident Summary (if any) | `governance-review-template.md` § 5.2 Significant Events & Incidents | [Y/N] | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | System Health Assessment | `governance-review-template.md` § 5.1 Key Metrics | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Lifecycle Decision (continue, iterate, retrain or retire) | `governance-review-template.md` § 7. Decisions Required | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
-| Final Report & Lessons Learned | `automated-evidence-package.md` § 2. Master Evidence Inventory; `governance-review-template.md` § 10. Review Notes & Discussion Summary | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Final Report & Lessons Learned | `governance-review-template.md` § 5. Current Period Summary; `governance-review-template.md` § 10. Review Notes & Discussion Summary | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Updated Risk Register | `risk-register.md` § 5. Risk Register | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 
 ### Evidence Organization
