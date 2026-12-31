@@ -70,11 +70,11 @@
 [Indicate which CPMAI phases are subject to governance oversight (typically all six).]
 
 - [ ] Phase 1 - Business Understanding
-- [ ] Phase 2 - Data Management & Preparation
-- [ ] Phase 3 - Model Development & Training
-- [ ] Phase 4 - Evaluation & Validation
-- [ ] Phase 5 - Deployment & Operations
-- [ ] Phase 6 - Monitoring & Maintenance
+- [ ] Phase 2 - Data Understanding
+- [ ] Phase 3 - Data Preparation
+- [ ] Phase 4 - Model Development
+- [ ] Phase 5 - Model Evaluation
+- [ ] Phase 6 - Operationalization
 
 ### 2.2 System-Out-of-Scope Definition
 
@@ -221,11 +221,11 @@ AI Governance Board (Leadership)
 | Phase | Phase Name | Duration | Entry Criteria | Governance Touchpoints | Gate Review | Exit Criteria | Responsible Owner |
 |-------|-----------|----------|----------------|----------------------|------------|---------------|-----------------|
 | Phase 1 | Business Understanding | [Duration] | [What must be true to start] | - Governance scoping<br>- Risk assessment<br>- Stakeholder mapping | Phase 1 Gate Review | [What must be complete] | [Owner] |
-| Phase 2 | Data Management & Preparation | [Duration] | [Criteria] | - Data governance approval<br>- Privacy assessment<br>- Quality baseline | Phase 2 Gate Review | [Criteria] | [Owner] |
-| Phase 3 | Model Development & Training | [Duration] | [Criteria] | - Architecture review<br>- Fairness assessment<br>- Security review | Phase 3 Gate Review | [Criteria] | [Owner] |
-| Phase 4 | Evaluation & Validation | [Duration] | [Criteria] | - Performance testing<br>- Bias testing<br>- Model approval | Phase 4 Gate Review | [Criteria] | [Owner] |
-| Phase 5 | Deployment & Operations | [Duration] | [Criteria] | - Deployment approval<br>- Runbook review<br>- Monitoring setup | Phase 5 Gate Review | [Criteria] | [Owner] |
-| Phase 6 | Monitoring & Maintenance | [Duration] | [Criteria] | - Performance monitoring<br>- Drift detection<br>- Incident management | Phase 6 Gate Review | [Criteria] | [Owner] |
+| Phase 2 | Data Understanding | [Duration] | [Criteria] | - Data governance approval<br>- Privacy assessment<br>- Quality baseline | Phase 2 Gate Review | [Criteria] | [Owner] |
+| Phase 3 | Data Preparation | [Duration] | [Criteria] | - Data selection approval<br>- Data quality gates<br>- Lineage review | Phase 3 Gate Review | [Criteria] | [Owner] |
+| Phase 4 | Model Development | [Duration] | [Criteria] | - Architecture review<br>- Bias assessment<br>- Security review | Phase 4 Gate Review | [Criteria] | [Owner] |
+| Phase 5 | Model Evaluation | [Duration] | [Criteria] | - Performance testing<br>- Fairness testing<br>- Model approval | Phase 5 Gate Review | [Criteria] | [Owner] |
+| Phase 6 | Operationalization | [Duration] | [Criteria] | - Deployment approval<br>- Runbook review<br>- Performance and drift monitoring<br>- Incident management | Phase 6 Gate Review | [Criteria] | [Owner] |
 
 ### Key Governance Decisions by Phase
 

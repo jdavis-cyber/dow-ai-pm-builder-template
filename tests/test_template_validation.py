@@ -1,6 +1,8 @@
 import json, os, pathlib, re, subprocess, sys, tempfile, shutil, unittest
 from urllib.parse import unquote, urlsplit
 ROOT=pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT/'automation'))
+from validate_template import gate_form_problems
 ACCOUNTABLE=["requirements-ba","user-story-ba","ui-ux-designer","architecture-se","database-engineer","backend-developer","frontend-developer","pipeline-devops","performance-devops","qa-engineer","automation-test-engineer","scrum-master","program-analyst","documentation-se","security-compliance-officer"]
 def run(*args, cwd=ROOT): return subprocess.run(args,cwd=cwd,capture_output=True,text=True)
 class TemplateValidationTests(unittest.TestCase):
@@ -70,6 +72,36 @@ class TemplateValidationTests(unittest.TestCase):
     def test_no_framework_mapping_documents_ship_in_the_template(self):
         """The repository holds no framework mappings or self-assessments."""
         self.assertFalse((ROOT / 'docs/governance-frameworks').exists())
+
+    def test_gates_use_the_cpmai_phase_names_and_forms_that_exist(self):
+        """A project manager can walk all six gates in a new project (KGS-1416)."""
+        self.assertEqual(gate_form_problems(ROOT), [])
+        with tempfile.TemporaryDirectory() as d:
+            r = run(sys.executable, 'automation/init_project.py', 'gate-check', d)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(gate_form_problems(pathlib.Path(d) / 'gate-check'), [])
+
+    def test_a_gate_that_disagrees_with_the_forms_is_reported(self):
+        gate, index = 'phase-gate-review.md', 'TEMPLATE-INDEX.md'
+        for name, old, new, expected in [
+            (gate, 'Phase 2: Data Understanding', 'Phase 2: Data Management', 'calls phase 2 "Data Management"'),
+            ('ccv-report.md', 'Phase V - Model Evaluation', 'Phase V - Compliance', 'calls phase 5 "Compliance"'),
+            (gate, '`risk-register.md` § 5. Risk Register', 'risk register', 'without naming its form'),
+            (gate, '`data-lineage-record.md`', '`data-lineage.md`', 'missing form: data-lineage.md'),
+            (gate, '§ 6. Stakeholder Register', '§ 6. Stakeholders', 'missing section: governance-scope-statement.md'),
+            (gate, '**PHASE 4 - Model Development Deliverables**', '', 'phase 4 has no deliverables table'),
+            (gate, '**PHASE 4 - Model Development Acceptance Criteria**', '', 'no "Acceptance Criteria" part for phase 4'),
+            (index, '`incident-response-plan.md`, ', '', "different forms: ['incident-response-plan.md']"),
+        ]:
+            with self.subTest(expected=expected), tempfile.TemporaryDirectory() as d:
+                copy = pathlib.Path(d)
+                for part in ['directives/templates', '.governance/Phase_Gates', 'orchestration']:
+                    shutil.copytree(ROOT / part, copy / part)
+                form = copy / 'directives/templates' / name
+                text = form.read_text(encoding="utf-8")
+                self.assertIn(old, text)
+                form.write_text(text.replace(old, new), encoding="utf-8")
+                self.assertIn(expected, '\n'.join(gate_form_problems(copy)))
 
     def test_optional_assurance_documents_do_not_gate_template_integrity(self):
         """An adopter can omit reference paperwork without breaking tooling."""

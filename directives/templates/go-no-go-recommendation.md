@@ -10,7 +10,7 @@
 | **Last Modified** | [Enter Last Modified Date: YYYY-MM-DD] |
 | **Author / Agent** | [Enter Name of Author or AI Agent] |
 | **Status** | [Select: Draft / In Review / Approved / Published] |
-| **Compliance Phase** | Phase V - Model Evaluation & Go/No-Go Decision |
+| **Compliance Phase** | Phase V - Model Evaluation |
 | **Applicable Standards** | CPMAI Phase V Gate, NIST AI RMF MANAGE-1, ISO 42001 Clause 8.1 |
 
 ---

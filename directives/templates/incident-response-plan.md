@@ -10,7 +10,7 @@
 | **Last Modified** | [Enter Last Modified Date: YYYY-MM-DD] |
 | **Author / Agent** | [Enter Name of Author or Incident Response Coordinator] |
 | **Status** | [Select: Draft / In Review / Approved / Published] |
-| **Compliance Phase** | Phase VI - Operationalization & Risk Management |
+| **Compliance Phase** | Phase VI - Operationalization |
 | **Applicable Standards** | NIST SP 800-53 IR-1 through IR-10, NIST AI RMF MANAGE-4, ISO 42001 A.16 |
 
 ---

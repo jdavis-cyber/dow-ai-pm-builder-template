@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import json, pathlib, subprocess, sys, tempfile, shutil
+import json, pathlib, re, subprocess, sys, tempfile, shutil
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 ACCOUNTABLE=["requirements-ba","user-story-ba","ui-ux-designer","architecture-se","database-engineer","backend-developer","frontend-developer","pipeline-devops","performance-devops","qa-engineer","automation-test-engineer","scrum-master","program-analyst","documentation-se","security-compliance-officer"]
 TEXT_SUFFIXES={'.md','.py','.json','.toml','.yml','.yaml','.sh'}
@@ -23,6 +23,48 @@ def run(cmd):
     r=subprocess.run(cmd,cwd=ROOT,capture_output=True,text=True,errors="replace")
     if r.returncode!=0: print(r.stdout+r.stderr)
     return r.returncode==0
+def gate_form_problems(root=ROOT):
+    """Every place a gate review disagrees with the forms the project really has.
+
+    The gate folders give the six CPMAI phase names. Every form must use them,
+    every document a gate asks for must name a form and section that exist, and
+    the template index must list exactly the forms each gate uses.
+    """
+    problems=[]
+    forms=root/'directives/templates'
+    names={}
+    for folder in (root/'.governance/Phase_Gates').glob('Gate*_*'):
+        number,name=folder.name[4:].split('_',1)
+        names[int(number)]=re.sub(r'(?<=[a-z])(?=[A-Z])',' ',name)
+    if sorted(names)!=[1,2,3,4,5,6]: return [f'gate folders are not the six CPMAI phases: {sorted(names)}']
+    numerals=dict(zip(['I','II','III','IV','V','VI'],range(1,7)))
+    for path in sorted(forms.glob('*.md')):
+        for number,name in re.findall(r'(?i:phase|gate) ([1-6]|IV|VI{0,1}|I{1,3})(?:\*\*)?(?:\s+[-—|]|:)\s+([A-Z][^\n|/(*"]*)',path.read_text(encoding="utf-8")):
+            phase=numerals.get(number) or int(number)
+            name=re.sub(r' (Gate|Deliverables|Acceptance Criteria)$','',name.strip())
+            if name!=names[phase]: problems.append(f'{path.name} calls phase {phase} "{name}", not "{names[phase]}"')
+    gate=(forms/'phase-gate-review.md').read_text(encoding="utf-8")
+    index=(forms/'TEMPLATE-INDEX.md').read_text(encoding="utf-8")
+    for phase,name in sorted(names.items()):
+        for part in ['Gate','Acceptance Criteria']:
+            if f'**PHASE {phase} - {name} {part}**' not in gate: problems.append(f'phase-gate-review.md has no "{part}" part for phase {phase}')
+        table=re.search(rf'\*\*PHASE {phase} - {name} Deliverables\*\*\n\n((?:\|.*\n)+)',gate)
+        listed=re.search(rf'^\| Gate {phase} — {name} \| (.*) \|$',index,re.M)
+        if not table or not listed: problems.append(f'phase {phase} has no deliverables table or no line in TEMPLATE-INDEX.md'); continue
+        used={'phase-gate-review.md'}
+        for row in table[1].splitlines()[2:]:
+            deliverable,source=[cell.strip() for cell in row.split('|')[1:3]]
+            cited=re.findall(r'`([^`]+\.md)`(?: § ([^;]+))?',source)
+            if not cited: problems.append(f'gate {phase} asks for "{deliverable}" without naming its form')
+            for file,section in cited:
+                used.add(file)
+                form=(root if '/' in file else forms)/file
+                if not form.is_file(): problems.append(f'gate {phase} "{deliverable}" names a missing form: {file}')
+                elif section and not re.search(rf'^#+ {re.escape(section.strip())}$',form.read_text(encoding="utf-8"),re.M):
+                    problems.append(f'gate {phase} "{deliverable}" names a missing section: {file} § {section.strip()}')
+        indexed=set(re.findall(r'`([^`]+)`',listed[1]))
+        if used!=indexed: problems.append(f'gate {phase} and TEMPLATE-INDEX.md list different forms: {sorted(used^indexed)}')
+    return problems
 def main():
     ok=True
     souls=sorted(p.stem for p in template_files('.agent/souls') if p.suffix=='.md' and p.parent==ROOT/'.agent/souls')
@@ -89,6 +131,7 @@ def main():
                     break
     ok = run([sys.executable,'automation/validate_spec.py','--mode','template','orchestration/system-spec-template.md']) and ok
     ok = run([sys.executable,'automation/validate_tasks.py','orchestration/task-board-template.md']) and ok
+    for problem in gate_form_problems(): print('ERROR '+problem); ok=False
     # Framework crosswalks and duplicate assurance records are optional
     # reference material, not executable template-integrity requirements.
     if not (ROOT/'automation/factory_metrics.py').exists(): print('ERROR missing factory_metrics.py'); ok=False
