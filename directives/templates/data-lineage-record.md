@@ -107,6 +107,12 @@ ORDER BY transaction_date DESC
 | **[e.g., Legitimate Business Interest]** | [e.g., Customer segmentation data for analytics and personalization] | [e.g., GDPR Article 6(1)(f); CCPA Consumer Right to Know] | Opt-out provided |
 | **[e.g., Legal Obligation]** | [e.g., Financial transaction data for tax reporting and anti-fraud compliance] | [e.g., IRS regulations; FinCEN AML requirements] | No (legal obligation) |
 
+### 2.5 Data Selection
+
+| Data Considered | Used [Y/N] | Reason for Including or Excluding |
+|-----------------|------------|-----------------------------------|
+| [Source, table, field or record group] | [Y/N] | [Relevance, quality, legal or technical reason] |
+
 ---
 
 ## 3. Transformation Pipeline

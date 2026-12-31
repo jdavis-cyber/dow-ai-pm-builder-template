@@ -10,7 +10,7 @@
 | **Last Modified** | [Enter Last Modified Date: YYYY-MM-DD] |
 | **Author / Agent** | [Enter Name of Author or Independent Evaluator] |
 | **Status** | [Select: Draft / Under Review / Approved / Published] |
-| **Compliance Phase** | Phase V - Model Evaluation & Validation |
+| **Compliance Phase** | Phase V - Model Evaluation |
 | **Applicable Standards** | NIST AI RMF MEASURE-1 through MEASURE-4, ISO 42001 A.8/A.9/A.10 |
 | **Evaluation Independence** | [Select: Independent / Internal] |
 

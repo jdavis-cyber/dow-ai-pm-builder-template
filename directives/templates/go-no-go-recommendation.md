@@ -10,7 +10,7 @@
 | **Last Modified** | [Enter Last Modified Date: YYYY-MM-DD] |
 | **Author / Agent** | [Enter Name of Author or AI Agent] |
 | **Status** | [Select: Draft / In Review / Approved / Published] |
-| **Compliance Phase** | Phase V - Model Evaluation & Go/No-Go Decision |
+| **Compliance Phase** | Phase V - Model Evaluation |
 | **Applicable Standards** | CPMAI Phase V Gate, NIST AI RMF MANAGE-1, ISO 42001 Clause 8.1 |
 
 ---
@@ -361,7 +361,11 @@
 
 **All Post-Deployment Conditions Authority:** [Name] — [Approves post-deployment remediation plan: Yes/No]
 
-### 8.3 Deployment Window Authorization
+### 8.3 Deployment Steps & Window Authorization
+
+| Step | Action | Owner | Planned Start | How Success Is Checked |
+|------|--------|-------|---------------|------------------------|
+| 1 | [Deployment action] | [Name] | [YYYY-MM-DD HH:MM] | [Check] |
 
 **Deployment Date/Time Authorized:** [YYYY-MM-DD, HH:MM-HH:MM timezone]
 

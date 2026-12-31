@@ -314,7 +314,7 @@
 | GOVERN | GOVERN-1: Policy, Governance, & Oversight | Y | Mission-Risk Profile, Governance Scope Statement | [Status] | [Role] | [Documentation] |
 | GOVERN | GOVERN-2: Institutional Policies & Accountability | Y | Governance structure, decision authority | [Status] | [Role] | [Policies] |
 | MAP | MAP-1: Risk Identification & Analysis | Y | Risk Assessment, Control Mapping | [Status] | [Role] | [Risk register] |
-| MEASURE | MEASURE-1: Model Testing & Performance | Y | Evaluation & Validation phase | [Status] | [Role] | [Test plans] |
+| MEASURE | MEASURE-1: Model Testing & Performance | Y | Model Evaluation phase | [Status] | [Role] | [Test plans] |
 | [Function] | [Category] | [Y/N] | [Touchpoint] | [Status] | [Role] | [Evidence] |
 
 ---

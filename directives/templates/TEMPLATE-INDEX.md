@@ -115,14 +115,17 @@ Agents should reference this index to identify the correct template for their cu
 
 ## Phase Gate Deliverable Mapping
 
+The forms each gate uses. Section 3 of `phase-gate-review.md` says which section of each form produces which document.
+Forms are in this folder unless a folder is given.
+
 | Phase Gate | Required Templates |
 |------------|-------------------|
-| Gate 1 — Business Understanding | `phase-gate-review.md`, `mission-risk-profile.md`, `governance-scope-statement.md`, `statement-of-applicability.md`, `risk-register.md` |
-| Gate 2 — Data Understanding | `phase-gate-review.md`, `telemetry-configuration.md`, `reciprocity-inheritance-register.md`, `data-governance-documentation.md`, `risk-register.md` |
-| Gate 3 — Data Preparation | `phase-gate-review.md`, `automated-evidence-package.md`, `data-lineage-record.md`, `risk-register.md` |
-| Gate 4 — Model Development | `phase-gate-review.md`, `cyber-resilience-posture-report.md`, `automated-control-validation-ruleset.md`, `threat-model.md`, `bias-assessment.md`, `architecture-decision-record.md`, `risk-register.md` |
-| Gate 5 — Model Evaluation | `phase-gate-review.md`, `ccv-report.md`, `go-no-go-recommendation.md`, `model-evaluation-report.md`, `automated-evidence-package.md`, `risk-register.md` |
-| Gate 6 — Operationalization | `phase-gate-review.md`, `operational-monitoring-plan.md`, `incident-response-plan.md`, `risk-register.md` |
+| Gate 1 — Business Understanding | `phase-gate-review.md`, `orchestration/system-spec-template.md`, `orchestration/task-board-template.md`, `mission-risk-profile.md`, `governance-scope-statement.md`, `statement-of-applicability.md`, `risk-register.md` |
+| Gate 2 — Data Understanding | `phase-gate-review.md`, `data-governance-documentation.md`, `model-evaluation-report.md`, `telemetry-configuration.md`, `reciprocity-inheritance-register.md`, `risk-register.md` |
+| Gate 3 — Data Preparation | `phase-gate-review.md`, `data-lineage-record.md`, `automated-evidence-package.md`, `risk-register.md` |
+| Gate 4 — Model Development | `phase-gate-review.md`, `architecture-decision-record.md`, `automated-evidence-package.md`, `model-evaluation-report.md`, `data-lineage-record.md`, `bias-assessment.md`, `threat-model.md`, `cyber-resilience-posture-report.md`, `automated-control-validation-ruleset.md`, `risk-register.md` |
+| Gate 5 — Model Evaluation | `phase-gate-review.md`, `model-evaluation-report.md`, `go-no-go-recommendation.md`, `ccv-report.md`, `automated-evidence-package.md`, `risk-register.md` |
+| Gate 6 — Operationalization | `phase-gate-review.md`, `go-no-go-recommendation.md`, `operational-monitoring-plan.md`, `incident-response-plan.md`, `governance-review-template.md`, `automated-evidence-package.md`, `risk-register.md` |
 
 ---
 

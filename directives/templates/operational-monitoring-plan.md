@@ -10,7 +10,7 @@
 | **Last Modified** | [Enter Last Modified Date: YYYY-MM-DD] |
 | **Author / Agent** | [Enter Name of Author or AI Agent] |
 | **Status** | [Select: Draft / In Review / Approved / Published] |
-| **Compliance Phase** | Phase VI - Operationalization & Monitoring |
+| **Compliance Phase** | Phase VI - Operationalization |
 | **Applicable Standards** | CSRMC Telemetry, NIST AI RMF MANAGE-4, ISO 42001 A.7, Clause 10.1 |
 
 ---

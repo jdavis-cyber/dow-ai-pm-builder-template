@@ -10,7 +10,7 @@
 | **Last Modified** | [Enter Last Modified Date: YYYY-MM-DD] |
 | **Author / Agent** | [Enter Name of Author or AI Agent] |
 | **Status** | [Select: Draft / In Review / Approved / Published] |
-| **Compliance Phase** | Phase IV - Compliance & Risk Management |
+| **Compliance Phase** | Phase V - Model Evaluation |
 | **Applicable Standards** | CSRMC CCV, NIST SP 800-53 CA-7, ISO 42001 Clause 9.1 |
 
 ---

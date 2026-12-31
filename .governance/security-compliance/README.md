@@ -97,7 +97,7 @@
 - Initialize evidence repository structure
 - Begin Phase 1 audit trail (gate documentation)
 
-### Phase II–III (Data Preparation)
+### Phase II–III (Data Understanding and Data Preparation)
 - Add ISO 42001 data governance controls (A.5–A.8)
 - Populate data lineage, quality, and privacy evidence
 - Initialize CSRMC Reciprocity & Inheritance Register

@@ -43,7 +43,7 @@
 | Element | Value |
 |--------|-------|
 | Phase Number | [1, 2, 3, 4, 5, or 6] |
-| Phase Name | [*Phase 1: Business Understanding / Phase 2: Data Management & Preparation / Phase 3: Model Development & Training / Phase 4: Evaluation & Validation / Phase 5: Deployment & Operations / Phase 6: Monitoring & Maintenance*] |
+| Phase Name | [*Phase 1: Business Understanding / Phase 2: Data Understanding / Phase 3: Data Preparation / Phase 4: Model Development / Phase 5: Model Evaluation / Phase 6: Operationalization*] |
 | Phase Start Date | [YYYY-MM-DD] |
 | Phase Planned End Date | [YYYY-MM-DD] |
 | Phase Actual End Date | [YYYY-MM-DD or "In Progress"] |
@@ -92,60 +92,60 @@ This gate review validates that:
 - [Phase 1 deliverables are complete and of acceptable quality]
 - *[Specific entry criteria for Phase 2 are satisfied]*
 
-**PHASE 2 - Data Management & Preparation Gate**
+**PHASE 2 - Data Understanding Gate**
 
 This gate review validates that:
 - [Data sources are identified, assessed, and documented]
-- [Data governance controls are implemented]
+- [Data governance controls are implemented and access roles assigned]
 - [Data quality baseline is established]
 - [Privacy and regulatory compliance measures are in place]
-- [Data preparation and exploration is complete]
+- [Training, validation and test data requirements are specified]
+- *[Data exploration is complete, and the data is understood well enough to start data preparation]*
+
+**PHASE 3 - Data Preparation Gate**
+
+This gate review validates that:
+- [Data to be used is selected, with reasons for what is included and excluded]
+- [Data is cleaned, transformed and labeled as planned]
 - [Training and test data are properly constructed]
+- [Data lineage and versions are documented]
 - *[Prerequisites for model development are satisfied]*
 
-**PHASE 3 - Model Development & Training Gate**
+**PHASE 4 - Model Development Gate**
 
 This gate review validates that:
 - [Model architecture and approach are documented and justified]
 - [Model development follows established standards and practices]
 - [Model training is complete with documented parameters]
+- [Test and validation design is documented]
 - [Initial performance metrics meet minimum thresholds]
 - [Version control and model management are in place]
 - [Security and privacy controls for model artifacts are implemented]
 - *[Model is ready for formal evaluation]*
 
-**PHASE 4 - Evaluation & Validation Gate**
+**PHASE 5 - Model Evaluation Gate**
 
 This gate review validates that:
 - [Performance testing is complete across all required metrics]
 - [Fairness and bias assessment is documented]
 - [Robustness and adversarial testing is complete]
 - [Model interpretability and explainability are demonstrated]
-- [Performance meets acceptance criteria]
+- [Performance meets acceptance criteria and the Phase 1 success measures]
 - [Risks are documented and mitigations are in place]
 - *[Model is approved for production deployment]*
 
-**PHASE 5 - Deployment & Operations Gate**
+**PHASE 6 - Operationalization Gate**
 
 This gate review validates that:
 - [Deployment plan is complete and tested]
-- [Operations runbooks and procedures are documented]
-- [Monitoring and alerting systems are configured]
-- [Incident response procedures are established]
+- [Operations procedures are documented]
+- [Monitoring, alerting and drift detection are functioning]
+- [Incident response procedures are established and effective]
 - [User training is complete]
 - [Production infrastructure is ready]
-- *[System is operational and performing as expected]*
-
-**PHASE 6 - Monitoring & Maintenance Gate**
-
-This gate review validates that:
 - [System performance is within acceptable parameters]
-- [Monitoring data indicates system health]
-- [Drift detection mechanisms are functioning]
-- [Incident response processes are effective]
 - [Maintenance and updates are current]
-- [Lifecycle status assessment is complete]
-- *[System continues to meet operational requirements or retirement decision is made]*
+- *[System continues to meet operational requirements, or a decision to iterate or retire it is made]*
 
 ### 2.2 Gate Review Objectives
 
@@ -172,85 +172,99 @@ This gate review validates that:
 
 ### Phase-Specific Deliverables
 
-*[Select the appropriate phase's deliverables below]*
+*[Select the appropriate phase's deliverables below. Each line names the blank form, and the section in it (§), that produces the document. Forms are in `directives/templates/` unless a folder is given.]*
 
 **PHASE 1 - Business Understanding Deliverables**
 
-| Deliverable | Required [Y/N] | Provided [Y/N] | Evidence Location | Completeness | Reviewer Notes |
-|------------|--------|--------|-----------------|--------------|-----------------|
-| Project Charter | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
-| Mission-Risk Profile (MRP) | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Governance Scope Statement | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Statement of Applicability | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Stakeholder Register | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Communication Plan | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Initial Risk Register | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Project Team Roster | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Phase 1 Exit Criteria Summary | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
+| Deliverable | Blank form and section | Required [Y/N] | Provided [Y/N] | Evidence Location | Completeness | Reviewer Notes |
+|------------|------------------------|--------|--------|-----------------|--------------|-----------------|
+| Business Objectives, Success Measures & Constraints | `orchestration/system-spec-template.md` § A. System Overview | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Project Plan, covering all six phases | `orchestration/task-board-template.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Mission-Risk Profile (MRP) | `mission-risk-profile.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Governance Scope Statement | `governance-scope-statement.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Statement of Applicability | `statement-of-applicability.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Stakeholder Register | `governance-scope-statement.md` § 6. Stakeholder Register | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Communication Plan | `governance-scope-statement.md` § Stakeholder Communication Plan | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Project Team Roster | `governance-scope-statement.md` § 4.2 Governance Roles & Project Team | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Initial Risk Register | `risk-register.md` § 5. Risk Register | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| AI Go/No-Go (business, data and execution feasibility) | `phase-gate-review.md` § Decision Rationale | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Phase 1 Exit Criteria Summary | `phase-gate-review.md` § 4. Acceptance Criteria | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 
-**PHASE 2 - Data Management & Preparation Deliverables**
+**PHASE 2 - Data Understanding Deliverables**
 
-| Deliverable | Required | Provided | Location | Completeness | Notes |
-|------------|----------|----------|----------|--------------|-------|
-| Data Inventory & Catalog | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Data Governance Policy | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Data Quality Assessment Report | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Privacy Impact Assessment (PIA) | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Data Preparation Plan | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Training/Test Data Specification | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Data Lineage Documentation | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Updated Risk Register | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
+| Deliverable | Blank form and section | Required [Y/N] | Provided [Y/N] | Evidence Location | Completeness | Reviewer Notes |
+|------------|------------------------|--------|--------|-----------------|--------------|-----------------|
+| Data Inventory & Catalog | `data-governance-documentation.md` § 1. Data Inventory | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Data Quality Assessment Report | `data-governance-documentation.md` § 2. Data Quality Assessment | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Data Governance Policy | `data-governance-documentation.md` § 6. Data Access Controls; `data-governance-documentation.md` § 7. Data Retention & Disposal; `data-governance-documentation.md` § 8. Ethical Data Use Statement | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Privacy Impact Assessment (PIA) | `data-governance-documentation.md` § 5. Privacy Impact Assessment (PIA) | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Training/Test Data Specification | `model-evaluation-report.md` § 2.2 Test Datasets | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Telemetry Configuration | `telemetry-configuration.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Reciprocity & Inheritance Register | `reciprocity-inheritance-register.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Updated Risk Register | `risk-register.md` § 5. Risk Register | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 
-**PHASE 3 - Model Development & Training Deliverables**
+**PHASE 3 - Data Preparation Deliverables**
 
-| Deliverable | Required | Provided | Location | Completeness | Notes |
-|------------|----------|----------|----------|--------------|-------|
-| Model Architecture Document | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Model Development Plan | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Training Data Summary | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Model Training Results | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Hyperparameter Documentation | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Model Versioning Log | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Model Card / Technical Report | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Updated Risk Register | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
+| Deliverable | Blank form and section | Required [Y/N] | Provided [Y/N] | Evidence Location | Completeness | Reviewer Notes |
+|------------|------------------------|--------|--------|-----------------|--------------|-----------------|
+| Data Selection & Sources | `data-lineage-record.md` § 2. Source Documentation | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Data Preparation Plan | `data-lineage-record.md` § 3. Transformation Pipeline | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Prepared Data Quality Results | `data-lineage-record.md` § 5. Quality Gates & Checkpoints | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Data Labels (if applicable) | `data-lineage-record.md` § 6. Annotations & Labels | [Y/N] | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Data Lineage Documentation | `data-lineage-record.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Automated Evidence Package (AEP) | `automated-evidence-package.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Updated Risk Register | `risk-register.md` § 5. Risk Register | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 
-**PHASE 4 - Evaluation & Validation Deliverables**
+**PHASE 4 - Model Development Deliverables**
 
-| Deliverable | Required | Provided | Location | Completeness | Notes |
-|------------|----------|----------|----------|--------------|-------|
-| Test Plan | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Performance Test Results | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Fairness & Bias Assessment | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Robustness Test Results | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Model Interpretability Report | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Acceptance Criteria Evaluation | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Model Approval Recommendation | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Updated Risk Register | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
+| Deliverable | Blank form and section | Required [Y/N] | Provided [Y/N] | Evidence Location | Completeness | Reviewer Notes |
+|------------|------------------------|--------|--------|-----------------|--------------|-----------------|
+| Model Architecture Document | `architecture-decision-record.md` § 3. Decision; `architecture-decision-record.md` § 4. Alternatives Considered | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Model Development Plan, with Hyperparameters (EV-MD-001) | `automated-evidence-package.md` § 3.4 Model Development Evidence | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Test Plan | `model-evaluation-report.md` § 2. Evaluation Methodology | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Training Data Summary | `data-lineage-record.md` § 1. Dataset Identification | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Model Training Results (EV-MD-004) | `automated-evidence-package.md` § 3.4 Model Development Evidence | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Model Version Record | `model-evaluation-report.md` § 1.1 Model Identification | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Model Card / Technical Report (EV-MD-002) | `automated-evidence-package.md` § 3.4 Model Development Evidence | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Bias Assessment | `bias-assessment.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Threat Model | `threat-model.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Cyber Resilience Posture Report (CRPR) | `cyber-resilience-posture-report.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Automated Control Validation Ruleset (ACVR) | `automated-control-validation-ruleset.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Updated Risk Register | `risk-register.md` § 5. Risk Register | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 
-**PHASE 5 - Deployment & Operations Deliverables**
+**PHASE 5 - Model Evaluation Deliverables**
 
-| Deliverable | Required | Provided | Location | Completeness | Notes |
-|------------|----------|----------|----------|--------------|-------|
-| Deployment Plan | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Operations Runbook | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Monitoring Strategy | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Incident Response Plan | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| User Training Materials | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Infrastructure Readiness Report | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Go-Live Checklist | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Updated Risk Register | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
+| Deliverable | Blank form and section | Required [Y/N] | Provided [Y/N] | Evidence Location | Completeness | Reviewer Notes |
+|------------|------------------------|--------|--------|-----------------|--------------|-----------------|
+| Performance Test Results | `model-evaluation-report.md` § 3. Performance Evaluation | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Fairness Test Results | `model-evaluation-report.md` § 4. Fairness Evaluation | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Robustness Test Results | `model-evaluation-report.md` § 5. Robustness Evaluation | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Model Interpretability Report | `model-evaluation-report.md` § 6. Explainability Evaluation | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Acceptance Criteria Evaluation, against the Phase 1 success measures | `model-evaluation-report.md` § 2.3 Evaluation Metrics & Success Criteria; `model-evaluation-report.md` § 9. Findings & Recommendations | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Model Approval Recommendation | `go-no-go-recommendation.md` § 1. Recommendation Summary | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| CCV Report | `ccv-report.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Automated Evidence Package (AEP) | `automated-evidence-package.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Updated Risk Register | `risk-register.md` § 5. Risk Register | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 
-**PHASE 6 - Monitoring & Maintenance Deliverables**
+**PHASE 6 - Operationalization Deliverables**
 
-| Deliverable | Required | Provided | Location | Completeness | Notes |
-|------------|----------|----------|----------|--------------|-------|
-| Performance Monitoring Report | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Drift Analysis Report | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Incident Summary (if any) | [Y/N] | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Maintenance Log | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| System Health Assessment | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Lifecycle Decision Memo | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
-| Updated Risk Register | Y | [Y/N] | [Location] | [Completeness] | [Notes] |
+| Deliverable | Blank form and section | Required [Y/N] | Provided [Y/N] | Evidence Location | Completeness | Reviewer Notes |
+|------------|------------------------|--------|--------|-----------------|--------------|-----------------|
+| Deployment Plan | `go-no-go-recommendation.md` § 8.3 Deployment Steps & Window Authorization; `go-no-go-recommendation.md` § 6. Rollback Criteria; `go-no-go-recommendation.md` § 7. Monitoring Plan for Initial Deployment | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Go-Live Checklist | `go-no-go-recommendation.md` § 2. System Readiness Assessment | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Infrastructure Readiness | `go-no-go-recommendation.md` § 2.1 Technical Readiness | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Operational Readiness | `go-no-go-recommendation.md` § 2.4 Operational Readiness | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| User Training Records | `go-no-go-recommendation.md` § 2.5 Stakeholder Readiness | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Monitoring & Maintenance Plan, with Model Owners | `operational-monitoring-plan.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Incident Response Plan | `incident-response-plan.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Performance Monitoring Report (EV-OP-004) | `automated-evidence-package.md` § 3.5 Operational & Monitoring Evidence | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Drift Analysis (EV-OP-004) | `automated-evidence-package.md` § 3.5 Operational & Monitoring Evidence | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Deployment, Change & Maintenance Log (EV-OP-006) | `automated-evidence-package.md` § 3.5 Operational & Monitoring Evidence | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Incident Summary (if any) | `governance-review-template.md` § 5.2 Significant Events & Incidents | [Y/N] | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| System Health Assessment | `governance-review-template.md` § 5.1 Key Metrics | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Lifecycle Decision (continue, iterate, retrain or retire) | `governance-review-template.md` § 7. Decisions Required | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Final Report & Lessons Learned | `governance-review-template.md` § 5. Current Period Summary; `governance-review-template.md` § 10. Review Notes & Discussion Summary | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Updated Risk Register | `risk-register.md` § 5. Risk Register | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 
 ### Evidence Organization
 
@@ -274,7 +288,7 @@ This gate review validates that:
 
 | Criterion ID | Criterion Description | Met [Y/N/P] | Measurement/Evidence | Notes |
 |------------|----------------------|---------|-----------|-------|
-| P1-AC-1 | Project charter is documented and approved | [Y/N/P] | [How verified] | [Reviewer comments] |
+| P1-AC-1 | Business objectives, success measures and constraints are documented and approved | [Y/N/P] | [How verified] | [Comments] |
 | P1-AC-2 | Mission-Risk Profile is complete with risk assessment | [Y/N/P] | [Verification method] | [Comments] |
 | P1-AC-3 | Governance scope is defined with clear boundaries | [Y/N/P] | [Method] | [Comments] |
 | P1-AC-4 | All applicable standards identified and documented | [Y/N/P] | [Method] | [Comments] |
@@ -282,71 +296,76 @@ This gate review validates that:
 | P1-AC-6 | Initial risk register contains minimum 10 identified risks | [Y/N/P] | [Risk count and severity] | [Comments] |
 | P1-AC-7 | Project team assembled with required competencies | [Y/N/P] | [Team roster verification] | [Comments] |
 | P1-AC-8 | Communication plan addresses all stakeholder groups | [Y/N/P] | [Plan review] | [Comments] |
+| P1-AC-9 | Project plan covers the remaining phases | [Y/N/P] | [Task board review] | [Comments] |
+| P1-AC-10 | Business, data and execution feasibility support a go decision | [Y/N/P] | [Feasibility answers in the decision rationale] | [Comments] |
 
-**PHASE 2 - Data Management & Preparation Acceptance Criteria**
+**PHASE 2 - Data Understanding Acceptance Criteria**
 
-| Criterion ID | Criterion Description | Met | Measurement | Notes |
-|------------|----------------------|-----|-------------|-------|
+| Criterion ID | Criterion Description | Met [Y/N/P] | Measurement/Evidence | Notes |
+|------------|----------------------|---------|-----------|-------|
 | P2-AC-1 | Data sources identified and assessed (min. 80% quality) | [Y/N/P] | [Quality assessment results] | [Comments] |
 | P2-AC-2 | Data governance controls implemented and tested | [Y/N/P] | [Control testing evidence] | [Comments] |
 | P2-AC-3 | Privacy compliance measures in place and documented | [Y/N/P] | [PIA completion, controls evidence] | [Comments] |
 | P2-AC-4 | Data quality baseline established (target metrics met) | [Y/N/P] | [Quality metrics, baseline data] | [Comments] |
-| P2-AC-5 | Training dataset prepared per specification | [Y/N/P] | [Dataset specification validation] | [Comments] |
-| P2-AC-6 | Test dataset prepared with representative distribution | [Y/N/P] | [Test set analysis] | [Comments] |
-| P2-AC-7 | Data lineage and provenance documented | [Y/N/P] | [Documentation review] | [Comments] |
-| P2-AC-8 | Data access controls implemented and roles assigned | [Y/N/P] | [Access control testing] | [Comments] |
+| P2-AC-5 | Training, validation and test data requirements specified | [Y/N/P] | [Specification review] | [Comments] |
+| P2-AC-6 | Data access controls implemented and roles assigned | [Y/N/P] | [Access control testing] | [Comments] |
 
-**PHASE 3 - Model Development & Training Acceptance Criteria**
+**PHASE 3 - Data Preparation Acceptance Criteria**
 
-| Criterion ID | Criterion Description | Met | Measurement | Notes |
-|------------|----------------------|-----|-------------|-------|
-| P3-AC-1 | Model architecture justified and documented | [Y/N/P] | [Architecture review] | [Comments] |
-| P3-AC-2 | Model training completed with results documented | [Y/N/P] | [Training results, logs] | [Comments] |
-| P3-AC-3 | Initial performance meets minimum thresholds | [Y/N/P] | [Performance metrics] | [Comments] |
-| P3-AC-4 | Model versioning system implemented | [Y/N/P] | [Version log review] | [Comments] |
-| P3-AC-5 | Model artifacts secured per security requirements | [Y/N/P] | [Security control testing] | [Comments] |
-| P3-AC-6 | Model card/technical report completed | [Y/N/P] | [Document review] | [Comments] |
-| P3-AC-7 | Key hyperparameters documented and justified | [Y/N/P] | [Documentation review] | [Comments] |
-| P3-AC-8 | Code review and quality checks completed | [Y/N/P] | [Code review findings] | [Comments] |
+| Criterion ID | Criterion Description | Met [Y/N/P] | Measurement/Evidence | Notes |
+|------------|----------------------|---------|-----------|-------|
+| P3-AC-1 | Data selection documented, with reasons for inclusion and exclusion | [Y/N/P] | [Documentation review] | [Comments] |
+| P3-AC-2 | Data cleaned and transformed per the preparation plan | [Y/N/P] | [Pipeline quality gate results] | [Comments] |
+| P3-AC-3 | Training dataset prepared per specification | [Y/N/P] | [Dataset specification validation] | [Comments] |
+| P3-AC-4 | Test dataset prepared with representative distribution | [Y/N/P] | [Test set analysis] | [Comments] |
+| P3-AC-5 | Data labels meet quality targets (if applicable) | [Y/N/P] | [Labeling quality metrics] | [Comments] |
+| P3-AC-6 | Data lineage and provenance documented | [Y/N/P] | [Documentation review] | [Comments] |
 
-**PHASE 4 - Evaluation & Validation Acceptance Criteria**
+**PHASE 4 - Model Development Acceptance Criteria**
 
-| Criterion ID | Criterion Description | Met | Measurement | Notes |
-|------------|----------------------|-----|-------------|-------|
-| P4-AC-1 | Performance testing complete across all metrics | [Y/N/P] | [Test results] | [Comments] |
-| P4-AC-2 | Model performance meets acceptance criteria | [Y/N/P] | [Metric comparison to criteria] | [Comments] |
-| P4-AC-3 | Fairness assessment completed for protected groups | [Y/N/P] | [Fairness metrics] | [Comments] |
-| P4-AC-4 | Bias mitigation strategies documented and tested | [Y/N/P] | [Bias test results] | [Comments] |
-| P4-AC-5 | Robustness testing completed (adversarial scenarios) | [Y/N/P] | [Test results] | [Comments] |
-| P4-AC-6 | Model interpretability demonstrated | [Y/N/P] | [Explainability report] | [Comments] |
-| P4-AC-7 | All acceptance criteria met or risk accepted | [Y/N/P] | [Gap analysis] | [Comments] |
-| P4-AC-8 | Model approval recommended by review committee | [Y/N/P] | [Approval recommendation] | [Comments] |
+| Criterion ID | Criterion Description | Met [Y/N/P] | Measurement/Evidence | Notes |
+|------------|----------------------|---------|-----------|-------|
+| P4-AC-1 | Model architecture justified and documented | [Y/N/P] | [Architecture review] | [Comments] |
+| P4-AC-2 | Test and validation design documented | [Y/N/P] | [Test plan review] | [Comments] |
+| P4-AC-3 | Model training completed with results documented | [Y/N/P] | [Training results, logs] | [Comments] |
+| P4-AC-4 | Initial performance meets minimum thresholds | [Y/N/P] | [Performance metrics] | [Comments] |
+| P4-AC-5 | Model versioning system implemented and versions recorded | [Y/N/P] | [Version record review] | [Comments] |
+| P4-AC-6 | Model artifacts secured per security requirements | [Y/N/P] | [Security control testing] | [Comments] |
+| P4-AC-7 | Model card/technical report completed | [Y/N/P] | [Document review] | [Comments] |
+| P4-AC-8 | Key hyperparameters documented and justified | [Y/N/P] | [Documentation review] | [Comments] |
+| P4-AC-9 | Code review and quality checks completed | [Y/N/P] | [Code review findings] | [Comments] |
+| P4-AC-10 | Bias mitigation strategies documented and tested | [Y/N/P] | [Bias assessment] | [Comments] |
 
-**PHASE 5 - Deployment & Operations Acceptance Criteria**
+**PHASE 5 - Model Evaluation Acceptance Criteria**
 
-| Criterion ID | Criterion Description | Met | Measurement | Notes |
-|------------|----------------------|-----|-------------|-------|
-| P5-AC-1 | Deployment plan executed successfully | [Y/N/P] | [Deployment verification] | [Comments] |
-| P5-AC-2 | Production environment validated and ready | [Y/N/P] | [Infrastructure validation] | [Comments] |
-| P5-AC-3 | System performance meets SLAs | [Y/N/P] | [Performance monitoring data] | [Comments] |
-| P5-AC-4 | Monitoring and alerting operational | [Y/N/P] | [Monitoring system validation] | [Comments] |
-| P5-AC-5 | User training completed for all operators | [Y/N/P] | [Training records] | [Comments] |
-| P5-AC-6 | Incident response procedures tested | [Y/N/P] | [Incident drill results] | [Comments] |
-| P5-AC-7 | Runbooks and documentation accessible to operations | [Y/N/P] | [Documentation validation] | [Comments] |
-| P5-AC-8 | No critical issues or all have documented workarounds | [Y/N/P] | [Issue log review] | [Comments] |
+| Criterion ID | Criterion Description | Met [Y/N/P] | Measurement/Evidence | Notes |
+|------------|----------------------|---------|-----------|-------|
+| P5-AC-1 | Performance testing complete across all metrics | [Y/N/P] | [Test results] | [Comments] |
+| P5-AC-2 | Model performance meets acceptance criteria and the Phase 1 success measures | [Y/N/P] | [Metric comparison to criteria] | [Comments] |
+| P5-AC-3 | Fairness assessment completed for protected groups | [Y/N/P] | [Fairness metrics] | [Comments] |
+| P5-AC-4 | Robustness testing completed (adversarial scenarios) | [Y/N/P] | [Test results] | [Comments] |
+| P5-AC-5 | Model interpretability demonstrated | [Y/N/P] | [Explainability report] | [Comments] |
+| P5-AC-6 | All acceptance criteria met or risk accepted | [Y/N/P] | [Gap analysis] | [Comments] |
+| P5-AC-7 | Model approval recommended by review committee | [Y/N/P] | [Approval recommendation] | [Comments] |
 
-**PHASE 6 - Monitoring & Maintenance Acceptance Criteria**
+**PHASE 6 - Operationalization Acceptance Criteria**
 
-| Criterion ID | Criterion Description | Met | Measurement | Notes |
-|------------|----------------------|-----|-------------|-------|
-| P6-AC-1 | System performance remains within acceptable range | [Y/N/P] | [Performance data] | [Comments] |
-| P6-AC-2 | Performance drift detected within defined threshold | [Y/N/P] | [Drift analysis] | [Comments] |
-| P6-AC-3 | Monitoring systems functioning and alerting properly | [Y/N/P] | [System logs] | [Comments] |
-| P6-AC-4 | Maintenance activities documented and completed | [Y/N/P] | [Maintenance logs] | [Comments] |
-| P6-AC-5 | No unresolved critical security issues | [Y/N/P] | [Security incident log] | [Comments] |
-| P6-AC-6 | System health assessment completed | [Y/N/P] | [Health assessment report] | [Comments] |
-| P6-AC-7 | Lifecycle decision documented (continue/retire/retrain) | [Y/N/P] | [Decision memo] | [Comments] |
-| P6-AC-8 | Regulatory compliance maintained | [Y/N/P] | [Compliance verification] | [Comments] |
+| Criterion ID | Criterion Description | Met [Y/N/P] | Measurement/Evidence | Notes |
+|------------|----------------------|---------|-----------|-------|
+| P6-AC-1 | Deployment plan executed successfully | [Y/N/P] | [Deployment verification] | [Comments] |
+| P6-AC-2 | Production environment validated and ready | [Y/N/P] | [Infrastructure validation] | [Comments] |
+| P6-AC-3 | System performance meets SLAs and remains within acceptable range | [Y/N/P] | [Performance monitoring data] | [Comments] |
+| P6-AC-4 | Monitoring and alerting operational | [Y/N/P] | [Monitoring system validation] | [Comments] |
+| P6-AC-5 | Performance drift within defined threshold | [Y/N/P] | [Drift analysis] | [Comments] |
+| P6-AC-6 | User training completed for all operators | [Y/N/P] | [Training records] | [Comments] |
+| P6-AC-7 | Incident response procedures tested | [Y/N/P] | [Incident drill results] | [Comments] |
+| P6-AC-8 | Runbooks and documentation accessible to operations | [Y/N/P] | [Operational readiness review] | [Comments] |
+| P6-AC-9 | Maintenance activities documented and completed | [Y/N/P] | [Deployment, change and maintenance log review] | [Comments] |
+| P6-AC-10 | No critical issues, or all have documented workarounds | [Y/N/P] | [Issue log review] | [Comments] |
+| P6-AC-11 | No unresolved critical security issues | [Y/N/P] | [Security incident log] | [Comments] |
+| P6-AC-12 | System health assessment completed | [Y/N/P] | [Key metrics review] | [Comments] |
+| P6-AC-13 | Lifecycle decision documented (continue/iterate/retrain/retire) | [Y/N/P] | [Recorded decision] | [Comments] |
+| P6-AC-14 | Regulatory compliance maintained | [Y/N/P] | [Compliance verification] | [Comments] |
 
 ### Acceptance Criteria Summary
 
@@ -441,6 +460,12 @@ This gate review validates that:
 
 [Rationale statement: 1-2 paragraphs explaining the decision, key factors, and any conditions]
 
+*[Gate 1 only: answer all three. Any "No" needs a condition below or a Not Approved decision.]*
+
+- **Business feasibility**: [Yes/No: is the problem worth solving, and does it need AI? Why?]
+- **Data feasibility**: [Yes/No: is enough suitable data available and permitted for this use? Why?]
+- **Execution feasibility**: [Yes/No: can this team build, deploy and support it with the time, skills and technology it has? Why?]
+
 ### Conditions for Approval (if Conditionally Approved)
 
 *[If Conditionally Approved, list specific conditions that must be met]*
@@ -496,7 +521,7 @@ I/We confirm that:
 Gate Review Index
 ├── 01_Gate_Review_Document
 ├── 02_Deliverables_Evidence
-│   ├── Project_Charter
+│   ├── Business_Objectives
 │   ├── Risk_Register
 │   ├── Governance_Documents
 │   └── [Phase-specific deliverables]

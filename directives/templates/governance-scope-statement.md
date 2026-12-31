@@ -70,11 +70,11 @@
 [Indicate which CPMAI phases are subject to governance oversight (typically all six).]
 
 - [ ] Phase 1 - Business Understanding
-- [ ] Phase 2 - Data Management & Preparation
-- [ ] Phase 3 - Model Development & Training
-- [ ] Phase 4 - Evaluation & Validation
-- [ ] Phase 5 - Deployment & Operations
-- [ ] Phase 6 - Monitoring & Maintenance
+- [ ] Phase 2 - Data Understanding
+- [ ] Phase 3 - Data Preparation
+- [ ] Phase 4 - Model Development
+- [ ] Phase 5 - Model Evaluation
+- [ ] Phase 6 - Operationalization
 
 ### 2.2 System-Out-of-Scope Definition
 
@@ -174,18 +174,19 @@ AI Governance Board (Leadership)
 ]
 ```
 
-### 4.2 Governance Roles & Responsibilities
+### 4.2 Governance Roles & Project Team
 
-*Instructions: Define each governance role, accountabilities, required competencies, and reporting relationships.*
+*Instructions: Name the person in each governance role and each member of the project team, with accountabilities, required competencies, and reporting relationships.*
 
-| Role | Organizational Title | Key Responsibilities | Authority | Reporting To | Competency Requirements |
-|------|---------------------|----------------------|-----------|--------------|------------------------|
-| AI Governance Lead | [Title] | - Oversee governance execution<br>- Coordinate across functions<br>- Chair governance bodies | Approve governance decisions | [Executive] | [Skills: governance, AI, compliance] |
-| Risk Lead | [Title] | - Risk identification & assessment<br>- Mitigation tracking<br>- Risk reporting | Monitor & escalate | [Governance Lead] | [Risk assessment, AI domain knowledge] |
-| Data Steward | [Title] | - Data quality oversight<br>- Data provenance<br>- Access controls | Control data usage | [Governance Lead] | [Data management, compliance] |
-| Model Validator | [Title] | - Technical validation<br>- Fairness assessment<br>- Performance monitoring | Validate models | [Risk Lead] | [ML expertise, testing, statistics] |
-| Compliance Officer | [Title] | - Regulatory compliance<br>- Audit coordination<br>- Documentation | Ensure compliance | [Governance Lead] | [Compliance, regulatory knowledge] |
-| [Role] | [Title] | [Responsibilities] | [Authority] | [Reports to] | [Competencies] |
+| Role | Name | Organizational Title | Key Responsibilities | Authority | Reporting To | Competency Requirements |
+|------|------|---------------------|----------------------|-----------|--------------|------------------------|
+| AI Governance Lead | [Name] | [Title] | - Oversee governance execution<br>- Coordinate across functions<br>- Chair governance bodies | Approve governance decisions | [Executive] | [Skills: governance, AI, compliance] |
+| Risk Lead | [Name] | [Title] | - Risk identification & assessment<br>- Mitigation tracking<br>- Risk reporting | Monitor & escalate | [Governance Lead] | [Risk assessment, AI domain knowledge] |
+| Data Steward | [Name] | [Title] | - Data quality oversight<br>- Data provenance<br>- Access controls | Control data usage | [Governance Lead] | [Data management, compliance] |
+| Model Validator | [Name] | [Title] | - Technical validation<br>- Fairness assessment<br>- Performance monitoring | Validate models | [Risk Lead] | [ML expertise, testing, statistics] |
+| Compliance Officer | [Name] | [Title] | - Regulatory compliance<br>- Audit coordination<br>- Documentation | Ensure compliance | [Governance Lead] | [Compliance, regulatory knowledge] |
+| [Project team role, e.g. Data Scientist] | [Name] | [Title] | [Responsibilities] | [Authority] | [Reports to] | [Competencies] |
+| [Role] | [Name] | [Title] | [Responsibilities] | [Authority] | [Reports to] | [Competencies] |
 
 ### 4.3 Decision Authority Matrix
 
@@ -221,11 +222,11 @@ AI Governance Board (Leadership)
 | Phase | Phase Name | Duration | Entry Criteria | Governance Touchpoints | Gate Review | Exit Criteria | Responsible Owner |
 |-------|-----------|----------|----------------|----------------------|------------|---------------|-----------------|
 | Phase 1 | Business Understanding | [Duration] | [What must be true to start] | - Governance scoping<br>- Risk assessment<br>- Stakeholder mapping | Phase 1 Gate Review | [What must be complete] | [Owner] |
-| Phase 2 | Data Management & Preparation | [Duration] | [Criteria] | - Data governance approval<br>- Privacy assessment<br>- Quality baseline | Phase 2 Gate Review | [Criteria] | [Owner] |
-| Phase 3 | Model Development & Training | [Duration] | [Criteria] | - Architecture review<br>- Fairness assessment<br>- Security review | Phase 3 Gate Review | [Criteria] | [Owner] |
-| Phase 4 | Evaluation & Validation | [Duration] | [Criteria] | - Performance testing<br>- Bias testing<br>- Model approval | Phase 4 Gate Review | [Criteria] | [Owner] |
-| Phase 5 | Deployment & Operations | [Duration] | [Criteria] | - Deployment approval<br>- Runbook review<br>- Monitoring setup | Phase 5 Gate Review | [Criteria] | [Owner] |
-| Phase 6 | Monitoring & Maintenance | [Duration] | [Criteria] | - Performance monitoring<br>- Drift detection<br>- Incident management | Phase 6 Gate Review | [Criteria] | [Owner] |
+| Phase 2 | Data Understanding | [Duration] | [Criteria] | - Data governance approval<br>- Privacy assessment<br>- Quality baseline | Phase 2 Gate Review | [Criteria] | [Owner] |
+| Phase 3 | Data Preparation | [Duration] | [Criteria] | - Data selection approval<br>- Data quality gates<br>- Lineage review | Phase 3 Gate Review | [Criteria] | [Owner] |
+| Phase 4 | Model Development | [Duration] | [Criteria] | - Architecture review<br>- Bias assessment<br>- Security review | Phase 4 Gate Review | [Criteria] | [Owner] |
+| Phase 5 | Model Evaluation | [Duration] | [Criteria] | - Performance testing<br>- Fairness testing<br>- Model approval | Phase 5 Gate Review | [Criteria] | [Owner] |
+| Phase 6 | Operationalization | [Duration] | [Criteria] | - Deployment approval<br>- Runbook review<br>- Performance and drift monitoring<br>- Incident management | Phase 6 Gate Review | [Criteria] | [Owner] |
 
 ### Key Governance Decisions by Phase
 

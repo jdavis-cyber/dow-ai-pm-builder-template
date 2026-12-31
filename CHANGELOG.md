@@ -6,6 +6,21 @@ follows SemVer aligned to the template's major revisions.
 
 ## [Unreleased]
 
+### Gate reviews ask only for forms that exist (KGS-1416)
+
+Changed
+- `phase-gate-review.md` uses the six CPMAI phase names, and each gate's documents and acceptance criteria moved to the
+  phase they belong to. Every document names the blank form and section that produces it.
+- The project charter, operations runbook and maintenance log are no longer separate documents. The system spec, the go/no-go
+  recommendation and the evidence package's deployment log cover what they held. The lifecycle decision and lessons learned are
+  recorded in the governance review.
+- Forms gained the prompts a gate needs: feasibility answers, named team members, data selection reasons, deployment steps,
+  completed maintenance and lessons learned. The evidence package gives each item the phase whose gate asks for it.
+- Other forms that gave a phase the wrong name are corrected, and `TEMPLATE-INDEX.md` lists every form each gate uses.
+- `validate_template.py` fails if a gate's phase name, form, section or index line stops matching.
+
+Existing projects keep the forms they were created with.
+
 ### End-to-end operation and approval integrity (KGS-1409, ADR-003)
 
 Added
