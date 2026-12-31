@@ -17,7 +17,7 @@ from datetime import datetime
 from pathlib import Path
 
 import control_audit
-from task_board import NO_STORY_RE, STORY_ID_RE, owner, required_authorities, status_kind
+from task_board import owner, required_authorities, status_kind
 
 SPEC = "orchestration/system_spec.md"
 STORIES = "docs/product/user_stories.md"
@@ -27,13 +27,21 @@ WRITER = "User Story BA"
 CHECKER = "QA Engineer"
 POINTS = ("1", "2", "3", "5", "8", "13", "21")
 TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
+STORY_ID_RE = re.compile(r"US-\d+")
+NO_STORY_RE = re.compile(r"none: *\S.*", re.IGNORECASE)
 REQUIREMENT_ID_RE = re.compile(r"REQ-\d+")
+REQUIREMENT_LIKE_RE = re.compile(r"[\W_]*REQ[-_ ]?\d", re.IGNORECASE)
+REQUIREMENT_COLUMNS = ("id", "requirement", "target milestone")
+STORY_MENTION_RE = re.compile(r"\b(?:US ?|[Uu][Ss][-_])(\d+)\b")
 STORY_FIELDS = ("Requirement", "Story Points", "Acceptance Criteria")
 FIELD_RE = re.compile(r"\*\*([^*]+?)\s*(?::\*\*|\*\*\s*:)\s*(.*)")
 CRITERION_RE = re.compile(r"(?:(?:[-*+]|\d+[.)])\s+)?\**(AC\d+)\**\s*:\s*\**\s*(.*)")
+# A line meant as a criterion, such as "AC 2: ..." or "AC2 - ...", even when CRITERION_RE can't read it.
+CRITERION_LIKE_RE = re.compile(r"[\W_]*(?:\d+[.)][\W_]*)?AC\s*-?\d", re.IGNORECASE)
 LIST_ITEM_RE = re.compile(r"(?:[-*+]|\d+[.)])\s+\S")
-NO_MILESTONE_RE = re.compile(r"(?:none|n/?a|tb[cd]|unknown|undecided|not (?:yet|recorded|set|decided|known|planned))\b.*|[\W_]*",
-                             re.IGNORECASE)
+NO_MILESTONE_RE = re.compile(r"(?:none|n/?a|tb[acd]|to be|later|pending|unknown|undecided|"
+                             r"not (?:yet|recorded|set|decided|known|planned))\b.*|[\W_]*", re.IGNORECASE)
+FAILURES_RE = re.compile(r"\b0*[1-9]\d*\s+(?:tests?\s+)?(?:fail|error)|\b(?:fail\w*|errors?)\s*[:=]\s*0*[1-9]", re.IGNORECASE)
 RESULT_RE = re.compile(r"(?:[-*+]\s+)?\**(Tests|AC\d+)\**\s*:\s*\**\s*(.*)")
 
 
@@ -87,25 +95,39 @@ def _repeated(names: list[str]) -> list[str]:
 
 # ---- requirements -----------------------------------------------------------
 
-def _requirements(spec: str) -> list[tuple[str, str, str]]:
-    """(ID, requirement, target milestone) of each row in the spec's Requirements table."""
-    rows = []
+def _requirements(spec: str) -> tuple[list[tuple[str, str, str]], list[str]]:
+    """((ID, requirement, target milestone) of each row in the Requirements table, what could not be read)."""
+    rows, problems = [], []
+    columns: list[str] = []
     for title, lines in _sections(spec, 3):
-        for line in lines if title.lower() == "requirements" else []:
-            if not line.lstrip().startswith("|"):
+        for line in map(str.strip, lines if title.lower() == "requirements" else []):
+            if not line.startswith("|"):
+                if REQUIREMENT_LIKE_RE.match(line):
+                    problems.append(f"{line!r} is not a row of the Requirements table")
                 continue
-            cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))] + ["", ""]
-            if cells[0].lower() == "id" or not "".join(cells).strip(":- "):
-                continue  # the header and the line under it
-            rows.append((cells[0].strip("*`"), cells[1], cells[2]))
-    return rows
+            cells = [c.strip() for c in re.split(r"(?<!\\)\|", re.sub(r"^\||\|$", "", line))]
+            if not "".join(cells).strip(":- "):
+                continue  # the line under the header
+            names = [c.strip("*` ").lower() for c in cells]
+            if "id" in names or not columns:
+                columns = names
+                if not set(REQUIREMENT_COLUMNS) <= set(names):
+                    return [], ["the Requirements table needs the columns ID, Requirement and Target Milestone"]
+                continue
+            row = dict(zip(columns, cells + [""] * len(columns)))
+            name = row["id"].strip("*`")
+            if len(cells) > len(columns):
+                problems.append(f"{name} has more cells than the table has columns; write a | inside a cell as \\|")
+            rows.append((name, row["requirement"], row["target milestone"]))
+    return rows, problems
 
 
 def requirement_problems(spec: str) -> list[str]:
     """Why the spec's requirements are not ready to plan from; empty when they are."""
-    rows = _requirements(spec)
-    problems = [] if rows else ["Requirements lists no requirement; add a table row such as "
-                                "| REQ-001 | <requirement> | <target milestone> |"]
+    rows, problems = _requirements(spec)
+    if not rows and not problems:
+        problems = ["Requirements lists no requirement; add a table row such as "
+                    "| REQ-001 | <requirement> | <target milestone> |"]
     for name, requirement, milestone in rows:
         if not REQUIREMENT_ID_RE.fullmatch(name):
             problems.append(f"requirement ID {name!r} must look like REQ-001")
@@ -130,14 +152,14 @@ def _stories(text: str) -> dict[str, list[dict]]:
         field = ""
         for line in lines:
             match = FIELD_RE.match(line)
-            criterion = CRITERION_RE.match(line)
-            if match and not criterion:
+            criterion = CRITERION_RE.match(line.strip())
+            if criterion:  # wherever it stands, so another label can't hide it
+                story["criteria"].append((criterion.group(1), criterion.group(2).strip()))
+            elif match and not CRITERION_LIKE_RE.match(line):
                 field = match.group(1).strip()
                 if field in STORY_FIELDS:
                     story[field].append(match.group(2).strip())
-            elif field == "Acceptance Criteria" and criterion:
-                story["criteria"].append((criterion.group(1), criterion.group(2).strip()))
-            elif field == "Acceptance Criteria" and LIST_ITEM_RE.match(line):
+            elif CRITERION_LIKE_RE.match(line) or field == "Acceptance Criteria" and LIST_ITEM_RE.match(line):
                 story["unnamed"] += 1
         found.setdefault(name, []).append(story)
     return found
@@ -159,14 +181,14 @@ def _problems_of(name: str, stories: dict[str, list[dict]], spec: str) -> list[s
     if len(story["Story Points"]) == 1 and points and points not in POINTS:
         problems.append(f"Story Points {points!r} must be one of {', '.join(POINTS)}")
     if story["unnamed"]:
-        problems.append("an acceptance criterion needs an ID such as AC1")
+        problems.append("an acceptance criterion needs an ID such as AC1, written as '- AC1: Given ...'")
     elif not story["criteria"]:
         problems.append("has no Acceptance Criteria such as '- AC1: Given ..., when ..., then ...'")
     problems += [f"{ac} is empty" for ac, text in story["criteria"] if not text]
     problems += [f"{ac} is listed more than once" for ac in _repeated([ac for ac, _ in story["criteria"]])]
     problems = [f"{name}: {p}" if p[0].isupper() or p.startswith("an ") else f"{name} {p}" for p in problems]
     if len(story["Requirement"]) == 1 and requirement:
-        if requirement not in [r[0] for r in _requirements(spec)]:
+        if requirement not in [r[0] for r in _requirements(spec)[0]]:
             problems.append(f"{name}: requirement {requirement} is not in the spec's Requirements table")
         else:
             problems += [f"{name}: {p}" for p in requirement_problems(spec) if p.startswith(requirement + " ")]
@@ -175,11 +197,14 @@ def _problems_of(name: str, stories: dict[str, list[dict]], spec: str) -> list[s
 
 def story_problems(root: Path, name: str | None = None) -> list[str]:
     """Why a story, or without a name every story, is not ready to work on."""
-    stories, spec = _stories(_read(root / STORIES)), _read(root / SPEC)
+    text, spec = _read(root / STORIES), _read(root / SPEC)
+    stories = _stories(text)
     if name:
         return _problems_of(name, stories, spec)
-    problems = [p for each in stories for p in _problems_of(each, stories, spec)]
-    return problems if stories else [f"{STORIES} has no story; each one needs a heading such as '### US-001: <title>'"]
+    # A story mentioned anywhere in the file but not read as one is reported, whatever its heading looks like.
+    mentioned = {f"US-{number}" for number in STORY_MENTION_RE.findall("\n".join(_prose(text)))}
+    problems = [p for each in [*stories, *sorted(mentioned - set(stories))] for p in _problems_of(each, stories, spec)]
+    return problems if stories or problems else [f"{STORIES} has no story; each one needs a heading such as '### US-001: <title>'"]
 
 
 # ---- tasks ------------------------------------------------------------------
@@ -196,11 +221,20 @@ def checks_story(task: dict) -> bool:
 
 
 def board_problems(tasks: list[dict]) -> list[str]:
-    """Build work that names no story. A proposed task can wait for its story until it is released."""
-    return [f"{t['Task ID']} is build work but has no Story ID; name its story, or write None: <reason>"
-            for t in tasks if "implementation" in (required_authorities(t) or [])
-            and status_kind(t.get("Status", "")) != "backlog"
-            and not story_id(t) and not NO_STORY_RE.fullmatch(str(t.get("Story ID", "")).strip())]
+    """Story IDs that can't be read, and build work that names no story.
+
+    A finished task may predate story tracking. A proposed one can wait for its story until it is released.
+    """
+    problems = []
+    for task in tasks:
+        value, kind = str(task.get("Story ID", "")).strip(), status_kind(task.get("Status", ""))
+        if kind == "complete" or story_id(task) or NO_STORY_RE.fullmatch(value):
+            continue
+        if value:
+            problems.append(f"{task['Task ID']}: Story ID {value!r} must be US-001 or None: <reason>")
+        elif kind != "backlog" and "implementation" in (required_authorities(task) or []):
+            problems.append(f"{task['Task ID']} is build work but has no Story ID; name its story, or write None: <reason>")
+    return problems
 
 
 def checking_instructions(root: Path, task: dict) -> list[str]:
@@ -214,34 +248,48 @@ def checking_instructions(root: Path, task: dict) -> list[str]:
     return [f"Run the tests of {name} and check every acceptance criterion in {STORIES}. Record what you found in this "
             "task's evidence file as its own section, in exactly this form. Put the proof in parentheses after a "
             "result. Where a test fails or a criterion isn't met, write Failed and set this task's Status to "
-            f"'Blocked: <reason>'. After rework, add a new section; the last one counts.\n{lines}"]
+            f"'Blocked: <reason>'. Only a section written in this run counts, so after rework add a new one at the end.\n{lines}"]
 
 
 # ---- acceptance -------------------------------------------------------------
 
-def confirmation(texts: list[str], name: str) -> list[str]:
-    """The last acceptance section for this story in each evidence file, as plain lines."""
-    lines: list[str] = []
-    for text in texts:
-        sections = [body for title, body in _sections(text, 2) if title == f"Story acceptance: {name}"]
-        if sections:
-            lines += [line.strip() for line in sections[-1] if line.strip()]
-    return lines
+def _confirmations(text: str, name: str) -> list[str]:
+    """Every acceptance section for this story in an evidence file, in order."""
+    return ["\n".join(line.strip() for line in body if line.strip())
+            for title, body in _sections(text.lstrip("\ufeff"), 2) if title == f"Story acceptance: {name}"]
+
+
+def confirmations(texts: list[str], name: str) -> list[str]:
+    """The acceptance sections a task's evidence holds, noted before it runs."""
+    return [section for text in texts for section in _confirmations(text, name)]
+
+
+def confirmation(texts: list[str], name: str, before: list[str]) -> list[str]:
+    """The last acceptance section in each evidence file, as plain lines, if this run wrote it.
+
+    ``before`` is what the evidence held when the task was handed out. A section
+    that was already there may come from an earlier check or from a developer.
+    """
+    now = confirmations(texts, name)
+    last = [sections[-1] for text in texts if (sections := _confirmations(text, name))]
+    return [line for section in last if now.count(section) > before.count(section) for line in section.splitlines()]
 
 
 def digest(lines: list[str]) -> str | None:
     return hashlib.sha256("\n".join(lines).encode()).hexdigest() if lines else None
 
 
-def _started(name: str, tasks: list[dict], records: list[dict]) -> str | None:
-    """When the story's first task was sent out."""
+def _work(name: str, tasks: list[dict], records: list[dict]) -> list[dict]:
+    """The runs that worked on this story. A run that only checked it is not work on it."""
     ids = {t["Task ID"] for t in tasks if story_id(t) == name}
-    times = []
+    checkers = {t["Task ID"] for t in tasks if checks_story(t)}
+    found = []
     for record in records:
         story = record.get("story")
-        if (story.get("id") == name) if isinstance(story, dict) else record.get("task_id") in ids:
-            times.append(record.get("dispatched_at_utc") or record.get("checked_at_utc"))
-    return min((t for t in times if t), default=None)
+        ours = story.get("id") == name if isinstance(story, dict) else record.get("task_id") in ids
+        if ours and record.get("task_id") not in checkers and "story_confirmation_sha256" not in record.get("checks", {}):
+            found.append(record)
+    return found
 
 
 def acceptance(root: Path, task: dict, tasks: list[dict], records: list[dict], lines: list[str],
@@ -257,7 +305,8 @@ def acceptance(root: Path, task: dict, tasks: list[dict], records: list[dict], l
     problems += [f"{t['Task ID']} is {t.get('Status')}" for t in tasks if story_id(t) == name
                  and t["Task ID"] != task["Task ID"] and status_kind(t.get("Status", "")) != "complete"]
     if not lines:
-        problems.append(f"the evidence has no '## Story acceptance: {name}' section")
+        problems.append(f"the evidence has no new '## Story acceptance: {name}' section; one that was there before "
+                        "this run doesn't count, so check the story and add a new section")
     else:
         results: dict[str, list[str]] = {}
         for match in filter(None, map(RESULT_RE.fullmatch, lines)):
@@ -268,15 +317,16 @@ def acceptance(root: Path, task: dict, tasks: list[dict], records: list[dict], l
 
         if not all_say("Tests", "Passed"):
             problems.append("its tests are not recorded as Passed")
+        elif any(map(FAILURES_RE.search, results["Tests"])):
+            problems.append("its test results include failures")
         named = [ac for ac, _ in story["criteria"]]
         for ac in dict.fromkeys([*named, *(k for k in results if k != "Tests")]):
             if not all_say(ac, "Confirmed"):
                 problems.append(f"{ac} is not Confirmed")
-        if digest(lines) in {r.get("checks", {}).get("story_confirmation_sha256") for r in records}:
-            problems.append("this confirmation was used by an earlier run; check the story again and add a new section")
-    started = _started(name, tasks, records)
-    if not started:
-        problems.append("no earlier run worked on it, so when it started is unknown")
+    work = _work(name, tasks, records)
+    started = min(filter(None, (r.get("dispatched_at_utc") or r.get("checked_at_utc") for r in work)), default=None)
+    if not started or not any(r.get("outcome") == "pass" and r.get("dispatch_phase") != "plan" for r in work):
+        problems.append("no finished run built it")
     if problems:
         return problems, {}
     elapsed = datetime.strptime(accepted_at, TIME_FORMAT) - datetime.strptime(started, TIME_FORMAT)

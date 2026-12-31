@@ -5,11 +5,12 @@ script standing in for the agent.
 """
 import json
 import re
+import sys
 
 import pytest
 
 from filled_spec import filled_spec
-from test_records_tell_the_truth import FINISH, RUNS, generated, project, said  # noqa: F401
+from test_records_tell_the_truth import FINISH, ROOT, RUNS, generated, project, said  # noqa: F401
 
 STORIES = "docs/product/user_stories.md"
 SPEC = "orchestration/system_spec.md"
@@ -69,6 +70,11 @@ def test_a_spec_whose_requirements_have_milestones_can_be_locked(project):
     ("| REQ-001 | Save notes | None |", "REQ-001 has no Target Milestone"),
     ("| REQ-001 | Save notes | Not recorded |", "REQ-001 has no Target Milestone"),
     ("| REQ-001 | Save notes |", "REQ-001 has no Target Milestone"),
+    ("| REQ-001 | Save notes | To be determined |", "REQ-001 has no Target Milestone"),
+    ("| REQ-001 | Save notes | Later |", "REQ-001 has no Target Milestone"),
+    ("| REQ-001 | Save or find | notes | v1.0 |", "REQ-001 has more cells than the table has columns"),
+    ("| REQ-001 | Save notes | v1.0 |\n\n- REQ-002: Find notes", "'- REQ-002: Find notes' is not a row"),
+    ("| REQ-001 | Save notes | v1.0 |\nREQ-002 | Find notes | v1.0", "'REQ-002 | Find notes | v1.0' is not a row"),
     ("| REQ-001 | | v1.0 |", "REQ-001 has no Requirement"),
     ("| R1 | Save notes | v1.0 |", "'R1' must look like REQ-001"),
     ("| REQ-001 | Save notes | v1.0 |\n| REQ-001 | Find notes | v1.0 |", "REQ-001 is listed more than once"),
@@ -77,6 +83,17 @@ def test_a_spec_whose_requirements_have_milestones_can_be_locked(project):
 def test_a_requirement_without_a_milestone_stops_the_lock(project, row, problem):
     spec = re.sub(r"^\| REQ-001 .*\n", row + "\n" if row else "", filled_spec(), flags=re.M)
     said(locked(project, spec), 1, problem)
+
+
+def test_the_milestone_is_found_by_its_column_name(project):
+    def spec(header, row):
+        text = re.sub(r"^\| REQ-001 .*", row, filled_spec(), flags=re.M)
+        return text.replace("| ID | Requirement | Target Milestone |", header)
+    wide = "| ID | Requirement | Priority | Target Milestone |"
+    said(locked(project, spec(wide, "| REQ-001 | Save notes | High | |")), 1, "REQ-001 has no Target Milestone")
+    said(locked(project, spec(wide, "| REQ-001 | Save notes | High | v1.0 |")), 0)
+    said(locked(project, spec("| ID | Requirement | Priority |", "| REQ-001 | Save notes | High |")), 1,
+         "needs the columns ID, Requirement and Target Milestone")
 
 
 def test_removing_the_requirements_table_does_not_avoid_the_check(project):
@@ -136,6 +153,34 @@ def test_the_user_story_agent_cannot_finish_with_a_story_missing_points(project)
     said(project.shell(finish("TASK-901", STORIES, STORY)), 0)
 
 
+@pytest.mark.parametrize("heading", ["### US-002 Find a note", "### US-002 - Find a note", "## US-002: Find a note",
+                                     "#### US-002: Find a note", "**US-002: Find a note**"])
+def test_the_user_story_agent_cannot_finish_with_a_story_that_cannot_be_read(project, heading):
+    project.write(SPEC, filled_spec())
+    project.board({"Owner Agent": "User Story BA", "Evidence Required": f"`{STORIES}`"})
+    said(project.shell(finish("TASK-901", STORIES, f"{STORY}\n{heading}\nNo points.\n")), 3, "US-002 is not in")
+
+
+def test_the_user_story_agent_may_repair_the_story_its_task_names(building):
+    building.write(STORIES, STORY.replace("**Story Points**: 3\n", ""))
+    building.board({"Owner Agent": "User Story BA", "Story ID": "US-001", "Evidence Required": f"`{STORIES}`"})
+    said(building.shell(finish("TASK-901", STORIES, STORY)), 0)
+
+
+def test_finished_build_work_needs_no_story_when_tracking_is_turned_on(building):
+    old = {k: v for k, v in BUILD.items() if k != "Story ID"}
+    building.write(BUILT)
+    building.board({**old, "Status": "Done"}, {**BUILD, "Task ID": "TASK-903"})
+    said(building.assisted(), 0, "NEXT GOVERNED FACTORY TASK: TASK-903")
+
+
+def test_a_project_without_story_tracking_may_use_its_own_story_ids(building):
+    (building.root / ".governance/story-tracking.md").unlink()
+    building.board({**BUILD, "Story ID": "STORY-12"})
+    said(building.tool("validate_tasks"), 0)
+    said(building.assisted(), 0, "NEXT GOVERNED FACTORY TASK: TASK-901")
+
+
 def test_a_project_made_before_story_tracking_keeps_working(building):
     marker = building.root / ".governance/story-tracking.md"
     marker.unlink()
@@ -177,9 +222,10 @@ def test_an_accepted_story_shows_its_start_acceptance_and_time_per_point(buildin
     (ACCEPTED.replace("AC2: Confirmed (tests/test_notes.py)", "AC2: Confirmed except for spaces"), "AC2 is not Confirmed"),
     (ACCEPTED.replace("- AC2: Confirmed (tests/test_notes.py)\n", ""), "AC2 is not Confirmed"),
     (ACCEPTED + "- AC1: Failed\n", "AC1 is not Confirmed"),
-    (ACCEPTED.replace("US-001", "US-002"), "no '## Story acceptance: US-001' section"),
+    (ACCEPTED.replace("Tests: Passed", "Tests: Passed (10 passed, 3 failed)"), "its test results include failures"),
+    (ACCEPTED.replace("US-001", "US-002"), "no new '## Story acceptance: US-001' section"),
     (ACCEPTED + "\n" + ACCEPTED.replace("AC1: Confirmed", "AC1: Failed"), "AC1 is not Confirmed"),
-    ("```\n" + ACCEPTED + "```\n", "no '## Story acceptance: US-001' section"),
+    ("```\n" + ACCEPTED + "```\n", "no new '## Story acceptance: US-001' section"),
 ])
 def test_a_failed_test_or_unconfirmed_criterion_is_not_accepted(building, record, problem):
     said(building.shell(BUILD_DONE), 0)
@@ -206,6 +252,39 @@ def test_the_checking_agent_cannot_drop_a_criterion(building):
                   f"write({STORIES!r}, {fewer!r})")
     said(building.shell(body), 3, "changed docs/product/user_stories.md")
     assert "accepted_at_utc" not in building.result()["story"]
+    # The lowered story can't be used later either, even when it has been committed.
+    building.set_status("TASK-902", "Ready")
+    building.commit()
+    again = finish("TASK-902", CHECKED, ACCEPTED.replace("- AC2: Confirmed (tests/test_notes.py)", "Second look."))
+    said(building.shell(again), 2, STORIES)
+    building.write(STORIES, STORY)
+    building.commit()
+    said(building.shell(finish("TASK-902", CHECKED, ACCEPTED)), 0, "US-001 accepted")
+
+
+def test_a_failed_check_does_not_count_as_the_work_on_a_story(building):
+    building.board({**CHECK, "Dependencies": "None"})
+    for text in (ACCEPTED, ACCEPTED + "\n" + ACCEPTED.replace("AC1: Confirmed", "AC1: Confirmed (run 2)")):
+        said(building.shell(finish("TASK-902", CHECKED, text)), 3, "no finished run built it")
+        building.set_status("TASK-902", "Ready")
+        building.commit()
+
+
+@pytest.mark.parametrize("line", [
+    "**Note**: one more\n- AC3: Given a full disk, when I save it, then I am told.",
+    "AC3 - Given a full disk, when I save it, then I am told.",
+    "- AC 3: Given a full disk, when I save it, then I am told.",
+    " AC3: Given a full disk, when I save it, then I am told.",
+    "**Edge cases**:\n  - AC3: Given a full disk, when I save it, then I am told.",
+    "| AC3 | Given a full disk, when I save it, then I am told. |",
+])
+def test_no_criterion_is_skipped_without_saying_so(building, line):
+    said(building.shell(BUILD_DONE), 0)
+    building.write(STORIES, STORY + line + "\n")
+    building.commit()
+    refused = building.shell(finish("TASK-902", CHECKED, ACCEPTED))
+    assert refused.returncode in (2, 3)
+    assert "AC3 is not Confirmed" in refused.stdout or "needs an ID such as AC1" in refused.stdout
 
 
 def test_an_old_confirmation_does_not_accept_reworked_software(building):
@@ -219,11 +298,62 @@ def test_an_old_confirmation_does_not_accept_reworked_software(building):
     metrics = json.loads(building.tool("factory_metrics").stdout)["stories"]
     assert (metrics["accepted"], metrics["not_accepted"]) == ([], ["US-001"])
     building.commit()
-    said(building.shell(finish("TASK-902", CHECKED, "Looked again.\n\n" + ACCEPTED)), 3, "was used by an earlier run")
+    said(building.shell(finish("TASK-902", CHECKED, "Looked again.\n\n" + ACCEPTED)), 3, "no new '## Story acceptance: US-001' section")
     building.set_status("TASK-902", "Ready")
     building.commit()
-    again = ACCEPTED + "\n" + ACCEPTED.replace("AC1: Confirmed", "AC1: Confirmed (run 2)")
-    said(building.shell(finish("TASK-902", CHECKED, again)), 0, "US-001 accepted")
+    # The new section may say exactly what the old one said.
+    said(building.shell(finish("TASK-902", CHECKED, ACCEPTED + "\n" + ACCEPTED)), 0, "US-001 accepted")
+
+
+def test_two_stories_may_be_confirmed_in_the_same_words(building):
+    building.write(STORIES, STORY + STORY.split("\n", 2)[2].replace("US-001", "US-002"))
+    second = "docs/verification/TASK-904/acceptance.md"
+    building.board(BUILD, CHECK,
+                   {**BUILD, "Task ID": "TASK-903", "Story ID": "US-002", "Evidence Required": "`docs/verification/TASK-903/run.md`"},
+                   {**CHECK, "Task ID": "TASK-904", "Story ID": "US-002", "Dependencies": "TASK-903", "Evidence Required": f"`{second}`"})
+    for body, story in ((BUILD_DONE, ""), (finish("TASK-902", CHECKED, ACCEPTED), "US-001 accepted"),
+                        (finish("TASK-903", "docs/verification/TASK-903/run.md"), ""),
+                        (finish("TASK-904", second, ACCEPTED.replace("US-001", "US-002")), "US-002 accepted")):
+        said(building.shell(body), 0, story)
+        building.commit()
+
+
+@pytest.mark.parametrize("assisted", [False, True])
+def test_a_developer_cannot_write_the_confirmation(building, assisted):
+    said(building.shell(finish("TASK-901", BUILT, more=f"write({CHECKED!r}, {ACCEPTED!r})")), 0)
+    building.commit()
+    checked = ACCEPTED + "\n## Notes\nI could not run anything.\n"
+    if assisted:
+        said(building.assisted(), 0)
+        building.write(CHECKED, checked)
+        building.set_status("TASK-902", "Done")
+        done = building.tool("governed_factory", "--check")
+    else:
+        done = building.shell(finish("TASK-902", CHECKED, checked))
+    said(done, 3, "no new '## Story acceptance: US-001' section")
+    assert "accepted_at_utc" not in building.result()["story"]
+
+
+def test_a_confirmation_file_saved_by_windows_powershell_is_read(building):
+    said(building.shell(BUILD_DONE), 0)
+    building.commit()
+    said(building.shell(finish("TASK-902", CHECKED, "\ufeff" + ACCEPTED)), 0, "US-001 accepted")
+
+
+def test_time_runs_from_the_first_work_on_the_story_to_its_acceptance(building):
+    sys.path.insert(0, str(ROOT / "automation"))
+    import user_stories
+    tasks = [BUILD | {"Status": "Done"}, CHECK | {"Status": "Done"}]
+    def run(task, started, **more):
+        return {"task_id": task, "dispatched_at_utc": started, "outcome": "pass", "checks": {}, **more}
+    records = [run("TASK-800", "2027-01-01T00:00:00Z"),
+               run("TASK-901", "2027-01-04T10:00:00Z", dispatch_phase="plan"),
+               run("TASK-901", "2027-01-04T12:00:00Z"),
+               run("TASK-902", "2027-01-04T09:00:00Z", outcome="violation: story not accepted")]
+    problems, story = user_stories.acceptance(building.root, tasks[1], tasks, records, ACCEPTED.splitlines()[1:],
+                                              "2027-01-04T16:00:00Z")
+    assert problems == []
+    assert (story["started_at_utc"], story["elapsed_seconds"]) == ("2027-01-04T10:00:00Z", 6 * 3600)
 
 
 def test_assisted_work_is_accepted_the_same_way(building):
