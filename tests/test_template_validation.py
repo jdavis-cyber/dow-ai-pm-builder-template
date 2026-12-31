@@ -92,6 +92,11 @@ class TemplateValidationTests(unittest.TestCase):
             (gate, '**PHASE 4 - Model Development Deliverables**', '', 'phase 4 has no deliverables table'),
             (gate, '**PHASE 4 - Model Development Acceptance Criteria**', '', 'no "Acceptance Criteria" part for phase 4'),
             (index, '`incident-response-plan.md`, ', '', "different forms: ['incident-response-plan.md']"),
+            (gate, '`risk-register.md` § 5. Risk Register', '`risk-register.md` §5. Risk Register', 'without naming its form'),
+            (gate, '`risk-register.md` § 5. Risk Register', '`risk-register.md` 99. Nope', 'without naming its form'),
+            ('governance-scope-statement.md', '- [ ] Phase 5 - Model Evaluation', '- [ ] Phase 5 - Compliance', 'calls phase 5 "Compliance"'),
+            ('ccv-report.md', 'Phase V - Model Evaluation', 'Phase V – Compliance', 'calls phase 5 "Compliance"'),
+            ('ccv-report.md', 'Phase V - Model Evaluation', 'Phase V (Compliance)', 'calls phase 5 "Compliance"'),
         ]:
             with self.subTest(expected=expected), tempfile.TemporaryDirectory() as d:
                 copy = pathlib.Path(d)
@@ -102,6 +107,19 @@ class TemplateValidationTests(unittest.TestCase):
                 self.assertIn(old, text)
                 form.write_text(text.replace(old, new), encoding="utf-8")
                 self.assertIn(expected, '\n'.join(gate_form_problems(copy)))
+
+    def test_gate_check_reports_broken_layouts_and_ignores_ordinary_sentences(self):
+        with tempfile.TemporaryDirectory() as d:
+            copy = pathlib.Path(d)
+            for part in ['directives/templates', '.governance/Phase_Gates', 'orchestration']:
+                shutil.copytree(ROOT / part, copy / part)
+            report = copy / 'directives/templates/ccv-report.md'
+            report.write_text(report.read_text(encoding="utf-8") + '\nAt Gate 5: Approve the release.\n', encoding="utf-8")
+            self.assertEqual(gate_form_problems(copy), [])
+            (copy / 'directives/templates/phase-gate-review.md').unlink()
+            self.assertEqual(gate_form_problems(copy), ['missing form: phase-gate-review.md'])
+            (copy / '.governance/Phase_Gates/GateX_Foo').mkdir()
+            self.assertIn('not the six CPMAI phases', gate_form_problems(copy)[0])
 
     def test_optional_assurance_documents_do_not_gate_template_integrity(self):
         """An adopter can omit reference paperwork without breaking tooling."""

@@ -174,18 +174,19 @@ AI Governance Board (Leadership)
 ]
 ```
 
-### 4.2 Governance Roles & Responsibilities
+### 4.2 Governance Roles & Project Team
 
-*Instructions: Define each governance role, accountabilities, required competencies, and reporting relationships.*
+*Instructions: Name the person in each governance role and each member of the project team, with accountabilities, required competencies, and reporting relationships.*
 
-| Role | Organizational Title | Key Responsibilities | Authority | Reporting To | Competency Requirements |
-|------|---------------------|----------------------|-----------|--------------|------------------------|
-| AI Governance Lead | [Title] | - Oversee governance execution<br>- Coordinate across functions<br>- Chair governance bodies | Approve governance decisions | [Executive] | [Skills: governance, AI, compliance] |
-| Risk Lead | [Title] | - Risk identification & assessment<br>- Mitigation tracking<br>- Risk reporting | Monitor & escalate | [Governance Lead] | [Risk assessment, AI domain knowledge] |
-| Data Steward | [Title] | - Data quality oversight<br>- Data provenance<br>- Access controls | Control data usage | [Governance Lead] | [Data management, compliance] |
-| Model Validator | [Title] | - Technical validation<br>- Fairness assessment<br>- Performance monitoring | Validate models | [Risk Lead] | [ML expertise, testing, statistics] |
-| Compliance Officer | [Title] | - Regulatory compliance<br>- Audit coordination<br>- Documentation | Ensure compliance | [Governance Lead] | [Compliance, regulatory knowledge] |
-| [Role] | [Title] | [Responsibilities] | [Authority] | [Reports to] | [Competencies] |
+| Role | Name | Organizational Title | Key Responsibilities | Authority | Reporting To | Competency Requirements |
+|------|------|---------------------|----------------------|-----------|--------------|------------------------|
+| AI Governance Lead | [Name] | [Title] | - Oversee governance execution<br>- Coordinate across functions<br>- Chair governance bodies | Approve governance decisions | [Executive] | [Skills: governance, AI, compliance] |
+| Risk Lead | [Name] | [Title] | - Risk identification & assessment<br>- Mitigation tracking<br>- Risk reporting | Monitor & escalate | [Governance Lead] | [Risk assessment, AI domain knowledge] |
+| Data Steward | [Name] | [Title] | - Data quality oversight<br>- Data provenance<br>- Access controls | Control data usage | [Governance Lead] | [Data management, compliance] |
+| Model Validator | [Name] | [Title] | - Technical validation<br>- Fairness assessment<br>- Performance monitoring | Validate models | [Risk Lead] | [ML expertise, testing, statistics] |
+| Compliance Officer | [Name] | [Title] | - Regulatory compliance<br>- Audit coordination<br>- Documentation | Ensure compliance | [Governance Lead] | [Compliance, regulatory knowledge] |
+| [Project team role, e.g. Data Scientist] | [Name] | [Title] | [Responsibilities] | [Authority] | [Reports to] | [Competencies] |
+| [Role] | [Name] | [Title] | [Responsibilities] | [Authority] | [Reports to] | [Competencies] |
 
 ### 4.3 Decision Authority Matrix
 

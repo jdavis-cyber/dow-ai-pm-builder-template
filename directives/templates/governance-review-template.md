@@ -482,6 +482,12 @@ List the topics anticipated for the next review:
 
 [Any other items that should be documented or followed up on; items that don't fit other sections]
 
+**10.4 Lessons Learned (final project review)**
+
+| What Happened | What We Learned | Change for the Next Iteration or Project | Owner |
+|---------------|-----------------|------------------------------------------|-------|
+| [Event or result] | [Lesson] | [Action] | [Name] |
+
 ---
 
 ## 11. Attendee Sign-Off & Distribution

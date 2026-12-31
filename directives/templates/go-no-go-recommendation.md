@@ -361,7 +361,11 @@
 
 **All Post-Deployment Conditions Authority:** [Name] — [Approves post-deployment remediation plan: Yes/No]
 
-### 8.3 Deployment Window Authorization
+### 8.3 Deployment Steps & Window Authorization
+
+| Step | Action | Owner | Planned Start | How Success Is Checked |
+|------|--------|-------|---------------|------------------------|
+| 1 | [Deployment action] | [Name] | [YYYY-MM-DD HH:MM] | [Check] |
 
 **Deployment Date/Time Authorized:** [YYYY-MM-DD, HH:MM-HH:MM timezone]
 

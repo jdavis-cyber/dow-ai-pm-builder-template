@@ -33,13 +33,15 @@ def gate_form_problems(root=ROOT):
     problems=[]
     forms=root/'directives/templates'
     names={}
-    for folder in (root/'.governance/Phase_Gates').glob('Gate*_*'):
-        number,name=folder.name[4:].split('_',1)
-        names[int(number)]=re.sub(r'(?<=[a-z])(?=[A-Z])',' ',name)
-    if sorted(names)!=[1,2,3,4,5,6]: return [f'gate folders are not the six CPMAI phases: {sorted(names)}']
+    folders=sorted(p.name for p in (root/'.governance/Phase_Gates').glob('Gate*'))
+    if [f[:6] for f in folders]!=[f'Gate{n}_' for n in range(1,7)]: return [f'gate folders are not the six CPMAI phases: {folders}']
+    for folder in folders: names[int(folder[4])]=re.sub(r'(?<=[a-z])(?=[A-Z])',' ',folder[6:])
+    missing=[f'missing form: {f}' for f in ['phase-gate-review.md','TEMPLATE-INDEX.md'] if not (forms/f).is_file()]
+    if missing: return missing
     numerals=dict(zip(['I','II','III','IV','V','VI'],range(1,7)))
     for path in sorted(forms.glob('*.md')):
-        for number,name in re.findall(r'(?i:phase|gate) ([1-6]|IV|VI{0,1}|I{1,3})(?:\*\*)?(?:\s+[-—|]|:)\s+([A-Z][^\n|/(*"]*)',path.read_text(encoding="utf-8")):
+        # A name follows "Phase N" at the start of a line, cell, checkbox, bracket or quote; mid-sentence text is not a name.
+        for number,name in re.findall(r'(?m)(?:^[ #>*-]*|[|/["\]] *\**)(?:CPMAI )?(?i:phase|gate) ([1-6]|IV|VI?|I{1,3})(?:\*\*)?(?:\s+[-–—|]\s+|:\s+|\s+\()([A-Z][^\n|/()*"]*)',path.read_text(encoding="utf-8")):
             phase=numerals.get(number) or int(number)
             name=re.sub(r' (Gate|Deliverables|Acceptance Criteria)$','',name.strip())
             if name!=names[phase]: problems.append(f'{path.name} calls phase {phase} "{name}", not "{names[phase]}"')
@@ -54,14 +56,15 @@ def gate_form_problems(root=ROOT):
         used={'phase-gate-review.md'}
         for row in table[1].splitlines()[2:]:
             deliverable,source=[cell.strip() for cell in row.split('|')[1:3]]
-            cited=re.findall(r'`([^`]+\.md)`(?: § ([^;]+))?',source)
-            if not cited: problems.append(f'gate {phase} asks for "{deliverable}" without naming its form')
-            for file,section in cited:
+            for citation in source.split('; '):
+                cited=re.fullmatch(r'`([^`]+\.md)`(?: § (.+))?',citation)
+                if not cited: problems.append(f'gate {phase} asks for "{deliverable}" without naming its form as `form.md` § Heading: {citation}'); continue
+                file,section=cited.groups()
                 used.add(file)
                 form=(root if '/' in file else forms)/file
                 if not form.is_file(): problems.append(f'gate {phase} "{deliverable}" names a missing form: {file}')
-                elif section and not re.search(rf'^#+ {re.escape(section.strip())}$',form.read_text(encoding="utf-8"),re.M):
-                    problems.append(f'gate {phase} "{deliverable}" names a missing section: {file} § {section.strip()}')
+                elif section and not re.search(rf'^#+ {re.escape(section)}$',form.read_text(encoding="utf-8"),re.M):
+                    problems.append(f'gate {phase} "{deliverable}" names a missing section: {file} § {section}')
         indexed=set(re.findall(r'`([^`]+)`',listed[1]))
         if used!=indexed: problems.append(f'gate {phase} and TEMPLATE-INDEX.md list different forms: {sorted(used^indexed)}')
     return problems

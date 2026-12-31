@@ -96,11 +96,11 @@ This gate review validates that:
 
 This gate review validates that:
 - [Data sources are identified, assessed, and documented]
-- [Data governance controls are defined and access roles assigned]
+- [Data governance controls are implemented and access roles assigned]
 - [Data quality baseline is established]
 - [Privacy and regulatory compliance measures are in place]
 - [Training, validation and test data requirements are specified]
-- *[Data is understood well enough to start data preparation]*
+- *[Data exploration is complete, and the data is understood well enough to start data preparation]*
 
 **PHASE 3 - Data Preparation Gate**
 
@@ -179,15 +179,15 @@ This gate review validates that:
 | Deliverable | Blank form and section | Required [Y/N] | Provided [Y/N] | Evidence Location | Completeness | Reviewer Notes |
 |------------|------------------------|--------|--------|-----------------|--------------|-----------------|
 | Business Objectives, Success Measures & Constraints | `orchestration/system-spec-template.md` § A. System Overview | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
-| Project Plan | `orchestration/task-board-template.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Project Plan, covering all six phases | `orchestration/task-board-template.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Mission-Risk Profile (MRP) | `mission-risk-profile.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Governance Scope Statement | `governance-scope-statement.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Statement of Applicability | `statement-of-applicability.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Stakeholder Register | `governance-scope-statement.md` § 6. Stakeholder Register | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Communication Plan | `governance-scope-statement.md` § Stakeholder Communication Plan | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
-| Project Team Roster | `governance-scope-statement.md` § 4.2 Governance Roles & Responsibilities | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Project Team Roster | `governance-scope-statement.md` § 4.2 Governance Roles & Project Team | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Initial Risk Register | `risk-register.md` § 5. Risk Register | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
-| AI Go/No-Go (business, data and execution feasibility) | `phase-gate-review.md` § 7. Decision & Leadership Sign-Off | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| AI Go/No-Go (business, data and execution feasibility) | `phase-gate-review.md` § Decision Rationale | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Phase 1 Exit Criteria Summary | `phase-gate-review.md` § 4. Acceptance Criteria | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 
 **PHASE 2 - Data Understanding Deliverables**
@@ -220,12 +220,12 @@ This gate review validates that:
 | Deliverable | Blank form and section | Required [Y/N] | Provided [Y/N] | Evidence Location | Completeness | Reviewer Notes |
 |------------|------------------------|--------|--------|-----------------|--------------|-----------------|
 | Model Architecture Document | `architecture-decision-record.md` § 3. Decision; `architecture-decision-record.md` § 4. Alternatives Considered | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
-| Model Development Plan, with Hyperparameters | `automated-evidence-package.md` § 3.4 Model Development Evidence | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Model Development Plan, with Hyperparameters (EV-MD-001) | `automated-evidence-package.md` § 3.4 Model Development Evidence | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Test Plan | `model-evaluation-report.md` § 2. Evaluation Methodology | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Training Data Summary | `data-lineage-record.md` § 1. Dataset Identification | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
-| Model Training Results | `automated-evidence-package.md` § 3.4 Model Development Evidence | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Model Training Results (EV-MD-004) | `automated-evidence-package.md` § 3.4 Model Development Evidence | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Model Version Record | `model-evaluation-report.md` § 1.1 Model Identification | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
-| Model Card / Technical Report | `automated-evidence-package.md` § 3.4 Model Development Evidence | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Model Card / Technical Report (EV-MD-002) | `automated-evidence-package.md` § 3.4 Model Development Evidence | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Bias Assessment | `bias-assessment.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Threat Model | `threat-model.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Cyber Resilience Posture Report (CRPR) | `cyber-resilience-posture-report.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
@@ -250,15 +250,16 @@ This gate review validates that:
 
 | Deliverable | Blank form and section | Required [Y/N] | Provided [Y/N] | Evidence Location | Completeness | Reviewer Notes |
 |------------|------------------------|--------|--------|-----------------|--------------|-----------------|
-| Deployment Plan | `go-no-go-recommendation.md` § 5. Deployment Conditions (If Conditional Go); `go-no-go-recommendation.md` § 6. Rollback Criteria; `go-no-go-recommendation.md` § 7. Monitoring Plan for Initial Deployment | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Deployment Plan | `go-no-go-recommendation.md` § 8.3 Deployment Steps & Window Authorization; `go-no-go-recommendation.md` § 6. Rollback Criteria; `go-no-go-recommendation.md` § 7. Monitoring Plan for Initial Deployment | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Go-Live Checklist | `go-no-go-recommendation.md` § 2. System Readiness Assessment | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Infrastructure Readiness | `go-no-go-recommendation.md` § 2.1 Technical Readiness | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Operational Readiness | `go-no-go-recommendation.md` § 2.4 Operational Readiness | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | User Training Records | `go-no-go-recommendation.md` § 2.5 Stakeholder Readiness | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Monitoring & Maintenance Plan, with Model Owners | `operational-monitoring-plan.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Incident Response Plan | `incident-response-plan.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
-| Performance Monitoring Report | `operational-monitoring-plan.md` § 7.2 Scheduled Reports | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
-| Drift Analysis | `operational-monitoring-plan.md` § 5. Drift Detection Strategy | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Performance Monitoring Report (EV-OP-004) | `automated-evidence-package.md` § 3.5 Operational & Monitoring Evidence | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Drift Analysis (EV-OP-004) | `automated-evidence-package.md` § 3.5 Operational & Monitoring Evidence | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Deployment, Change & Maintenance Log (EV-OP-006) | `automated-evidence-package.md` § 3.5 Operational & Monitoring Evidence | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Incident Summary (if any) | `governance-review-template.md` § 5.2 Significant Events & Incidents | [Y/N] | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | System Health Assessment | `governance-review-template.md` § 5.1 Key Metrics | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Lifecycle Decision (continue, iterate, retrain or retire) | `governance-review-template.md` § 7. Decisions Required | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
@@ -296,14 +297,14 @@ This gate review validates that:
 | P1-AC-7 | Project team assembled with required competencies | [Y/N/P] | [Team roster verification] | [Comments] |
 | P1-AC-8 | Communication plan addresses all stakeholder groups | [Y/N/P] | [Plan review] | [Comments] |
 | P1-AC-9 | Project plan covers the remaining phases | [Y/N/P] | [Task board review] | [Comments] |
-| P1-AC-10 | Business, data and execution feasibility support a go decision | [Y/N/P] | [Section 7 decision] | [Comments] |
+| P1-AC-10 | Business, data and execution feasibility support a go decision | [Y/N/P] | [Feasibility answers in the decision rationale] | [Comments] |
 
 **PHASE 2 - Data Understanding Acceptance Criteria**
 
 | Criterion ID | Criterion Description | Met [Y/N/P] | Measurement/Evidence | Notes |
 |------------|----------------------|---------|-----------|-------|
 | P2-AC-1 | Data sources identified and assessed (min. 80% quality) | [Y/N/P] | [Quality assessment results] | [Comments] |
-| P2-AC-2 | Data governance controls defined and tested | [Y/N/P] | [Control testing evidence] | [Comments] |
+| P2-AC-2 | Data governance controls implemented and tested | [Y/N/P] | [Control testing evidence] | [Comments] |
 | P2-AC-3 | Privacy compliance measures in place and documented | [Y/N/P] | [PIA completion, controls evidence] | [Comments] |
 | P2-AC-4 | Data quality baseline established (target metrics met) | [Y/N/P] | [Quality metrics, baseline data] | [Comments] |
 | P2-AC-5 | Training, validation and test data requirements specified | [Y/N/P] | [Specification review] | [Comments] |
@@ -328,7 +329,7 @@ This gate review validates that:
 | P4-AC-2 | Test and validation design documented | [Y/N/P] | [Test plan review] | [Comments] |
 | P4-AC-3 | Model training completed with results documented | [Y/N/P] | [Training results, logs] | [Comments] |
 | P4-AC-4 | Initial performance meets minimum thresholds | [Y/N/P] | [Performance metrics] | [Comments] |
-| P4-AC-5 | Model versions recorded | [Y/N/P] | [Version record review] | [Comments] |
+| P4-AC-5 | Model versioning system implemented and versions recorded | [Y/N/P] | [Version record review] | [Comments] |
 | P4-AC-6 | Model artifacts secured per security requirements | [Y/N/P] | [Security control testing] | [Comments] |
 | P4-AC-7 | Model card/technical report completed | [Y/N/P] | [Document review] | [Comments] |
 | P4-AC-8 | Key hyperparameters documented and justified | [Y/N/P] | [Documentation review] | [Comments] |
@@ -359,7 +360,7 @@ This gate review validates that:
 | P6-AC-6 | User training completed for all operators | [Y/N/P] | [Training records] | [Comments] |
 | P6-AC-7 | Incident response procedures tested | [Y/N/P] | [Incident drill results] | [Comments] |
 | P6-AC-8 | Runbooks and documentation accessible to operations | [Y/N/P] | [Operational readiness review] | [Comments] |
-| P6-AC-9 | Maintenance activities documented and completed | [Y/N/P] | [Monitoring plan review] | [Comments] |
+| P6-AC-9 | Maintenance activities documented and completed | [Y/N/P] | [Deployment, change and maintenance log review] | [Comments] |
 | P6-AC-10 | No critical issues, or all have documented workarounds | [Y/N/P] | [Issue log review] | [Comments] |
 | P6-AC-11 | No unresolved critical security issues | [Y/N/P] | [Security incident log] | [Comments] |
 | P6-AC-12 | System health assessment completed | [Y/N/P] | [Key metrics review] | [Comments] |
@@ -458,6 +459,12 @@ This gate review validates that:
 [Provide brief explanation of the decision, particularly if conditional or not approved]
 
 [Rationale statement: 1-2 paragraphs explaining the decision, key factors, and any conditions]
+
+*[Gate 1 only: answer all three. Any "No" needs a condition below or a Not Approved decision.]*
+
+- **Business feasibility**: [Yes/No: is the problem worth solving, and does it need AI? Why?]
+- **Data feasibility**: [Yes/No: is enough suitable data available and permitted for this use? Why?]
+- **Execution feasibility**: [Yes/No: can this team build, deploy and support it with the time, skills and technology it has? Why?]
 
 ### Conditions for Approval (if Conditionally Approved)
 

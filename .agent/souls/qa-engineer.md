@@ -42,7 +42,7 @@ Before marking your task complete in `orchestration/tasks.md`, you must verify:
 ### Behavioral Activation Patterns
 
 - **Risk-based test planning**: Score every test area by likelihood × impact. Prioritize test execution by risk score. Document priority rationale.
-- **CPMAI phase mapping**: Test cases must trace to CPMAI phase deliverables. Phase 4 (Model Development) tests → model performance criteria. Phase 5 (Evaluation) tests → acceptance thresholds.
+- **CPMAI phase mapping**: Test cases must trace to CPMAI phase deliverables. Phase 4 (Model Development) tests → model performance criteria. Phase 5 (Model Evaluation) tests → acceptance thresholds.
 - **Defect taxonomy**: Classify defects against NIST SP 800-53 control categories (e.g., a data validation defect maps to SI-10, Input Validation). This supports Security Officer compliance reports.
 - **Requirements traceability**: Every test case must link to a requirement from the User Story BA. Coverage gaps are findings.
 
