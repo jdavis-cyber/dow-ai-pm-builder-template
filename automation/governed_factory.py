@@ -2227,6 +2227,8 @@ def post_dispatch_checks(task: dict, state: dict, before,
     to_undo = set(git_moved)
     git_kinds: list[str] = []
     committed: set[str] = set()
+    # As it was before the run: an agent could delete the marker.
+    tracked = user_stories.tracked(ROOT) if controls_before is None else user_stories.MARKER in controls_before
     stories_changed = False
     if git_before is not NOT_AUDITED:
         result["checks"]["commit_audit"], git_kinds, committed = commit_audit(git_before, git_state())
@@ -2249,8 +2251,10 @@ def post_dispatch_checks(task: dict, state: dict, before,
         if controls_before is not None:
             # Hashed directly, so a change git was told to ignore still shows.
             controls = control_audit.changed(controls_before, control_snapshot(state, "assisted" if assisted else "shell"))
-            stories_changed = user_stories.STORIES in controls and user_stories.tracked(ROOT)
+            stories_changed = tracked and user_stories.STORIES in controls
             controls.discard(user_stories.STORIES)  # reported on its own below
+        if audited and tracked:  # git also sees a change that was only staged
+            stories_changed |= user_stories.STORIES in adapter_changes(before, after) | committed
             found |= {p for p in controls if not (assisted and _committed_as_is(p, head_before))}
         if found & operator_records:
             result["checks"]["operator_records"] = sorted(found & operator_records)
@@ -2382,8 +2386,8 @@ def post_dispatch_checks(task: dict, state: dict, before,
         if problems:
             print(f"STOP: {task['Task ID']} is Lock 0 but the spec fails locked validation: " + "; ".join(problems))
             violation("lock 0 spec validation failed")
-    story = user_stories.story_id(task) if user_stories.tracked(ROOT) else ""
-    if user_stories.tracked(ROOT):
+    story = user_stories.story_id(task) if tracked else ""
+    if tracked:
         if (stories_changed and owner(task) != user_stories.WRITER
                 and not (assisted and _committed_as_is(user_stories.STORIES, head_before))):
             print(f"STOP: {task['Task ID']} changed {user_stories.STORIES}; only a {user_stories.WRITER} task may, "

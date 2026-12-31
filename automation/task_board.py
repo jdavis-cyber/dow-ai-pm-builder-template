@@ -16,7 +16,8 @@ import control_audit
 REQUIRED = ["Task ID", "Phase", "Status", "Owner Agent", "Required Inputs", "Dependencies",
             "Acceptance Criteria", "Evidence Required", "Verification Command or Method",
             "Handoff Target", "Gate Impact", "Requires Authority"]
-FIELDS = [*REQUIRED, "Human Gate", "Plan", "Story ID"]
+SPELLED = [*REQUIRED, "Human Gate", "Plan"]
+FIELDS = [*SPELLED, "Story ID"]  # user_stories checks Story ID, and only in projects that track stories
 # Values that may run over several lines, for example a bulleted list.
 MULTILINE_FIELDS = {"Required Inputs", "Acceptance Criteria", "Evidence Required",
                     "Verification Command or Method", "Handoff Target"}
@@ -141,10 +142,10 @@ def _task_problems(task: dict) -> list[str]:
     name = task["Task ID"]
     values = _field_values(task["raw"])
     problems += [f"missing task schema field {f}" for f in REQUIRED if f not in values]
-    problems += [f"{f} is given more than once" for f, given in values.items() if len(given) > 1]
+    problems += [f"{f} is given more than once" for f, given in values.items() if len(given) > 1 and f in SPELLED]
     for line in task["raw"].splitlines():
         misplaced = re.match(r"\s*(?:[-*+]\s+)?\*\*([^*:]+?)\s*:\s*\*\*", line)
-        if misplaced and misplaced.group(1).strip() in FIELDS:
+        if misplaced and misplaced.group(1).strip() in SPELLED:
             problems.append(f"{misplaced.group(1).strip()} must be written as **{misplaced.group(1).strip()}**: value")
         # A field that decides who approves or what is allowed must not be lost to its spelling.
         # A plain list item is a value, such as an acceptance criterion about dependencies.

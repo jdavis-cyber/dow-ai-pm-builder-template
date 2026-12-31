@@ -85,6 +85,13 @@ def test_a_requirement_without_a_milestone_stops_the_lock(project, row, problem)
     said(locked(project, spec), 1, problem)
 
 
+@pytest.mark.parametrize("milestone", ["To be released in v2.0", "Later in 2027 (Q3)"])
+def test_a_milestone_may_be_put_in_words(project, milestone):
+    spec = re.sub(r"^\| REQ-001 .*", f"| REQ-001 | Save notes | {milestone} |\n\nREQ-001 comes from the contract.",
+                  filled_spec(), flags=re.M)
+    said(locked(project, spec), 0)
+
+
 def test_the_milestone_is_found_by_its_column_name(project):
     def spec(header, row):
         text = re.sub(r"^\| REQ-001 .*", row, filled_spec(), flags=re.M)
@@ -142,6 +149,20 @@ def test_a_story_id_that_cannot_be_read_is_refused(building):
     said(building.assisted(), 2, "Story ID 'the notes one' must be US-001 or None: <reason>")
 
 
+@pytest.mark.parametrize("line, problem", [
+    ("**Story ID:** US-001", "Story ID must be written as **Story ID**: value"),
+    ("**Story ID**: US-001\n**Story ID**: US-002", "Story ID is given more than once"),
+])
+def test_a_misspelled_or_repeated_story_id_is_refused(building, line, problem):
+    building.write(BUILT)
+    building.board({**BUILD, "Status": "Done"}, CHECK)
+    text = (building.root / "orchestration/tasks.md").read_text(encoding="utf-8")
+    start = text.index("TASK-902")
+    building.write("orchestration/tasks.md", text[:start] + text[start:].replace("**Story ID**: US-001", line))
+    building.commit()
+    said(building.assisted(), 2, "TASK-902: " + problem)
+
+
 def test_the_user_story_agent_cannot_finish_with_a_story_missing_points(project):
     project.write(SPEC, filled_spec())
     project.board({"Owner Agent": "User Story BA", "Evidence Required": f"`{STORIES}`"})
@@ -158,7 +179,20 @@ def test_the_user_story_agent_cannot_finish_with_a_story_missing_points(project)
 def test_the_user_story_agent_cannot_finish_with_a_story_that_cannot_be_read(project, heading):
     project.write(SPEC, filled_spec())
     project.board({"Owner Agent": "User Story BA", "Evidence Required": f"`{STORIES}`"})
-    said(project.shell(finish("TASK-901", STORIES, f"{STORY}\n{heading}\nNo points.\n")), 3, "US-002 is not in")
+    said(project.shell(finish("TASK-901", STORIES, f"{STORY}\n{heading}\nNo points.\n")), 3, "is not read as a story")
+
+
+@pytest.mark.parametrize("more, problem", [
+    ("### Find a note\n**Requirement**: REQ-001\n**Story Points**: 3\n", "'Find a note' is not read as a story"),
+    ("### US-002a: Find a note\n", "'US-002a: Find a note' is not read as a story"),
+    ("### US-001 Find a note\n", "'US-001 Find a note' is not read as a story"),
+    ("## Later\nSplit from US-007, which was dropped. Notes are open in the US 24 hours a day.\n", ""),
+    ("**Note**: AC1 covers the happy path.\nAC1 of the earlier draft was dropped.\n", ""),
+])
+def test_a_story_is_reported_only_when_it_was_meant_as_one(project, more, problem):
+    project.write(SPEC, filled_spec())
+    project.board({"Owner Agent": "User Story BA", "Evidence Required": f"`{STORIES}`"})
+    said(project.shell(finish("TASK-901", STORIES, f"{STORY}\n{more}")), 3 if problem else 0, problem)
 
 
 def test_the_user_story_agent_may_repair_the_story_its_task_names(building):
@@ -177,6 +211,10 @@ def test_finished_build_work_needs_no_story_when_tracking_is_turned_on(building)
 def test_a_project_without_story_tracking_may_use_its_own_story_ids(building):
     (building.root / ".governance/story-tracking.md").unlink()
     building.board({**BUILD, "Story ID": "STORY-12"})
+    said(building.tool("validate_tasks"), 0)
+    board = building.root / "orchestration/tasks.md"
+    text = board.read_text(encoding="utf-8")
+    building.write("orchestration/tasks.md", text.replace("**Story ID**: STORY-12", "**Story ID:** STORY-12\n**Story ID:** STORY-13"))
     said(building.tool("validate_tasks"), 0)
     said(building.assisted(), 0, "NEXT GOVERNED FACTORY TASK: TASK-901")
 
@@ -222,8 +260,8 @@ def test_an_accepted_story_shows_its_start_acceptance_and_time_per_point(buildin
     (ACCEPTED.replace("AC2: Confirmed (tests/test_notes.py)", "AC2: Confirmed except for spaces"), "AC2 is not Confirmed"),
     (ACCEPTED.replace("- AC2: Confirmed (tests/test_notes.py)\n", ""), "AC2 is not Confirmed"),
     (ACCEPTED + "- AC1: Failed\n", "AC1 is not Confirmed"),
-    *((ACCEPTED.replace("Tests: Passed", f"Tests: Passed ({proof})"), "its test results include failures")
-      for proof in ("10 passed, 3 failed", "three failed", "all but one; test_save fails", "2 collection errors")),
+    *((ACCEPTED.replace("Tests: Passed", f"Tests: Passed ({proof})"), "mentions failures or errors")
+      for proof in ("10 passed, 3 failed", "three failed", "all but one; test_save fails", "2 collection errors", "3 unit tests failed", "1 error", "skipped=0 failed=3", "Skipped: 0 Failed: 3", "10 failed", "0 failed: 3")),
     (ACCEPTED.replace("US-001", "US-002"), "no new '## Story acceptance: US-001' section"),
     (ACCEPTED + "\n" + ACCEPTED.replace("AC1: Confirmed", "AC1: Failed"), "AC1 is not Confirmed"),
     ("```\n" + ACCEPTED + "```\n", "no new '## Story acceptance: US-001' section"),
@@ -339,7 +377,8 @@ def test_a_developer_cannot_write_the_confirmation(building, assisted, note):
     assert "accepted_at_utc" not in building.result()["story"]
 
 
-@pytest.mark.parametrize("proof", ["18 passed, 0 failed", "no failures", "failures: 0", "tests/test_errors.py, 4 passed"])
+@pytest.mark.parametrize("proof", ["18 passed, 0 failed", "no failures", "failures: 0", "tests/test_errors.py, 4 passed",
+                                   "tests/failed/test_login.py::test_errors, 0 errors"])
 def test_a_clean_test_result_may_say_that_nothing_failed(building, proof):
     said(building.shell(BUILD_DONE), 0)
     building.commit()
@@ -363,6 +402,24 @@ def test_a_story_changed_behind_gits_back_is_noticed(building):
     building.set_status("TASK-902", "Ready")
     building.commit()
     said(building.shell(finish("TASK-902", CHECKED, ACCEPTED + "\n" + ACCEPTED)), 2, STORIES)
+
+
+def test_a_story_changed_only_in_the_git_index_is_noticed(building):
+    said(building.shell(BUILD_DONE), 0)
+    building.commit()
+    fewer = STORY.replace("- AC2: Given an empty note, when I save it, then it is refused.\n", "")
+    stage = (f"write({STORIES!r}, {fewer!r}); subprocess.run(['git', 'add', {STORIES!r}], check=True); "
+             f"write({STORIES!r}, {STORY!r})")
+    said(building.shell(finish("TASK-902", CHECKED, ACCEPTED, stage)), 3, f"changed {STORIES}")
+
+
+def test_turning_tracking_off_during_a_run_does_not_hide_a_changed_story(building):
+    more = f"write({STORIES!r}, {STORY.replace('AC2: Given', 'AC2: Maybe, given')!r}); os.remove('.governance/story-tracking.md')"
+    said(building.shell(finish("TASK-901", BUILT, more=more)), 3, STORIES)
+    (building.root / ".governance/story-tracking.md").touch()
+    building.set_status("TASK-901", "Ready")
+    building.commit()
+    said(building.shell(finish("TASK-901", BUILT, "again\n")), 2, STORIES)
 
 
 def test_a_confirmation_file_saved_by_windows_powershell_is_read(building):

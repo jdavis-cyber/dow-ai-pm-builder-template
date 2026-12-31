@@ -30,21 +30,23 @@ TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 STORY_ID_RE = re.compile(r"US-\d+")
 NO_STORY_RE = re.compile(r"none: *\S.*", re.IGNORECASE)
 REQUIREMENT_ID_RE = re.compile(r"REQ-\d+")
-REQUIREMENT_LIKE_RE = re.compile(r"[\W_]*REQ[-_ ]?\d", re.IGNORECASE)
+REQUIREMENT_LIKE_RE = re.compile(r"[\W_]*REQ[-_ ]?\d+[\s*_`)\]]*(?:[:|\u2013\u2014-]|$)", re.IGNORECASE)
 REQUIREMENT_COLUMNS = ("id", "requirement", "target milestone")
-STORY_MENTION_RE = re.compile(r"\b(?:US ?|[Uu][Ss][-_])(\d+)\b")
+STORY_LIKE_RE = re.compile(r"[\W_]*(?:(?:user\s+)?story\s+)?US[-_ ]?\d", re.IGNORECASE)
 STORY_FIELDS = ("Requirement", "Story Points", "Acceptance Criteria")
 FIELD_RE = re.compile(r"\*\*([^*]+?)\s*(?::\*\*|\*\*\s*:)\s*(.*)")
 CRITERION_RE = re.compile(r"(?:(?:[-*+]|\d+[.)])\s+)?\**(AC\d+)\**\s*:\s*\**\s*(.*)")
 # A line meant as a criterion, such as "AC 2: ..." or "AC2 - ...", even when CRITERION_RE can't read it.
-CRITERION_LIKE_RE = re.compile(r"[\W_]*(?:\d+[.)][\W_]*)?AC\s*-?\d", re.IGNORECASE)
+CRITERION_LIKE_RE = re.compile(r"[\W_]*(?:\d+[.)][\W_]*)?AC[\s_-]*\d+[\s*_`)\]]*(?:\([^)]*\)[\s*_]*)?"
+                               r"(?:[:|\u2013\u2014-]|\.\s+\S|(?:Given|When|If)\b|$)", re.IGNORECASE)
 LIST_ITEM_RE = re.compile(r"(?:[-*+]|\d+[.)])\s+\S")
-NO_MILESTONE_RE = re.compile(r"(?:none|n/?a|tb[acd]|to be|later|pending|unknown|undecided|"
-                             r"not (?:yet|recorded|set|decided|known|planned))\b.*|[\W_]*", re.IGNORECASE)
-NO_FAILURE_RE = re.compile(r"\b(?:0+|no|zero)\s+(?:tests?\s+)?(?:fail\w*|errors?)\b|"
-                           r"\b(?:fail\w*|errors?)\s*[:=]\s*0+\b", re.IGNORECASE)
-# A file name such as errors.py is not a result.
-FAILURE_RE = re.compile(r"\b(?:fail(?:s|ed|ing|ures?)?|errors?)\b(?![./\\]\w)", re.IGNORECASE)
+NO_MILESTONE_RE = re.compile(r"(?:none|n/?a|tb[acd]|unknown|undecided|not (?:yet|recorded|set|decided|known|planned)|"
+                             r"to be (?:determined|decided|defined|confirmed|agreed|set))\b.*|"
+                             r"(?:later|pending|future|someday)?[\W_]*", re.IGNORECASE)
+# What a test result may say besides its counts: that nothing failed, and the names of its files.
+NO_FAILURE_RE = re.compile(r"(?<![\w.])(?:0|no|zero)\s+(?:fail(?:ed|ures?)|errors?)\b(?!\s*[:=])|"
+                           r"\b(?:fail(?:ed|ures?)|errors?)\s*[:=]\s*0(?![\w.])", re.IGNORECASE)
+FILE_NAME_RE = re.compile(r"[\w./\\-]*\w\.(?:py|jsx?|tsx?|go|rs|java|rb|sh|md|txt|log|json|html|xml)\b(?:::[\w:\[\]-]+)?")
 RESULT_RE = re.compile(r"(?:[-*+]\s+)?\**(Tests|AC\d+)\**\s*:\s*\**\s*(.*)")
 
 
@@ -168,6 +170,24 @@ def _stories(text: str) -> dict[str, list[dict]]:
     return found
 
 
+def _unread_stories(text: str) -> list[str]:
+    """Headings and bold lines that were meant as a story but are not one."""
+    unread, title, is_story = [], "", False
+    for line in _prose(text):
+        heading = re.match(r"(#{1,6})\s+(.*)|\*\*([^*]+)\*\*$", line)
+        field = FIELD_RE.match(line)
+        if heading:
+            name = (heading.group(2) or heading.group(3)).strip()
+            read = heading.group(1) == "###" and bool(STORY_ID_RE.fullmatch(name.split(":")[0].strip()))
+            if len(heading.group(1) or "") in (1, 2, 3):
+                title, is_story = name, read
+            if not read and STORY_LIKE_RE.match(name):
+                unread.append(name)
+        elif field and not is_story and field.group(1).strip() in ("Story Points", "Acceptance Criteria"):
+            unread.append(title)
+    return [f"{name!r} is not read as a story; write its heading as '### US-001: <title>'" for name in dict.fromkeys(unread)]
+
+
 def _problems_of(name: str, stories: dict[str, list[dict]], spec: str) -> list[str]:
     if name not in stories:
         return [f"{name} is not in {STORIES}; it needs a heading such as '### {name}: <title>'"]
@@ -204,9 +224,7 @@ def story_problems(root: Path, name: str | None = None) -> list[str]:
     stories = _stories(text)
     if name:
         return _problems_of(name, stories, spec)
-    # A story mentioned anywhere in the file but not read as one is reported, whatever its heading looks like.
-    mentioned = {f"US-{number}" for number in STORY_MENTION_RE.findall("\n".join(_prose(text)))}
-    problems = [p for each in [*stories, *sorted(mentioned - set(stories))] for p in _problems_of(each, stories, spec)]
+    problems = [p for each in stories for p in _problems_of(each, stories, spec)] + _unread_stories(text)
     return problems if stories or problems else [f"{STORIES} has no story; each one needs a heading such as '### US-001: <title>'"]
 
 
@@ -231,7 +249,16 @@ def board_problems(tasks: list[dict]) -> list[str]:
     problems = []
     for task in tasks:
         value, kind = str(task.get("Story ID", "")).strip(), status_kind(task.get("Status", ""))
-        if kind == "complete" or story_id(task) or NO_STORY_RE.fullmatch(value):
+        if kind == "complete":
+            continue
+        given = [line for line in str(task.get("raw", "")).splitlines() if re.match(r"[\W_]*Story ID[\s*_]*:", line, re.I)]
+        if len(given) > 1:
+            problems.append(f"{task['Task ID']}: Story ID is given more than once")
+            continue
+        if given and "Story ID" not in task:
+            problems.append(f"{task['Task ID']}: Story ID must be written as **Story ID**: value")
+            continue
+        if story_id(task) or NO_STORY_RE.fullmatch(value):
             continue
         if value:
             problems.append(f"{task['Task ID']}: Story ID {value!r} must be US-001 or None: <reason>")
@@ -325,8 +352,9 @@ def acceptance(root: Path, task: dict, tasks: list[dict], records: list[dict], l
 
         if not all_say("Tests", "Passed"):
             problems.append("its tests are not recorded as Passed")
-        elif any(FAILURE_RE.search(NO_FAILURE_RE.sub("", r)) for r in results["Tests"]):
-            problems.append("its test results include failures")
+        elif any(re.search("fail|error", NO_FAILURE_RE.sub("", FILE_NAME_RE.sub("", r)), re.I) for r in results["Tests"]):
+            problems.append("its Tests line mentions failures or errors; if there were none, write 0 failed and keep "
+                            "other notes off that line")
         named = [ac for ac, _ in story["criteria"]]
         for ac in dict.fromkeys([*named, *(k for k in results if k != "Tests")]):
             if not all_say(ac, "Confirmed"):
