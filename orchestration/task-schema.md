@@ -16,7 +16,8 @@ Each machine-readable task block must use this Markdown shape:
 **Gate Impact**: none / blocks gate / advances gate  
 **Requires Authority**: none  
 **Human Gate**: no  
-**Plan**: `docs/verification/TASK-001/plan.md` (required when Human Gate is yes)
+**Plan**: `docs/verification/TASK-001/plan.md` (required when Human Gate is yes)  
+**Story ID**: US-001 (required for build work)
 
 `Requires Authority` is the structured authority declaration the dispatcher
 checks before dispatch. Use `none`, or a comma-separated list of:
@@ -36,6 +37,13 @@ A value may run over several lines, for example a bulleted list under `Acceptanc
 | `Planned`, `Plan Approved` | See `Human Gate` below |
 | `Blocked: reason`, `On Hold: reason`, `Awaiting: reason` | Stopped. Once resolved, set it to `Ready`, or `Plan Approved` if it was being built |
 | `Done`, `Complete`, `Approved` | Finished. Counts only if the latest factory run of the task passed |
+
+`Story ID` names the user story in `docs/product/user_stories.md` that the task works on. A task with
+`Requires Authority: implementation` needs one, or `None: <reason>` when it serves no story, such as setting up the
+build server. The factory refuses to start work on a story that has no points, requirement or acceptance criteria.
+A QA Engineer task with a Story ID accepts the story: the factory records it as accepted only if every other task of the
+story is done and the evidence confirms its tests and each criterion. `.agent/souls/qa-engineer.md` shows the form.
+Projects set up before story tracking don't need the field.
 
 `Dependencies` lists task IDs or `None`. Put each `Evidence Required` path in backticks; text without them is not checked. Every one must exist and
 have content when the task is done, and at least one must have changed.

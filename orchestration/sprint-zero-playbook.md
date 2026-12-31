@@ -10,7 +10,7 @@ Interviews must be conducted in the exact order below. No agent can begin their 
 
 1. **Business Analyst (BA)**
    - *Requires*: Nothing (First Interview)
-   - *Populates*: System Overview, Success Metrics, User Personas
+   - *Populates*: System Overview, Requirements, Success Metrics, User Personas
 2. **Systems Engineer (SE)**
    - *Requires*: BA Interview Complete
    - *Populates*: Architecture Decisions, Tech Stack, Non-Functional Requirements
@@ -47,10 +47,12 @@ Interviews must be conducted in the exact order below. No agent can begin their 
 3. Do you have a strict deadline or budget constraint that forces scope reduction, or are we optimizing for feature completeness?
 4. What is the most significant risk to user adoption if we get it wrong?
 5. Are there any strict legal or compliance frameworks we must adhere to from Day 1 (e.g., HIPAA, SOC2, fedRAMP)?
+6. What must the system do, one requirement at a time, and which release, phase or date is each one planned for?
 
 **Validation Checklist**:
 
 - [ ] Primary outcome is measurable.
+- [ ] Every requirement has an ID and a target milestone.
 - [ ] User roles are explicitly named and permission bounds are set.
 - [ ] Compliance scope is defined (Yes/No with specifics).
 

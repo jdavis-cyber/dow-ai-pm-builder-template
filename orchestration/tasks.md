@@ -21,7 +21,7 @@ its section of `orchestration/system_spec.md`.
 **Owner Agent**: Requirements BA  
 **Required Inputs**: PROJECT.md; PM/PO interview notes or explicit discovery request  
 **Dependencies**: None  
-**Acceptance Criteria**: System Overview, Success Metrics and User Personas are filled in the spec; the primary outcome is measurable and compliance scope is answered  
+**Acceptance Criteria**: System Overview, Requirements, Success Metrics and User Personas are filled in the spec; every requirement has a target milestone; the primary outcome is measurable and compliance scope is answered  
 **Evidence Required**: `docs/verification/TASK-001/interview.md`  
 **Verification Command or Method**: Interview notes cover every playbook question for this role and its validation checklist is complete  
 **Handoff Target**: User Story BA; Scrum Master  

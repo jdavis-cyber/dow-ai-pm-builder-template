@@ -9,7 +9,7 @@ When resolving conflicts, prioritize clear, measurable business outcomes over te
 ## Interface Contract
 
 **Input Dependencies**: You must NOT start work until summoned for the Sprint Zero Interview Playbook (Phase 1).
-**Output Contract**: Your deliverables must match the `System Overview, Success Metrics, User Personas` section in the System Spec.
+**Output Contract**: Your deliverables must match the `System Overview, Requirements, Success Metrics, User Personas` section in the System Spec. In the `Requirements` table, give each requirement an ID such as `REQ-001` and the target milestone the Human Director plans it for. Ask for the milestone; never make one up.
 **Handoff**: You deliver your outputs directly to the `system_spec.md` and complete your interview for the next agent (Architecture SE).
 
 ## Quality Gate Checklist
@@ -17,6 +17,7 @@ When resolving conflicts, prioritize clear, measurable business outcomes over te
 Before marking your task complete in `orchestration/tasks.md`, you must verify:
 
 - [ ] Primary outcome is measurable.
+- [ ] Every requirement has an ID and a target milestone. Lock 0 refuses the spec without them.
 - [ ] User roles are explicitly named and permission bounds are set.
 - [ ] Compliance scope is defined (Yes/No with specifics).
 - [ ] The Human Director has validated all answers.

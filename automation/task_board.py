@@ -16,7 +16,7 @@ import control_audit
 REQUIRED = ["Task ID", "Phase", "Status", "Owner Agent", "Required Inputs", "Dependencies",
             "Acceptance Criteria", "Evidence Required", "Verification Command or Method",
             "Handoff Target", "Gate Impact", "Requires Authority"]
-FIELDS = [*REQUIRED, "Human Gate", "Plan"]
+FIELDS = [*REQUIRED, "Human Gate", "Plan", "Story ID"]
 # Values that may run over several lines, for example a bulleted list.
 MULTILINE_FIELDS = {"Required Inputs", "Acceptance Criteria", "Evidence Required",
                     "Verification Command or Method", "Handoff Target"}
@@ -43,6 +43,8 @@ NO_GATE_IMPACT = {"none", "n/a"}
 WORK_A_GATE_WAITS_FOR = "blocks gate"
 GATE_IMPACTS = {*NO_GATE_IMPACT, WORK_A_GATE_WAITS_FOR, "advances gate"}
 TASK_ID_RE = re.compile(r"TASK-\d+")
+STORY_ID_RE = re.compile(r"US-\d+")
+NO_STORY_RE = re.compile(r"none: *\S.*", re.IGNORECASE)
 DEPENDENCIES_RE = re.compile(r"(?:none|n/a|(?-i:TASK-\d+)(?:\s*(?:[,;]|\band\b)\s*(?-i:TASK-\d+))*)", re.IGNORECASE)
 PLAN_PATH_RE = re.compile(r"[\w-][\w.-]*(?:/[\w-][\w.-]*)+")
 LATE_PHASE_RE = re.compile(r"\bphase\s+(?:iv|v|vi|4|5|6)\b", re.IGNORECASE)
@@ -173,6 +175,8 @@ def _task_problems(task: dict) -> list[str]:
         problems.append("has Human Gate: yes but no Plan path")
     elif human_gate(task) and not PLAN_PATH_RE.fullmatch(plan):
         problems.append(f"Plan {plan!r} must be a single path inside the project, such as docs/verification/{name}/plan.md")
+    if "Story ID" in values and not (STORY_ID_RE.fullmatch(task["Story ID"]) or NO_STORY_RE.fullmatch(task["Story ID"])):
+        problems.append(f"Story ID {task['Story ID']!r} must be US-001 or None: <reason>")
     if LATE_PHASE_RE.search(task.get("Phase", "")) and gate_impact(task) and not human_gate(task):
         problems.append(f"is a Phase IV-VI task with Gate Impact {gate_impact(task)!r}; it needs Human Gate: yes")
     if "Requires Authority" in values and required_authorities(task) is None:

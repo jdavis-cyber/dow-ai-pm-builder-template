@@ -32,6 +32,15 @@ This document is the **Single Source of Truth** for the project. When operating 
   - `Provider`: Can view and edit patient records within their assigned clinic only.
 - **Poor Entry**: "People who use the clinic."
 
+### Requirements
+
+*One row for each requirement. The target milestone is the release, phase or date it is planned for. User stories
+refer to the ID.*
+
+| ID | Requirement | Target Milestone |
+|----|-------------|------------------|
+| REQ-001 | [What the system must do, in measurable words] | [Release, phase or date] |
+
 ### Success Metrics & Constraints
 
 *Define measurable success and hard constraints.*

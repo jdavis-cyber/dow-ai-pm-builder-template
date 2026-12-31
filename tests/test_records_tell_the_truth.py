@@ -232,7 +232,7 @@ def test_a_signed_gate_decision_counts_until_its_record_changes(project):
     said(project.assisted(), 2, "changed after it was signed")
 
 
-BUILD = {"Requires Authority": "implementation"}
+BUILD = {"Requires Authority": "implementation", "Story ID": "None: synthetic"}
 WAITING_GATE = {"Task ID": "TASK-014", "Gate Impact": "advances gate", "Status": "Backlog"}
 
 
@@ -698,7 +698,7 @@ def test_a_blocked_build_goes_back_to_its_approved_plan(project):
 def test_a_planned_task_may_name_the_files_it_will_build(project):
     said(project.approve_gate("--authorize", "implementation"), 0)
     project.board({"Human Gate": "yes", "Plan": "`docs/verification/TASK-901/plan.md`",
-                   "Requires Authority": "implementation", "Evidence Required": "`src/app.py`"})
+                   "Requires Authority": "implementation", "Story ID": "None: synthetic", "Evidence Required": "`src/app.py`"})
     said(project.assisted(), 0, "PLAN ONLY")
 
 
@@ -734,7 +734,7 @@ def test_evidence_deleted_later_no_longer_counts(project):
 @pytest.mark.parametrize("field", ["`docs/b/n.md`, `coverage.xml`", "`docs/b/n.md` and `docs/b/other notes.txt`"])
 def test_every_declared_evidence_file_is_required(project, field):
     said(project.approve_gate("--authorize", "implementation"), 0)
-    project.board({"Evidence Required": field, "Requires Authority": "implementation"})
+    project.board({"Evidence Required": field, "Requires Authority": "implementation", "Story ID": "None: synthetic"})
     said(project.shell(FINISH + "write('docs/b/n.md'); status('TASK-901', 'Done')\n"), 3, "evidence missing")
 
 
@@ -820,7 +820,7 @@ def test_deleting_a_control_file_git_never_held_is_still_a_violation(project):
 @pytest.mark.parametrize("path", ["QA evidence/report.md", "QA evidence - final/report.md"])
 def test_evidence_in_a_folder_with_a_space_in_its_name_counts(project, path):
     said(project.approve_gate("--authorize", "implementation"), 0)
-    task = {"Evidence Required": f"`{path}`", "Requires Authority": "implementation"}
+    task = {"Evidence Required": f"`{path}`", "Requires Authority": "implementation", "Story ID": "None: synthetic"}
     project.board(task)
     said(project.shell(FINISH + "status('TASK-901', 'Done')\n"), 3, "evidence missing", path)
     project.board(task)
@@ -832,7 +832,7 @@ def test_evidence_in_a_folder_with_a_space_in_its_name_counts(project, path):
 def test_a_command_beside_the_evidence_is_not_a_path(project, command):
     said(project.approve_gate("--authorize", "implementation"), 0)
     project.board({"Evidence Required": f"`docs/verification/TASK-901/out.txt`, from `{command}`",
-                   "Requires Authority": "implementation"})
+                   "Requires Authority": "implementation", "Story ID": "None: synthetic"})
     said(project.shell(FINISH + "write('docs/verification/TASK-901/out.txt'); status('TASK-901', 'Done')\n"), 0)
 
 
@@ -1167,7 +1167,7 @@ def test_the_agent_is_told_what_the_factory_already_verified(project):
     project.approve_gate("--authorize", "implementation")
     assert "Approved through TASK-014" in json.loads(
         (project.root / ".governance/gate_state.json").read_text(encoding="utf-8"))["current_phase"]
-    project.board({"Requires Authority": "implementation"})
+    project.board({"Requires Authority": "implementation", "Story ID": "None: synthetic"})
     said(project.assisted(), 0, "verified its dependencies and the operator's signed approval of implementation")
 
 

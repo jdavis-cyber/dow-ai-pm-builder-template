@@ -142,6 +142,9 @@ def main() -> None:
     # ── Authority store + override register start fail-closed ──────────────
     # Never from this checkout's own records: a copy would arrive already approved.
     import gatekeeper
+    (target / ".governance/story-tracking.md").write_text(
+        "# Story tracking\n\nWhile this file exists, the factory checks target milestones, story points and story\n"
+        "acceptance. See `orchestration/OPERATING.md`.\n", encoding="utf-8")
     (target / ".governance/gate_state.json").write_text(
         json.dumps(gatekeeper.initial_state(), indent=2) + "\n", encoding="utf-8")
     shutil.copyfile(TEMPLATE_ROOT / "automation/templates/override-register.md",

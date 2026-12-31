@@ -6,6 +6,18 @@ follows SemVer aligned to the template's major revisions.
 
 ## [Unreleased]
 
+### Story points, target milestones and story acceptance (KGS-658)
+
+Added
+- The system spec has a Requirements table. Lock 0 refuses a requirement without a target milestone.
+- Each user story names its requirement and has Fibonacci story points. The factory refuses to start work on a story
+  without them, and build tasks name their story in the new `Story ID` field.
+- A story is recorded as accepted only after the QA Engineer's evidence shows its tests passed and confirms every
+  acceptance criterion. The record holds the start, the acceptance and the time between them.
+- `factory_metrics.py` reports accepted stories and hours per story point.
+
+Projects set up before this change keep working without it. `orchestration/OPERATING.md` says how to turn it on.
+
 ### End-to-end operation and approval integrity (KGS-1409, ADR-003)
 
 Added

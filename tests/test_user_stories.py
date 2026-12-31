@@ -1,0 +1,246 @@
+"""KGS-658: requirements carry a milestone, stories carry points, and acceptance is recorded, not claimed.
+
+Each test runs the real commands in a freshly generated project, with a small
+script standing in for the agent.
+"""
+import json
+import re
+
+import pytest
+
+from filled_spec import filled_spec
+from test_records_tell_the_truth import FINISH, RUNS, generated, project, said  # noqa: F401
+
+STORIES = "docs/product/user_stories.md"
+SPEC = "orchestration/system_spec.md"
+BUILT = "docs/verification/TASK-901/run.md"
+CHECKED = "docs/verification/TASK-902/acceptance.md"
+STORY = """# User stories
+
+### US-001: Save a note
+**Requirement**: REQ-001
+**Story Points**: 3
+**User Story**: As an operator, I want to save a note.
+**Acceptance Criteria**:
+- AC1: Given a note, when I save it, then it is stored.
+- AC2: Given an empty note, when I save it, then it is refused.
+"""
+ACCEPTED = """## Story acceptance: US-001
+- Tests: Passed
+- AC1: Confirmed
+- AC2: Confirmed (tests/test_notes.py)
+"""
+BUILD = {"Task ID": "TASK-901", "Owner Agent": "Backend Developer", "Requires Authority": "implementation",
+         "Evidence Required": f"`{BUILT}`", "Story ID": "US-001"}
+CHECK = {"Task ID": "TASK-902", "Owner Agent": "QA Engineer", "Dependencies": "TASK-901",
+         "Evidence Required": f"`{CHECKED}`", "Story ID": "US-001"}
+
+
+def finish(task, path, text="synthetic\n", more=""):
+    return FINISH + f"write({path!r}, {text!r}); {more}\nstatus({task!r}, 'Done')\n"
+
+
+BUILD_DONE = finish("TASK-901", BUILT)
+
+
+@pytest.fixture
+def building(project):  # noqa: F811
+    """A project past Gate 1, with one story, its build task and its QA task."""
+    said(project.approve_gate("--authorize", "implementation"), 0)
+    project.write(SPEC, filled_spec())
+    project.write(STORIES, STORY)
+    project.board(BUILD, CHECK)
+    return project
+
+
+# ---- target milestones ------------------------------------------------------
+
+def locked(project, spec):
+    project.write(SPEC, spec)
+    return project.tool("validate_spec", "--mode", "locked", SPEC)
+
+
+def test_a_spec_whose_requirements_have_milestones_can_be_locked(project):
+    said(locked(project, filled_spec()), 0)
+
+
+@pytest.mark.parametrize("row, problem", [
+    ("| REQ-001 | Save notes | |", "REQ-001 has no Target Milestone"),
+    ("| REQ-001 | Save notes | None |", "REQ-001 has no Target Milestone"),
+    ("| REQ-001 | Save notes | Not recorded |", "REQ-001 has no Target Milestone"),
+    ("| REQ-001 | Save notes |", "REQ-001 has no Target Milestone"),
+    ("| REQ-001 | | v1.0 |", "REQ-001 has no Requirement"),
+    ("| R1 | Save notes | v1.0 |", "'R1' must look like REQ-001"),
+    ("| REQ-001 | Save notes | v1.0 |\n| REQ-001 | Find notes | v1.0 |", "REQ-001 is listed more than once"),
+    ("", "Requirements lists no requirement"),
+])
+def test_a_requirement_without_a_milestone_stops_the_lock(project, row, problem):
+    spec = re.sub(r"^\| REQ-001 .*\n", row + "\n" if row else "", filled_spec(), flags=re.M)
+    said(locked(project, spec), 1, problem)
+
+
+def test_removing_the_requirements_table_does_not_avoid_the_check(project):
+    spec = re.sub(r"### Requirements\n.*?(?=\n### )", "", filled_spec(), flags=re.S)
+    template = project.root / "orchestration/system-spec-template.md"
+    template.write_text(re.sub(r"### Requirements\n.*?(?=\n### )", "", template.read_text(encoding="utf-8"), flags=re.S),
+                        encoding="utf-8")
+    said(locked(project, spec), 1, "Requirements lists no requirement")
+
+
+# ---- story points -----------------------------------------------------------
+
+@pytest.mark.parametrize("old, new, problem", [
+    ("**Story Points**: 3\n", "", "US-001 has no Story Points"),
+    ("**Story Points**: 3", "**Story Points**: 4", "Story Points '4' must be one of 1, 2, 3, 5, 8, 13, 21"),
+    ("**Story Points**: 3", "**Story Points**: 3\n**Story Points**: 5", "Story Points is given more than once"),
+    ("**Requirement**: REQ-001\n", "", "US-001 has no Requirement"),
+    ("REQ-001", "REQ-009", "REQ-009 is not in the spec's Requirements table"),
+    ("- AC1: Given", "- Given", "acceptance criterion needs an ID such as AC1"),
+    ("- AC2:", "- AC1:", "AC1 is listed more than once"),
+    ("### US-001: Save a note", "### Save a note", "US-001 is not in docs/product/user_stories.md"),
+])
+def test_work_on_an_incomplete_story_is_refused(building, old, new, problem):
+    building.write(STORIES, STORY.replace(old, new))
+    building.commit()
+    said(building.assisted(), 2, problem)
+    assert not list((building.root / RUNS).glob("*TASK-901*"))
+
+
+def test_a_story_whose_requirement_lost_its_milestone_is_refused(building):
+    building.write(SPEC, re.sub(r"^\| REQ-001 .*", "| REQ-001 | Save notes | |", filled_spec(), flags=re.M))
+    building.commit()
+    said(building.assisted(), 2, "REQ-001 has no Target Milestone")
+
+
+def test_build_work_must_name_its_story(building):
+    task = {k: v for k, v in BUILD.items() if k != "Story ID"}
+    building.board(task)
+    said(building.assisted(), 2, "TASK-901 is build work but has no Story ID")
+    building.board({**task, "Story ID": "None: sets up the build server"})
+    said(building.assisted(), 0, "NEXT GOVERNED FACTORY TASK: TASK-901")
+
+
+def test_a_story_id_that_cannot_be_read_is_refused(building):
+    building.board({**BUILD, "Story ID": "the notes one"})
+    said(building.assisted(), 2, "Story ID 'the notes one' must be US-001 or None: <reason>")
+
+
+def test_the_user_story_agent_cannot_finish_with_a_story_missing_points(project):
+    project.write(SPEC, filled_spec())
+    project.board({"Owner Agent": "User Story BA", "Evidence Required": f"`{STORIES}`"})
+    body = finish("TASK-901", STORIES, STORY.replace("**Story Points**: 3\n", ""))
+    said(project.shell(body), 3, "US-001 has no Story Points")
+    assert project.result()["outcome"] == "violation: user stories incomplete"
+    project.set_status("TASK-901", "Ready")
+    project.commit()
+    said(project.shell(finish("TASK-901", STORIES, STORY)), 0)
+
+
+def test_a_project_made_before_story_tracking_keeps_working(building):
+    marker = building.root / ".governance/story-tracking.md"
+    marker.unlink()
+    building.write(STORIES, "# Stories\n\nAs an operator, I want to save a note.\n")
+    spec = re.sub(r"### Requirements\n.*?(?=\n### )", "### Requirements\n\n- Notes are saved.\n", filled_spec(), flags=re.S)
+    said(locked(building, spec), 0)
+    building.board({k: v for k, v in BUILD.items() if k != "Story ID"})
+    said(building.shell(BUILD_DONE), 0)
+    # The operator can turn it on later, and approvals already given stay valid.
+    marker.touch()
+    building.board({k: v for k, v in BUILD.items() if k != "Story ID"})
+    said(building.shell(BUILD_DONE), 2, "TASK-901 is build work but has no Story ID")
+
+
+# ---- acceptance -------------------------------------------------------------
+
+def test_an_accepted_story_shows_its_start_acceptance_and_time_per_point(building):
+    said(building.shell(BUILD_DONE), 0)
+    building.commit()
+    said(building.shell(finish("TASK-902", CHECKED, ACCEPTED)), 0, "US-001 accepted")
+    first, last = (json.loads(p.read_text(encoding="utf-8")) for p in sorted((building.root / RUNS).glob("*-result.json")))
+    assert first["story"] == {"id": "US-001"}
+    story = last["story"]
+    assert (story["id"], story["requirement"], story["points"]) == ("US-001", "REQ-001", 3)
+    assert story["started_at_utc"] == first["dispatched_at_utc"]
+    assert story["accepted_at_utc"] >= story["started_at_utc"]
+    assert story["elapsed_seconds"] >= 0
+    metrics = json.loads(building.tool("factory_metrics").stdout)["stories"]
+    assert metrics["accepted"] == [story]
+    assert metrics["not_accepted"] == []
+    assert metrics["points_accepted"] == 3
+    assert metrics["hours_per_point"] == round(story["elapsed_seconds"] / 3600 / 3, 2)
+
+
+@pytest.mark.parametrize("record, problem", [
+    (ACCEPTED.replace("Tests: Passed", "Tests: Failed"), "its tests are not recorded as Passed"),
+    (ACCEPTED.replace("- Tests: Passed\n", ""), "its tests are not recorded as Passed"),
+    (ACCEPTED.replace("AC2: Confirmed", "AC2: Not confirmed"), "AC2 is not Confirmed"),
+    (ACCEPTED.replace("AC2: Confirmed (tests/test_notes.py)", "AC2: Confirmed except for spaces"), "AC2 is not Confirmed"),
+    (ACCEPTED.replace("- AC2: Confirmed (tests/test_notes.py)\n", ""), "AC2 is not Confirmed"),
+    (ACCEPTED + "- AC1: Failed\n", "AC1 is not Confirmed"),
+    (ACCEPTED.replace("US-001", "US-002"), "no '## Story acceptance: US-001' section"),
+    (ACCEPTED + "\n" + ACCEPTED.replace("AC1: Confirmed", "AC1: Failed"), "AC1 is not Confirmed"),
+    ("```\n" + ACCEPTED + "```\n", "no '## Story acceptance: US-001' section"),
+])
+def test_a_failed_test_or_unconfirmed_criterion_is_not_accepted(building, record, problem):
+    said(building.shell(BUILD_DONE), 0)
+    building.commit()
+    said(building.shell(finish("TASK-902", CHECKED, record)), 3, problem)
+    result = building.result()
+    assert result["outcome"] == "violation: story not accepted"
+    assert result["story"] == {"id": "US-001"}
+    metrics = json.loads(building.tool("factory_metrics").stdout)["stories"]
+    assert (metrics["accepted"], metrics["not_accepted"]) == ([], ["US-001"])
+
+
+def test_a_story_with_unfinished_work_is_not_accepted(building):
+    building.board({**CHECK, "Dependencies": "None"}, BUILD)
+    said(building.shell(finish("TASK-902", CHECKED, ACCEPTED)), 3, "TASK-901 is Ready")
+    assert building.result()["outcome"] == "violation: story not accepted"
+
+
+def test_the_checking_agent_cannot_drop_a_criterion(building):
+    said(building.shell(BUILD_DONE), 0)
+    building.commit()
+    fewer = STORY.replace("- AC2: Given an empty note, when I save it, then it is refused.\n", "")
+    body = finish("TASK-902", CHECKED, ACCEPTED.replace("- AC2: Confirmed (tests/test_notes.py)\n", ""),
+                  f"write({STORIES!r}, {fewer!r})")
+    said(building.shell(body), 3, "changed docs/product/user_stories.md")
+    assert "accepted_at_utc" not in building.result()["story"]
+
+
+def test_an_old_confirmation_does_not_accept_reworked_software(building):
+    said(building.shell(BUILD_DONE), 0)
+    building.commit()
+    said(building.shell(finish("TASK-902", CHECKED, ACCEPTED)), 0)
+    building.set_status("TASK-901", "Ready")
+    building.set_status("TASK-902", "Ready")
+    building.commit()
+    said(building.shell(finish("TASK-901", BUILT, "reworked\n")), 0)
+    metrics = json.loads(building.tool("factory_metrics").stdout)["stories"]
+    assert (metrics["accepted"], metrics["not_accepted"]) == ([], ["US-001"])
+    building.commit()
+    said(building.shell(finish("TASK-902", CHECKED, "Looked again.\n\n" + ACCEPTED)), 3, "was used by an earlier run")
+    building.set_status("TASK-902", "Ready")
+    building.commit()
+    again = ACCEPTED + "\n" + ACCEPTED.replace("AC1: Confirmed", "AC1: Confirmed (run 2)")
+    said(building.shell(finish("TASK-902", CHECKED, again)), 0, "US-001 accepted")
+
+
+def test_assisted_work_is_accepted_the_same_way(building):
+    said(building.assisted(), 0)
+    building.write(BUILT)
+    building.set_status("TASK-901", "Done")
+    said(building.assisted(), 0, "## Story acceptance: US-001")  # the QA packet says what to record
+    building.write(CHECKED, ACCEPTED)
+    building.set_status("TASK-902", "Done")
+    said(building.tool("governed_factory", "--check"), 0, "US-001 accepted")
+    assert building.result()["story"]["points"] == 3
+
+
+def test_the_operator_may_correct_a_story_while_it_is_open(building):
+    said(building.assisted(), 0)
+    building.write(STORIES, STORY.replace("Points**: 3", "Points**: 5"))
+    building.commit()
+    building.write(BUILT)
+    building.set_status("TASK-901", "Done")
+    said(building.tool("governed_factory", "--check"), 0)
