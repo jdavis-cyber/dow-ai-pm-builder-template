@@ -384,7 +384,7 @@
 - API/application vulnerability allowing data extraction
 
 **Immediate Response (First 30 minutes):**
-1. **Confirm Breach:** Verify unauthorized access/disclosure occurred
+1. **Treat a Suspected Breach as a Breach:** Check what happened, and do not wait for proof before reporting
 2. **Stop Ongoing Exposure:** Block access immediately; remove exposed data if possible
 3. **Preserve Evidence:** Capture access logs, timestamps, data accessed, breach scope
 4. **Contain Blast Radius:** Limit who has access to findings during investigation
@@ -407,12 +407,12 @@
 
 **Recovery:**
 - Forensic Analysis: Determine exactly what occurred; preserve evidence for potential prosecution
-- Notification: If required by regulation, prepare and send notifications to affected individuals
+- Notification: Tell affected individuals only as `data-governance-documentation.md` section 5.8 says, because the agency decides who tells them
 - Credit Monitoring: If financial data affected, offer credit monitoring services
 - Root Cause Remediation: Implement controls preventing similar breach
 - Documentation: Log incident in MEMORY.md; update risk register
 
-**Escalation Path:** Privacy breach confirmed → Immediate escalation to Chief Information Security Officer and Chief Privacy Officer → Notify Legal for regulatory compliance assessment → Consider Law Enforcement notification if criminal activity → Notification as set out in `data-governance-documentation.md` section 5.8
+**Escalation Path:** Privacy breach suspected or confirmed → Immediate escalation to Chief Information Security Officer and Chief Privacy Officer → Notify Legal for regulatory compliance assessment → Consider Law Enforcement notification if criminal activity → Notification as set out in `data-governance-documentation.md` section 5.8
 
 ---
 

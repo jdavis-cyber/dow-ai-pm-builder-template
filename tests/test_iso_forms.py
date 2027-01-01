@@ -308,8 +308,8 @@ CONTROLS = {'42001': {**SECTIONS_42001, **ISO_42001}, '27001': ISO_27001,
             '27701': {'A.1': 'PII controllers', 'A.2': 'PII processors', 'A.3': 'PII controllers and PII processors', **ISO_27701},
             '9001': {}}
 YEARS = {'42001': '2023', '27001': '2022', '27701': '2025', '9001': '2026'}
-CITED = re.compile(r'\s*(?:(?:,|/|;|&|and|to|through|-)\s*)*(?:Annex A\s+)?(?P<clause>Clauses?\s+)?'
-                   r'(?P<number>A\.\d+(?:\.\d+)*|\d+(?:\.\d+)+|(?<=Clause )\d+|(?<=Clauses )\d+|(?<=\d-)\d+)(?![\w%])'
+CITED = re.compile(r'\s*(?:(?:,|/|;|&|and|to|through|-)\s*)*(?:Annex\s+(?=A\.)|Annex A[\s.]+|controls?\s+|\((?=A\.))?(?P<clause>[Cc]lauses?\s+)?'
+                   r'(?P<number>A\.\d+(?:\.\d+)*|\d+(?:\.\d+)+|(?<=lause )\d+|(?<=lauses )\d+|(?<=\d-)\d+)(?![\w%])'
                    r'(?:\*\*)?(?:\s*\((?P<title>[^)]*)\))?')
 
 
@@ -324,7 +324,7 @@ def citations(text):
             while cited := CITED.match(line, at):
                 number = cited['number']
                 clause = bool(cited['clause']) or (clause and not number.startswith('A.'))
-                many = cited['clause'] == 'Clauses ' or line[cited.start('number') - 1] == '-'
+                many = (cited['clause'] or '').lower() == 'clauses ' or line[cited.start('number') - 1] == '-'
                 # In 42001 and 9001 a bare number is a clause. In 27001 it is a control.
                 kind = 'clause' if clause or (standard != '27001' and not number.startswith('A.')) else 'control'
                 yield standard, kind, number, None if many else cited['title']
@@ -427,11 +427,13 @@ class IsoFormTests(unittest.TestCase):
                       'ISO 42001 A.7 (Monitoring & Measurement)', 'ISO 42001 A.6.1 (Fairness & Bias Assessment)',
                       'ISO 42001 A.7.5, A.9.9', 'ISO 42001 deployment controls (A.13)', 'ISO 42001 Clause 12.9', 'ISO 42001 Clause 9.1 (Management review)',
                       'ISO 27001 5.12 (Data Governance)', 'ISO 27001 5.99', 'ISO 27001 A.12.4', 'ISO 27001:2022 5.12 (Wrong)',
-                      'ISO 27001 5.24, 5.77', 'ISO 27701 A.9.9', 'ISO 27701:2019', 'ISO 9001 Clause 8.9']:
+                      'ISO 27001 5.24, 5.77', 'ISO 27701 A.9.9', 'ISO 27701:2019', 'ISO 9001 Clause 8.9',
+                      'ISO 27001 control 5.99', 'ISO/IEC 27001:2022 Annex A.5.99', 'ISO 27001 Annex A 5.99', 'ISO 27701 (A.9.9)',
+                      'ISO 42001 clause 12.9', 'ISO 9001 clause 8.99', 'ISO 42001 clauses 3-6']:
             with self.subTest(citation=wrong):
                 self.assertNotEqual(bad_citations(wrong), [])
         for right in ['ISO 42001 A.8.4 (Communication of incidents), Clause 10.2', 'ISO 42001 A.4.3, A.7.2 to A.7.6',
-                      'ISO 27001 5.24, 5.26', 'ISO 27001 Clause 6.1.3', 'ISO/IEC 42001, 27001 and 27701',
+                      'ISO 27001 5.24, 5.26', 'ISO 27001 Annex A 5.24', 'ISO 27701 (A.3.27)', 'ISO 27001 Clause 6.1.3', 'ISO/IEC 42001, 27001 and 27701',
                       'ISO 42001 Clauses 4-6 (Context, Leadership, Planning)', 'ISO 42001 Clause 4.3/5.1', 'ISO 9001 Clause 8.5.3']:
             with self.subTest(citation=right):
                 self.assertEqual(bad_citations(right), [])
@@ -450,10 +452,30 @@ class IsoFormTests(unittest.TestCase):
         """Gate 1 asks for these forms, so the board must give someone the job of filling them in."""
         for board in ['orchestration/tasks.md', 'orchestration/task-board-template.md']:
             text = (ROOT / board).read_text(encoding='utf-8')
-            task = text[text.index('#### TASK-012'):text.index('#### TASK-013')]
-            for form in [*SOA, 'ai-impact-assessment.md']:
+            task = text[text.index('#### TASK-011'):text.index('#### TASK-012')]
+            self.assertIn('**Owner Agent**: Program Analyst', task)  # the officer who reviews the forms must not write them
+            for form in [*SOA, 'ai-impact-assessment.md', 'risk-register.md']:
                 self.assertIn(f'directives/templates/{form}', task)
                 self.assertIn(f'`docs/product/{form}`', task)
+
+    def test_cited_sections_cover_what_they_are_cited_for(self):
+        """A heading can exist while its section says nothing about the control that points to it."""
+        needed = {
+            ('data-governance-documentation.md', '7.2 Disposal Procedures'): ['Temporary Files', 'Return or Transfer'],
+            ('data-governance-documentation.md', '1. Data Inventory'): ['Labels:', 'Name the provider in Reason'],
+            ('operational-monitoring-plan.md', '4.4 Operational Metrics'): ['**Capacity**'],
+            ('governance-scope-statement.md', '4.2 Governance Roles & Project Team'): ['Outside developer or subcontractor'],
+            ('../../orchestration/system-spec-template.md', 'Technology Stack'): ['**Environments**'],
+            ('statement-of-applicability.md', '3. Control Applicability Matrix - ISO/IEC 42001:2023 Annex A'): ['**Why it applies**'],
+            ('statement-of-applicability-iso27001.md', '2. Controls'): ['**Why it applies**', 'not fully in place'],
+            ('statement-of-applicability-iso27701.md', '2. Role'): ['**Why it applies**', 'overrides the Yes'],
+        }
+        for (form, heading), lines in needed.items():
+            section = re.search(rf'^(#+) {re.escape(heading)}$(.*?)(?=^#+ |\Z)', self.read(form), re.M | re.S)
+            self.assertIsNotNone(section, f'{form}: {heading}')
+            for line in lines:
+                with self.subTest(form=form, needs=line):
+                    self.assertIn(line, section[2])
 
     def test_the_gate_review_has_a_line_for_the_security_officer(self):
         self.assertRegex(self.read('phase-gate-review.md'),

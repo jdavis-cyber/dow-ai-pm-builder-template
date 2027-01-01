@@ -628,6 +628,7 @@ Gate Review Index
 |------|------|-----------|------|--------|
 | Gate Review Facilitator | [Name] | [Signature] | [YYYY-MM-DD] | [Approved/Other] |
 | Project Sponsor | [Name] | [Signature] | [YYYY-MM-DD] | [Approved/Other] |
+| Security & Compliance Officer | [Name] | [Signature] | [YYYY-MM-DD] | [Approved/Other] |
 
 ---
 

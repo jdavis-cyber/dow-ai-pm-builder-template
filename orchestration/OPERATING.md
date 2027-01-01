@@ -41,7 +41,9 @@ An approval signed on a branch is the newest one. Merge that branch before runni
 3. Review `.governance/gate_state.json`, then run `python3 automation/gatekeeper.py sign`.
 4. For each gate already marked `Done`, run `approve-gate` with its decision record (see Gates below), and
    `approve-plan` for each approved plan.
-5. Commit, then run the factory. If it says a finished task's evidence is gone, restore the file or correct that
+5. If Gate 1 is not decided yet, also copy TASK-011 and TASK-012 from the new project's `orchestration/tasks.md`, because Gate 1 asks
+   for the forms they produce.
+6. Commit, then run the factory. If it says a finished task's evidence is gone, restore the file or correct that
    task's Evidence Required.
 
 ## The loop
@@ -105,8 +107,11 @@ a block stops the factory. A task you did yourself, without the factory, has no 
 
 ## Gates
 
-The factory stops at a task whose Gate Impact is `advances gate`. Record the decision in the file the task
-names, then sign it:
+The factory stops at a task whose Gate Impact is `advances gate`. At that stop, copy the drafts you accept from
+`docs/product/` to the `.governance/` paths listed in
+`.governance/Phase_Gates/Gate1_BusinessUnderstanding/governance-scope-statement.md`, and commit them. Copied while a task
+is open, they count as a change made outside the task and stop the run. Then record the decision in the file the task
+names, and sign it:
 
 ```bash
 python3 automation/gatekeeper.py approve-gate TASK-014 \

@@ -538,7 +538,7 @@ Decision: Retrain Required?
 
 - **CSRMC Telemetry:** Continuous monitoring of system security and compliance posture via integrated telemetry
 - **NIST AI RMF MANAGE-4:** Continuous monitoring and feedback regarding AI system performance, effectiveness, and safety
-- **ISO 42001 A.6.2.6 (AI system operation and monitoring):** Monitoring, repairs, updates and support of the running AI system
+- **ISO 42001 A.6.2.6 (AI system operation and monitoring):** How the running AI system is watched, fixed and kept current
 - **ISO 42001 Clause 9.1 (Monitoring, measurement, analysis and evaluation):** General monitoring and measurement to ensure the management system operates effectively
 
 **End of Document**

@@ -20,7 +20,7 @@ Changed
   the customer if a marked item is lost, damaged or misused.
 - The ISO 42001 auditor files the Statement of Applicability in `.governance/Cross_Cutting/SoA/`, where Gate 1 looks for it.
 - The gate review and the evidence traceability record require the Security & Compliance Officer's review on every project.
-- TASK-012 drafts the three applicability forms and the AI impact assessment for Gate 1.
+- TASK-011 drafts the three applicability forms, the AI impact assessment and the risk register for Gate 1, and TASK-012 reviews them.
 - `TEMPLATE-INDEX.md` lists all 33 forms, and no longer cites OMB M-24-10, which was rescinded.
 
 Added
@@ -34,7 +34,7 @@ Not claimed yet: ISO 27001 controls 8.8 and 8.28 are marked Planned, and 5.3, 8.
 controls say "No form yet" until security scans, the application security plan and the software parts list are added.
 
 Existing projects keep the forms they were created with until someone follows the upgrade steps in `orchestration/OPERATING.md`,
-which copy `directives/`.
+which copy `directives/` and, before Gate 1, the two tasks that fill the forms in.
 
 ### Gate reviews ask only for forms that exist (KGS-1416)
 
