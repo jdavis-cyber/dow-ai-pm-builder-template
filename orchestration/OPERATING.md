@@ -108,7 +108,7 @@ a block stops the factory. A task you did yourself, without the factory, has no 
 ## Gates
 
 The factory stops at a task whose Gate Impact is `advances gate`. At Gate 1, first copy the drafts you accept
-from `docs/product/` and commit them. Copied while a task is open, they count as a change made outside the task and
+from `docs/product/`, creating a folder if it is missing, and commit them. Copied while a task is open, they count as a change made outside the task and
 stop the run.
 
 | Draft in `docs/product/` | Goes to |
@@ -118,6 +118,8 @@ stop the run.
 | `ai-impact-assessment.md` | `.governance/security-compliance/ISO42001_Annex_A/A.5_Impact_Assessment/` |
 | `mission-risk-profile.md` | `.governance/Phase_Gates/Gate1_BusinessUnderstanding/` |
 | `governance-scope-statement.md` | Stays in `docs/product/`. Fill its answers into the gate's own `governance-scope-statement.md`, which also lists where records are kept |
+
+At later gates, copy the drafts you accept the same way, at the stop, before you record the decision.
 
 Then record the decision in the file the task names, and sign it:
 

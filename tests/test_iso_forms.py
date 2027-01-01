@@ -310,7 +310,7 @@ CONTROLS = {'42001': {**SECTIONS_42001, **ISO_42001}, '27001': ISO_27001,
 YEARS = {'42001': '2023', '27001': '2022', '27701': '2025', '9001': '2026'}
 CITED = re.compile(r'\s*(?:(?:,|/|;|&|and|to|through|-)\s*)*(?:\(|\*\*|Annex\s+(?=A\.)|Annex A[\s.]+|[Cc]ontrols?\s+)*(?P<clause>[Cc]lauses?\s+)?'
                    r'(?P<number>A\.\d+(?:\.\d+)*|\d+(?:\.\d+)+|(?<=lause )\d+|(?<=lauses )\d+|(?<=\d-)\d+)(?![\w%])'
-                   r'(?:\*\*)?(?:\s*\((?P<title>[^)]*)\))?')
+                   r'(?:\*\*)?(?:\s*\((?P<title>[^)]*)\))?\)?')
 
 
 def citations(text):
@@ -429,7 +429,7 @@ class IsoFormTests(unittest.TestCase):
                       'ISO 27001 5.12 (Data Governance)', 'ISO 27001 5.99', 'ISO 27001 A.12.4', 'ISO 27001:2022 5.12 (Wrong)',
                       'ISO 27001 5.24, 5.77', 'ISO 27701 A.9.9', 'ISO 27701:2019', 'ISO 9001 Clause 8.9',
                       'ISO 27001 control 5.99', 'ISO/IEC 27001:2022 Annex A.5.99', 'ISO 27001 Annex A 5.99', 'ISO 27701 (A.9.9)',
-                      'ISO 27001 Control 5.99', 'ISO 27001 Annex A control 5.99', 'ISO 27001 (5.99)', 'ISO 27001 **5.99**',
+                      'ISO 27001 Control 5.99', 'ISO 27001 Annex A control 5.99', 'ISO 27001 (5.99)', 'ISO 27001 (5.24), 5.99', 'ISO 27701 (A.3.27), A.9.9', 'ISO 27001 **5.99**',
                       'ISO 42001 (Clause 12.9)', 'ISO 27701 Annex A (A.9.9)', 'ISO 42001 clause 12.9', 'ISO 9001 clause 8.99', 'ISO 42001 clauses 3-6']:
             with self.subTest(citation=wrong):
                 self.assertNotEqual(bad_citations(wrong), [])
@@ -528,8 +528,10 @@ class IsoFormTests(unittest.TestCase):
             self.assertIn(place, (ROOT / reader).read_text(encoding='utf-8'))
         guide = (ROOT / 'orchestration/OPERATING.md').read_text(encoding='utf-8')
         for folder in ['.governance/Cross_Cutting/SoA/', '.governance/Cross_Cutting/Risk_Register/',
-                       '.governance/security-compliance/ISO42001_Annex_A/A.5_Impact_Assessment/']:
+                       '.governance/security-compliance/ISO42001_Annex_A/A.5_Impact_Assessment/',
+                       '.governance/Phase_Gates/Gate1_BusinessUnderstanding/']:
             self.assertIn(f'| `{folder}` |', guide)
+        self.assertIn('| `governance-scope-statement.md` | Stays in `docs/product/`', guide)
 
     def test_security_officer_review_is_required_not_optional(self):
         for name in ['.governance/security-compliance/evidence-traceability.md',

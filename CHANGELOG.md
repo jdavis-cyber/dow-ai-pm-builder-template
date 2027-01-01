@@ -35,7 +35,8 @@ Not claimed yet: ISO 27001 controls 8.8 and 8.28 are marked Planned, and 5.3, 8.
 controls say "No form yet" until security scans, the application security plan and the software parts list are added.
 
 Existing projects keep the forms they were created with until someone follows the upgrade steps in `orchestration/OPERATING.md`,
-which copy `directives/` and, before Gate 1, the two tasks that fill the forms in.
+which copy `directives/` and, before Gate 1, the two tasks that fill the forms in. Those steps do not copy `subagents/`, so an
+upgraded project keeps its old ISO 42001 auditor.
 
 ### Gate reviews ask only for forms that exist (KGS-1416)
 
