@@ -186,7 +186,7 @@ its section of `orchestration/system_spec.md`.
 **Owner Agent**: Security & Compliance Officer  
 **Required Inputs**: TASK-010 and TASK-011 evidence; standards applicability record  
 **Dependencies**: TASK-010, TASK-011  
-**Acceptance Criteria**: Applicability is explicit; ISO 27701 remains Reference Needed / Not Authoritatively Mapped; product overlays are conditional; findings are listed for the Gate 1 package  
+**Acceptance Criteria**: Applicability is explicit; the ISO 27701 personal information question is answered with a reason; product overlays are conditional; findings are listed for the Gate 1 package  
 **Evidence Required**: `docs/verification/TASK-012/verify.md`  
 **Verification Command or Method**: Compliance review against `directives/factory-governance-scope.md`  
 **Handoff Target**: Scrum Master; Program Analyst  

@@ -7,8 +7,9 @@ This template applies governance to the AI-driven software factory itself. Every
 - CPMAI structures the lifecycle and discovery-first phase gates.
 - ISO/IEC 42001 frames the AI Management System target for factory behavior.
 - NIST AI RMF frames risk identification and trustworthiness evidence.
-- ISO/IEC 27001 is a crosswalk candidate when authoritative source clauses are supplied or confirmed.
-- ISO/IEC 27701 remains **Reference Needed / Not Authoritatively Mapped** until an authoritative reference is available.
+- ISO/IEC 27001 frames information security. Every project fills in its applicability form.
+- ISO/IEC 27701 frames privacy. It applies when the application handles personal information, which each project answers at Gate 1.
+- ISO 9001 is the company's own quality record. `directives/templates/standards-crosswalk-matrix.md` names the gate records that support it.
 
 ## Conditional Overlays
 

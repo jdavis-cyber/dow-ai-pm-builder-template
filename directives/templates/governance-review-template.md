@@ -524,7 +524,7 @@ List the topics anticipated for the next review:
 ## 12. Satisfies
 
 **Standards Alignment:**
-- ISO 42001:2024 Clause 9.3 (Review Process)
+- ISO/IEC 42001:2023 Clause 9.3 (Management review)
 - NIST AI RMF Function: GOVERN-1.5 (Communication)
 - CPMAI Phase: All phases (I-VI)
 

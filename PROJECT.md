@@ -13,7 +13,8 @@ This repo is the authoritative template package. Each generated project contains
 - Security & Compliance Officer is mandatory for every generated project.
 - 136 VoltAgent packages are specialization/capability packages mapped to accountable owners, not accountable peer agents.
 - Factory-governance evidence applies to the AI-driven production method itself.
-- ISO/IEC 27701 remains Reference Needed / Not Authoritatively Mapped until an authoritative reference is available.
+- Blank applicability forms list every ISO/IEC 42001, 27001 and 27701 control and who meets it. A control is claimed only with a record that proves it.
+- ISO/IEC 27701 applies when the application handles personal information. Each project answers that at Gate 1.
 - CMMC, FedRAMP, HIPAA, SOC 2, and similar frameworks are conditional product overlays, not universal baseline claims.
 
 ## Canonical Evidence Paths

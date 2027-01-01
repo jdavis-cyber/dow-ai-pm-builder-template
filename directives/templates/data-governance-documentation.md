@@ -11,7 +11,7 @@
 | Author/Agent | [Enter responsible AI agent or team name] |
 | Review Status | [Draft/In Review/Approved] |
 | Current Phase | Phase II - Data Understanding / Phase III - Data Preparation |
-| Applicable Standards | ISO 42001 Section A.4 (Data Resources), NIST AI RMF MAP-2 (Measure Data Quality & Usability), NIST SP 1270 (Guidance for AI Risk Management), GDPR, CCPA |
+| Applicable Standards | ISO 42001 A.4.3 (Data resources), A.7.2 to A.7.6, NIST AI RMF MAP-2 (Measure Data Quality & Usability), NIST SP 1270 (Guidance for AI Risk Management), ISO 9001 Clause 8.5.3, Privacy Act of 1974 |
 
 ---
 
@@ -19,13 +19,20 @@
 
 *Instructions: Catalog all datasets used for model development, training, validation, and production inference. For each dataset, document source, format, size, classification, and ownership. This inventory is foundational to all downstream governance.*
 
-| Dataset ID | Dataset Name | Data Source | Format | Size (Records / GB) | Classification | Owner | Steward | Access Controls | Creation Date | Last Updated | Notes |
-|------------|-------------|-----------|--------|-------------------|-----------------|-------|---------|-----------------|--------------|--------------|-------|
-| DS-001 | [e.g., Customer Transaction History] | [e.g., Production database; Oracle ERP] | [e.g., Structured; CSV/Parquet] | [e.g., 500M records / 450 GB] | [e.g., Confidential] | [e.g., CFO / Finance Director] | [e.g., Data Steward - Finance] | [e.g., RBAC: Finance team + Data Science read-only] | [Date] | [Date] | [e.g., PII present: customer names, IDs, payment info; GDPR Subject] |
-| DS-002 | [e.g., Product Catalog] | [e.g., Marketing database; Salesforce] | [e.g., Structured; JSON] | [e.g., 2M records / 5 GB] | [e.g., Internal] | [e.g., VP Marketing] | [e.g., Data Steward - Marketing] | [e.g., RBAC: Marketing + Data Science read-only] | [Date] | [Date] | [e.g., No PII; updates daily] |
-| DS-003 | [e.g., Third-party Demographic Data] | [e.g., DataCorp Inc. / commercial data provider] | [e.g., Structured; CSV] | [e.g., 50M records / 20 GB] | [e.g., Confidential - Third-party] | [e.g., Chief Data Officer] | [e.g., Data Steward - External Data] | [e.g., RBAC: Executive approval req'd; Data Science read-only after approval] | [Date] | [Date] | [e.g., Licensed from DataCorp; license expires 2026-12-31; geographic/use restrictions apply] |
-| DS-004 | [e.g., Historical Model Predictions] | [e.g., Model inference logs from production] | [e.g., Semi-structured; JSON Lines] | [e.g., 100M records / 50 GB] | [e.g., Internal] | [e.g., Chief AI Officer] | [e.g., AI Engineering Lead] | [e.g., RBAC: Data Science + Analytics read-only] | [Date] | [Date] | [e.g., Inference data for model performance tracking; 2 years retention] |
-| DS-005 | [e.g., External Market Data] | [e.g., Bloomberg, Reuters feeds] | [e.g., Semi-structured; JSON] | [e.g., Real-time streaming; ~10 TB/month] | [e.g., Internal] | [e.g., CIO / Chief Economist] | [e.g., Data Steward - Market Data] | [e.g., RBAC: Analytics + Risk teams] | [Date] | [Date] | [e.g., Real-time market data; licensed subscription; no retention beyond 90 days] |
+*Customer-owned: write Yes or No for every line, with the reason, such as the contract clause or who sent the item.*
+
+- **Yes** when the customer supplied the item, or the contract says it is theirs.
+- **Not clear**: write Yes until the customer confirms.
+- List customer documents, software, equipment and accounts too, not only datasets. Use the next free ID.
+- Gate 2 checks the mark and the reason. If a marked item is lost, damaged or misused, follow `incident-response-plan.md` section 6.2.
+
+| Dataset ID | Dataset Name | Data Source | Format | Size (Records / GB) | Classification | Owner | Customer-Owned | Reason | Steward | Access Controls | Creation Date | Last Updated | Notes |
+|------------|-------------|-----------|--------|-------------------|-----------------|-------|---|---|---------|-----------------|--------------|--------------|-------|
+| DS-001 | [e.g., Customer Transaction History] | [e.g., Production database; Oracle ERP] | [e.g., Structured; CSV/Parquet] | [e.g., 500M records / 450 GB] | [e.g., Confidential] | [e.g., CFO / Finance Director] | [e.g., No] | [e.g., Collected by our own system] | [e.g., Data Steward - Finance] | [e.g., RBAC: Finance team + Data Science read-only] | [Date] | [Date] | [e.g., PII present: customer names, IDs, payment info; GDPR Subject] |
+| DS-002 | [e.g., Product Catalog] | [e.g., Marketing database; Salesforce] | [e.g., Structured; JSON] | [e.g., 2M records / 5 GB] | [e.g., Internal] | [e.g., VP Marketing] | [e.g., No] | [e.g., Written by our own team] | [e.g., Data Steward - Marketing] | [e.g., RBAC: Marketing + Data Science read-only] | [Date] | [Date] | [e.g., No PII; updates daily] |
+| DS-003 | [e.g., Third-party Demographic Data] | [e.g., DataCorp Inc. / commercial data provider] | [e.g., Structured; CSV] | [e.g., 50M records / 20 GB] | [e.g., Confidential - Third-party] | [e.g., Chief Data Officer] | [e.g., No] | [e.g., Licensed from a data provider] | [e.g., Data Steward - External Data] | [e.g., RBAC: Executive approval req'd; Data Science read-only after approval] | [Date] | [Date] | [e.g., Licensed from DataCorp; license expires 2026-12-31; geographic/use restrictions apply] |
+| DS-004 | [e.g., Historical Model Predictions] | [e.g., Model inference logs from production] | [e.g., Semi-structured; JSON Lines] | [e.g., 100M records / 50 GB] | [e.g., Internal] | [e.g., Chief AI Officer] | [e.g., Yes] | [e.g., The contract says outputs belong to the customer] | [e.g., AI Engineering Lead] | [e.g., RBAC: Data Science + Analytics read-only] | [Date] | [Date] | [e.g., Inference data for model performance tracking; 2 years retention] |
+| DS-005 | [e.g., External Market Data] | [e.g., Bloomberg, Reuters feeds] | [e.g., Semi-structured; JSON] | [e.g., Real-time streaming; ~10 TB/month] | [e.g., Internal] | [e.g., CIO / Chief Economist] | [e.g., No] | [e.g., Paid subscription] | [e.g., Data Steward - Market Data] | [e.g., RBAC: Analytics + Risk teams] | [Date] | [Date] | [e.g., Real-time market data; licensed subscription; no retention beyond 90 days] |
 
 ---
 
@@ -189,78 +196,119 @@
 
 ## 5. Privacy Impact Assessment (PIA)
 
-*Instructions: Document PII inventory, legal basis for processing, consent mechanisms, and data protection measures. Fulfills GDPR Article 35 DPIA requirements.*
+*Instructions: Fill this in when `statement-of-applicability-iso27701.md` section 1 says the application handles personal information. If it does not, write "No personal information" here with the date of that answer. Written for US federal work: the Privacy Act of 1974 (5 U.S.C. 552a) and the privacy impact assessment in section 208 of the E-Government Act of 2002. The agency decides whether the records are a Privacy Act system of records. Ask the customer's privacy office, and have counsel confirm. The rows below are examples.*
 
-### 5.1 PII Inventory
+### 5.1 Personal Information Inventory
 
-| PII Category | Data Elements | Sensitivity | Location(s) | Retention Period | Legal Basis |
-|--------------|---------------|-------------|------------|-----------------|------------|
-| **Identity Information** | Customer name, customer ID, email address, phone number | High | DS-001, DS-007 (Customer Master), Production DB | 7 years (per tax requirement) + 2 additional years for dispute resolution | Legitimate business interest; Customer consent for marketing |
-| **Financial Information** | Account numbers, transaction amounts, payment method, credit card (last 4 only; full card not stored) | High | DS-001, Payment Processing System | Transaction history: 7 years; Payment methods: 3 years or until account closure | Legitimate business interest (payment processing); Legal obligation (tax, anti-fraud) |
-| **Behavioral/Transaction Data** | Purchase history, browsing history, product preferences, interaction timestamps | Medium | DS-001, DS-004, Analytics DB | 3 years for active customer; 2 years post-account closure | Legitimate business interest (analytics, personalization); Customer consent for personalization |
-| **Demographic Information** | Age, gender, income level, family status, geographic location | Medium | DS-001, DS-003 (Third-party), Customer Profile DB | 3 years (or until customer revokes consent) | Legitimate business interest (customer segmentation); Customer consent for profiling |
-| **Communication Preferences** | Email frequency, channel preference, opt-in/out status | Medium | Customer Preference DB | Duration of customer relationship + 1 year | Legitimate business interest; Customer consent (explicit) |
+*Instructions: One line for each kind of personal information. Include accounts, logs and anything typed into the application.*
 
-### 5.2 Legal Basis for Processing (GDPR)
+| Kind of Information | Data Elements | About Whom | Sensitivity | Location(s) | Dataset ID(s) | Retention Period | Why It Is Needed |
+|---------------------|---------------|------------|-------------|-------------|---------------|------------------|------------------|
+| [e.g., Identity] | [e.g., Name, work email, user ID] | [e.g., Users] | [e.g., Medium] | [e.g., Account database] | [DS-XXX] | [e.g., Account life plus 1 year] | [e.g., Sign-in and audit log] |
+| [e.g., Training record] | [e.g., Course, score, completion date] | [e.g., Students] | [e.g., High] | [e.g., Application database] | [DS-XXX] | [Per records schedule] | [e.g., Proof of completion] |
+| [e.g., Free text] | [e.g., Prompts and uploaded files that may contain personal details] | [e.g., Anyone mentioned] | [e.g., High] | [e.g., Prompt log] | [DS-XXX] | [e.g., 30 days] | [e.g., Troubleshooting] |
 
-| Data Processing Activity | Data Categories | Legal Basis | Justification | Consent Required? |
-|--------------------------|-----------------|------------|---------------|-----------------|
-| Transaction Processing | Identity, Financial | Contractual Necessity | Required to fulfill customer purchase & payment obligations | No (contractual) |
-| Regulatory Compliance (Tax, Anti-Fraud) | Identity, Financial | Legal Obligation | Required by tax law, anti-money laundering, fraud prevention | No (legal obligation) |
-| Analytics & Model Training (Product Recommendations) | Behavioral, Demographic | Legitimate Business Interest | Improve customer experience; no significant rights impact with appropriate safeguards | Consent (for profiling per GDPR Art. 22) |
-| Marketing Communications | Identity, Communication Preferences | Legitimate Business Interest + Consent | Promote products to existing customers; explicit opt-in required per CAN-SPAM | Yes (explicit consent) |
-| AI Model Development (Fair Lending, Anti-Discrimination) | Demographic, Financial, Behavioral | Legitimate Business Interest | Ensure model fairness; prevent discriminatory outcomes | Consent (for automated decision-making per GDPR Art. 22) |
+- **Social Security numbers collected?** [No / Yes, with the authority that allows it]
+- **Records of how people exercise First Amendment rights?** [No / Yes, with the authority that allows it. 5 U.S.C. 552a(e)(7)]
 
-### 5.3 Consent Mechanisms
+### 5.2 Who Decides How the Information Is Used
 
-| Data Processing | Consent Type | Consent Mechanism | Withdrawal Mechanism | Documentation |
-|-----------------|-------------|-------------------|-------------------|----|
-| Marketing Email Communications | Explicit Opt-in | Checkbox during account creation; email with confirmation link | One-click unsubscribe in every email; account preference center | Consent timestamp logged; audit trail maintained |
-| Behavioral Profiling for Recommendations | Explicit Opt-in | Separate consent screen during onboarding; in-account privacy settings | Account preference center; email support; DSAR process | Timestamp, opt-in status versioned |
-| Third-party Data Sharing (Analytics Partners) | Explicit Opt-in | Separate consent screen; annual re-consent | Account preference center; email to support | Consent records retained per data retention policy |
+| Question | Answer |
+|----------|--------|
+| Who decides why and how it is used? | [The customer / The company / Both, and for which data] |
+| Is it kept in a system of records, where records are found by a person's name or ID? (552a(a)(5)) | [Yes / No / The agency is deciding] |
+| If yes, does the contract apply the Privacy Act to the company? (552a(m)) | [Yes, contract clause / No / Not applicable] |
+| Where are the customer's instructions written? | [Contract, PWS section, agreement] |
+| Who at the customer answers privacy questions? | [Name, office, contact] |
 
-### 5.4 Anonymization & Pseudonymization Techniques
+When the customer decides, confirm each line:
 
-| PII Data Element | Current Technique | Technique Type | Reversibility | Compliance Level | When Applied |
-|-----------------|------------------|-----------------|---------------|-----------------|-------------|
-| Customer Name | Cryptographic hashing (SHA-256 with salt) | Pseudonymization | Irreversible (one-way hash) | GDPR pseudonymization requirement | Before loading to data warehouse |
-| Customer Email | Hashing (SHA-256 with salt); domain removed | Pseudonymization | Irreversible | GDPR pseudonymization requirement | Before loading to data warehouse |
-| Phone Number | Truncation (keep only area code + first digit) | Anonymization | Irreversible | Strong anonymization (re-identification unlikely) | For geographic analysis only |
-| Credit Card Number | Tokenization (store only last 4 digits; payment gateway holds full) | Tokenization | Irreversible | PCI DSS compliant | At all times (full card never stored) |
-| Birthdate | Age bucketing (18-25, 26-40, 41-60, 60+) | Generalization | Irreversible (cannot recover exact date) | Anonymization for age-based analytics | Only for fairness analysis (not stored per-record) |
-| IP Address | Hashing; last octet removed | Pseudonymization | Irreversible | GDPR pseudonymization | Web analytics only |
-| Location Data | Aggregation to city/county level (not street address) | Aggregation/Generalization | Irreversible (cannot recover exact address) | Anonymization for geographic analytics | Geographic analysis only |
+- [ ] The information is used only for what the customer asked for
+- [ ] It is not used for marketing, or to train a model, unless the customer and the people concerned agreed
+- [ ] The customer is told if an instruction seems to break the law
+- [ ] The customer gets what it needs to show it meets its own duties
 
-### 5.5 Data Protection Measures
+| Other Organization That Handles the Information | What It Does With It | Approved by the Customer [Y/N, date] | Agreement in Place | How the Customer Is Told of a Change |
+|-------------------------------------------------|----------------------|--------------------------------------|--------------------|--------------------------------------|
+| [e.g., Hosting provider] | [e.g., Stores the database] | [Y/N, date] | [Link] | [e.g., Written notice 30 days before] |
 
-| Protection Measure | Implementation | Scope | Owner | Verification |
-|-------------------|----------------|-------|-------|--------------|
-| **Encryption in Transit** | TLS 1.3 for all network transfers | All data movement between systems | Security Engineering | Monthly cipher suite audit; TLS version verification |
-| **Encryption at Rest** | AES-256 encryption; keys managed via AWS KMS | Data warehouse, backups, archives | Security Engineering | Quarterly key management audit |
-| **Access Controls** | RBAC; principle of least privilege; approval for data access | All data warehouses and databases | IAM Team | Quarterly access review; role re-certification |
-| **Data Minimization** | Collect only necessary fields; delete non-essential PII post-retention period | All data ingestion & retention | Data Steward | Annual retention policy review |
-| **Audit Logging** | Log all access to PII data; forward logs to SIEM | PII databases, data warehouse | Logging & SIEM | Real-time log monitoring; monthly access review |
-| **Database Activity Monitoring (DAM)** | SQL query auditing; alert on unusual access patterns | All PII databases | Security Operations | Real-time monitoring; quarterly report |
+### 5.3 Authority, Purpose & Notice
 
-### 5.6 Data Subject Rights (GDPR)
+| Use of the Information | Kind of Information | Purpose | Authority (statute, executive order or contract) | Notice Given | Choice Offered |
+|------------------------|---------------------|---------|--------------------------------------------------|--------------|----------------|
+| [e.g., Sign-in] | [e.g., Identity] | [e.g., Know who is using the system] | [Cite] | [Link to Privacy Act Statement] | [e.g., Required for access] |
+| [e.g., Improve the AI model] | [e.g., Free text] | [Purpose] | [Cite] | [Link] | [e.g., Opt in, can withdraw at any time] |
 
-| Right | Implementation | Process | SLA | Owner |
-|------|----------------|---------|-----|-------|
-| **Right of Access (Art. 15)** | Customer can request copy of their data | Submit request via privacy portal or email; response includes all personal data | 30 days | Privacy Officer |
-| **Right to Rectification (Art. 16)** | Customer can request correction of inaccurate data | Submit correction request; verified by customer service; updated in all systems | 30 days | Data Steward + Customer Service |
-| **Right to Erasure (Art. 17)** | Customer can request deletion ("right to be forgotten") | Submit deletion request; assess legal retention obligations; delete from operational systems; log deletion | 30 days | Privacy Officer + Data Steward |
-| **Right to Restrict Processing (Art. 18)** | Customer can restrict use of their data (e.g., for marketing) | Submit restriction request; flag account; pause marketing; continue operational processing | 15 days | Privacy Officer + Marketing |
-| **Right to Data Portability (Art. 20)** | Customer can request export of their data in machine-readable format | Generate structured export (CSV/JSON); verify identity; deliver securely | 30 days | Privacy Officer |
-| **Right to Object (Art. 21)** | Customer can object to processing (e.g., profiling, direct marketing) | Submit objection; flag account; cease objective processing; document objection | 15 days | Privacy Officer + Business Unit |
+- [ ] Only information that is relevant and necessary to the purpose is collected (552a(e)(1))
+- [ ] A Privacy Act Statement appears wherever people are asked for information. It gives the authority, the purpose, the routine uses and what happens if they don't answer (552a(e)(3))
+- [ ] The agency has published, or confirmed, a system of records notice that covers this use (552a(e)(4)): [Notice number / Not required, and why]
+- **Consent, where it is used**: [How it is asked for, recorded and withdrawn]
 
-### 5.7 Data Breach Notification Procedure
+### 5.4 De-identification & Masking
 
-- **Detection**: Automated alerts on unauthorized access attempts; breach detection monitoring
-- **Assessment**: Immediate assessment of breach scope, data affected, likelihood of harm
-- **Notification to DPA**: Notify supervisory authority within 72 hours (per GDPR Art. 33) if breach affects rights & freedoms
-- **Notification to Data Subjects**: Notify affected individuals without undue delay (per GDPR Art. 34) if high risk
-- **Documentation**: Record all breaches, communications, remedial actions in breach register
-- **Retention**: Breach records retained for 3 years minimum
+| Data Element | Technique | Can It Be Reversed? | By Whom | When Applied |
+|--------------|-----------|---------------------|---------|--------------|
+| [e.g., Name] | [e.g., Replaced with a random ID] | [e.g., Yes, with the key table] | [e.g., Data Steward] | [e.g., Before analysis] |
+| [e.g., Date of birth] | [e.g., Grouped into age bands] | [e.g., No] | [N/A] | [e.g., Before fairness testing] |
+| [e.g., Free text] | [e.g., Automated removal of names and numbers, sample checked by a person] | [e.g., No] | [N/A] | [e.g., Before storage] |
+
+- **When the work is finished**: [Deleted / De-identified, and how that is checked]
+
+### 5.5 Safeguards
+
+*Instructions: Describe the administrative, technical and physical safeguards (552a(e)(10)).*
+
+| Safeguard | How It Is Done | Scope | Owner | How It Is Checked |
+|-----------|----------------|-------|-------|-------------------|
+| **Encryption in transit** | [Protocol and version] | [All transfers] | [Role] | [Method, how often] |
+| **Encryption at rest** | [Method and key management] | [Databases, backups] | [Role] | [Method, how often] |
+| **Access control** | [Least privilege, sign-in method] | [Systems] | [Role] | [Access review, how often] |
+| **Logging** | [What is logged and where] | [Systems] | [Role] | [Review, how often] |
+| **Training** | [Privacy training for people with access] | [People] | [Role] | [Completion records] |
+| **Accuracy** | [How records used in decisions are kept correct, timely and complete (552a(e)(5))] | [Datasets] | [Role] | [Method, how often] |
+
+### 5.6 Individual Access & Amendment
+
+*Instructions: Under the Privacy Act the agency answers these requests. Say what this project does to help, and how fast it passes a request on.*
+
+| Request | What This Project Does | Passed On To | Time Limit | Owner |
+|---------|------------------------|--------------|------------|-------|
+| **See or get a copy of a record** (552a(d)(1)) | [Steps] | [Customer's privacy office] | [Days] | [Role] |
+| **Correct a record** (552a(d)(2)) | [Steps. The agency acknowledges a request within 10 working days] | [Customer's privacy office] | [Days] | [Role] |
+| **Ask for a review when a correction is refused** (552a(d)(3)) | [Steps] | [Customer's privacy office] | [Days] | [Role] |
+| **Object to a use, or withdraw consent** | [Steps, where choice was offered] | [Name] | [Days] | [Role] |
+| **Delete a record** | [Steps, where the records schedule allows it] | [Name] | [Days] | [Role] |
+
+### 5.7 Disclosure, Sharing & Transfer
+
+| Shared With | Information | Reason and Basis (552a(b)) | Inside or Outside the US | Accounting Kept (552a(c)) |
+|-------------|-------------|----------------------------|--------------------------|---------------------------|
+| [Organization] | [Kind] | [e.g., Need to know, routine use, written consent] | [Country] | [Link to the log] |
+
+- **What the log holds**: date, what was shared, why, and with whom. Agencies keep it for at least five years, or for the life of the record if that is longer.
+- **A demand for records, such as a subpoena**: [Goes to the customer and counsel before anything is released]
+- **Corrections**: [How people who received a record are told it was corrected]
+- **Matching with another agency's records**: [None / Written matching agreement (552a(o))]
+
+### 5.8 Breach Reporting
+
+- **What counts**: loss of control of personal information, or access by someone who is not allowed, on paper, by voice or electronically. Suspected counts too.
+- **First step**: follow `incident-response-plan.md` section 3.5.
+- **Who is told, and how fast**: [Customer contact and the time limit in the contract. If none is written, report as soon as the breach is suspected]
+- **For DoD work**: DoDM 5400.11, Volume 2 requires contractors to report a suspected or confirmed breach without unreasonable delay. The component reports it on DD Form 2959.
+- **Who tells the people affected**: [The agency decides. Say who supports it]
+- **Record**: [Where breaches, reports and fixes are logged]
+
+### 5.9 Assessment Result
+
+| Question | Answer |
+|----------|--------|
+| Is a formal PIA required for this system? | [Yes / No / The agency is deciding] |
+| Form used | [For DoD: DD Form 2930, under DoDI 5400.16] |
+| Privacy risks found | [Risk register IDs] |
+| Result | [Go ahead / Go ahead after the listed actions / Do not go ahead] |
+| Reviewed by | [Privacy official, Security & Compliance Officer] |
+| Next review | [YYYY-MM-DD, and before any new use or new kind of information] |
 
 ---
 
@@ -389,10 +437,10 @@ This Data Governance Documentation establishes the framework for responsible man
 | Role | Name | Signature | Date | Notes |
 |------|------|-----------|------|-------|
 | Chief Data Officer | [Name] | ________________ | ____/____/____ | Confirms data quality standards and governance |
-| Chief Privacy Officer | [Name] | ________________ | ____/____/____ | Confirms GDPR/CCPA compliance and PII handling |
+| Chief Privacy Officer | [Name] | ________________ | ____/____/____ | Confirms privacy requirements are met and personal information is handled correctly |
 | Chief AI Officer | [Name] | ________________ | ____/____/____ | Confirms fairness and ethical use principles |
 | AI Ethics Officer | [Name] | ________________ | ____/____/____ | Confirms bias assessment and mitigation measures |
-| Chief Compliance Officer | [Name] | ________________ | ____/____/____ | Confirms regulatory compliance (GDPR, CCPA, Fair Lending, etc.) |
+| Chief Compliance Officer | [Name] | ________________ | ____/____/____ | Confirms regulatory compliance |
 | General Counsel | [Name] | ________________ | ____/____/____ | Confirms legal basis for data processing |
 
 ---
@@ -406,4 +454,5 @@ This Data Governance Documentation establishes the framework for responsible man
 - Telemetry Configuration (telemetry-configuration.md)
 - Automated Evidence Package (automated-evidence-package.md)
 - AI Governance Framework (ai-governance-framework.md)
-- Privacy Impact Assessment (separate DPIA document if required)
+- Privacy Impact Assessment (separate agency form if required, such as DD Form 2930)
+- Statement of Applicability, ISO 27701 (statement-of-applicability-iso27701.md)

@@ -260,7 +260,7 @@
 
 ### ISO 42001 Alignment
 
-- **Satisfies: ISO 42001 Clause 6.1 (Planning)**
+- **Satisfies: ISO 42001 Clause 6.1 (Actions to address risks and opportunities)**
   - Section 2 (Mission Context) establishes planning context
   - Section 4 (Risk Assessment) supports risk identification requirements
   - Section 7 (Risk Tolerance) documents acceptance criteria

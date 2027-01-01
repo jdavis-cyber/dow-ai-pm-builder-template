@@ -11,7 +11,7 @@
 | **Author / Agent** | [Enter Name of Author or Incident Response Coordinator] |
 | **Status** | [Select: Draft / In Review / Approved / Published] |
 | **Compliance Phase** | Phase VI - Operationalization |
-| **Applicable Standards** | NIST SP 800-53 IR-1 through IR-10, NIST AI RMF MANAGE-4, ISO 42001 A.16 |
+| **Applicable Standards** | NIST SP 800-53 IR-1 through IR-10, NIST AI RMF MANAGE-4, ISO 42001 A.8.4, Clause 10.2 |
 
 ---
 
@@ -412,7 +412,7 @@
 - Root Cause Remediation: Implement controls preventing similar breach
 - Documentation: Log incident in MEMORY.md; update risk register
 
-**Escalation Path:** Privacy breach confirmed → Immediate escalation to Chief Information Security Officer and Chief Privacy Officer → Notify Legal for regulatory compliance assessment → Consider Law Enforcement notification if criminal activity → Customer notification per GDPR/CCPA requirements
+**Escalation Path:** Privacy breach confirmed → Immediate escalation to Chief Information Security Officer and Chief Privacy Officer → Notify Legal for regulatory compliance assessment → Consider Law Enforcement notification if criminal activity → Notification as set out in `data-governance-documentation.md` section 5.8
 
 ---
 
@@ -848,6 +848,8 @@ Owner: [Incident Commander name]
 - **Updates:** Every 1-2 hours during ongoing incident
 - **Resolution Notice:** Within 30 min of service restoration
 
+**Customer Property:** If an item marked customer-owned in `data-governance-documentation.md` section 1 is lost, damaged, misused or no longer usable, tell the customer and keep a record of what happened (ISO 9001 Clause 8.5.3).
+
 **Status Page:**
 - Public status page updated with major incidents
 - Start with incident reported; update every hour
@@ -855,7 +857,7 @@ Owner: [Incident Commander name]
 - Incident summary posted 24 hours later
 
 **Regulatory Communication:**
-- **Privacy Breach:** Must notify regulators within 30-60 days per GDPR/CCPA; Legal to coordinate
+- **Privacy Breach:** Follow `data-governance-documentation.md` section 5.8; Legal to coordinate any other notice the law requires
 - **Security Incident:** May need to notify if regulatory systems affected; Compliance to assess
 - **Service Disruption:** May need notification for critical infrastructure; Compliance to assess
 
@@ -1018,7 +1020,7 @@ We apologize for the disruption and appreciate your patience.
 
 - **NIST SP 800-53 IR-1 through IR-10:** Incident Response planning, detection, analysis, containment, eradication, recovery, and post-incident activities
 - **NIST AI RMF MANAGE-4:** Continuous monitoring and response to manage ongoing AI system security and operational risks
-- **ISO 42001 A.16:** Incident management and response procedures for AI management system
+- **ISO 42001 A.8.4 (Communication of incidents), Clause 10.2 (Nonconformity and corrective action):** Incident management and response procedures for AI management system
 
 ---
 

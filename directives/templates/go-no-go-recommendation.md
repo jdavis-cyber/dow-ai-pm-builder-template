@@ -388,6 +388,6 @@
 
 - **CPMAI Phase V Gate:** Pre-deployment readiness assessment and decision required per CPMAI Phase V requirements
 - **NIST AI RMF MANAGE-1:** Organizations manage, implement, and operationalize AI risk management—this recommendation confirms readiness to operationalize
-- **ISO 42001 Clause 8.1:** Organizations shall plan and implement the achievement of objectives—deployment authorization confirms planning readiness
+- **ISO 42001 Clause 8.1 (Operational planning and control), A.6.2.5 (AI system deployment):** Deployment authorization confirms that the deployment plan exists and its conditions are met before release
 
 **End of Document**

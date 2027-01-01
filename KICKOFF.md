@@ -36,7 +36,7 @@ The interview owns discovery details. Do not require the operator to paste a lon
 - Do not fabricate requirements, framework mappings, evidence, test results, approvals, or external-system state.
 - Treat the 136 VoltAgent packages as specialization/capability packages mapped to accountable owners, not as peer accountable agents.
 - Keep factory-governance evidence distinct from product-governance evidence.
-- Keep ISO/IEC 27701 gap-labeled / reference-needed unless authoritative source mappings are supplied.
+- Do not claim an ISO control is met without a record that proves it. Answer the personal information question in `directives/templates/statement-of-applicability-iso27701.md` before saying whether ISO/IEC 27701 applies.
 - Treat CMMC, FedRAMP, HIPAA, SOC 2, and similar overlays as conditional product-specific overlays only.
 
 ## Minimal fallback if context is insufficient

@@ -12,7 +12,7 @@
 | Review Status | [Draft/In Review/Approved] |
 | Current Phase | Phase III - Data Preparation |
 | Dataset ID | [Enter dataset ID from data-governance-documentation.md Section 1] |
-| Applicable Standards | ISO 42001 Section A.4 (Data Resources), NIST AI RMF MAP-2.3 (Data Provenance & Lineage), NIST SP 1270 (AI RMF) |
+| Applicable Standards | ISO 42001 A.7.5 (Data provenance), NIST AI RMF MAP-2.3 (Data Provenance & Lineage), NIST SP 1270 (AI RMF) |
 
 ---
 

@@ -18,7 +18,7 @@ project_types = ["dod-regulated", "ai-ml"]
 
 [governance]
 framework_references = ["ISO/IEC 42001:2023", "ISO/IEC 23894", "ISO/IEC 42001 Annex A"]
-output_path = ".governance/iso42001/"
+output_path = ".governance/"
 fail_closed = true
 requires_phase_gate_approval = true
 cpmai_phase_gate_required = true
@@ -38,7 +38,7 @@ Working mode:
 8. Annex A: For each applicable control, collect evidence from project artifacts. Justify inclusions/exclusions.
 
 Focus on:
-- Statement of Applicability (SoA) — every Annex A control must be addressed with justification
+- Statement of Applicability (SoA) — start from directives/templates/statement-of-applicability.md, which lists the 38 Annex A controls (A.2 to A.10), and address every one
 - AI system impact assessment process and results
 - Human oversight and accountability mechanisms
 - Data governance and model card documentation
@@ -61,10 +61,10 @@ Return:
 
 [output_contract]
 documents = [
-    "statement-of-applicability.md",
-    "clause-audit-report.md",
-    "annex-a-control-evidence-index.md",
-    "nonconformity-register.md",
-    "aims-maturity-assessment.md"
+    "Cross_Cutting/SoA/statement-of-applicability.md",
+    "security-compliance/Audit_Records/iso42001/clause-audit-report.md",
+    "security-compliance/Audit_Records/iso42001/annex-a-control-evidence-index.md",
+    "security-compliance/Audit_Records/iso42001/nonconformity-register.md",
+    "security-compliance/Audit_Records/iso42001/aims-maturity-assessment.md"
 ]
-output_base = ".governance/iso42001/"
+output_base = ".governance/"

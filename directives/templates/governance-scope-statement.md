@@ -114,6 +114,8 @@
 | Standard/Regulation | Full Name | Applicability | Key Requirements | Implementation Status | Owner |
 |-------------------|-----------|--------------|------------------|----------------------|-------|
 | ISO 42001 | AI Management System | [Fully/Partially/Not Applicable] | [Key clauses/sections that apply] | [Not Started/In Progress/Implemented] | [Role] |
+| ISO 27001 | Information Security Management System | [Fully/Partially/Not Applicable] | [Key clauses/sections that apply] | [Status] | [Role] |
+| ISO 27701 | Privacy Information Management System | [Applies when the application handles personal information] | [Key clauses/sections that apply] | [Status] | [Role] |
 | NIST AI RMF | NIST AI Risk Management Framework | [Fully/Partially/Not Applicable] | [Functions/categories that apply] | [Status] | [Role] |
 | NIST SP 800-53 | Security and Privacy Controls | [Fully/Partially/Not Applicable] | [Control families in scope] | [Status] | [Role] |
 | CPMAI | AI ML Maturity Framework | [Fully/Partially/Not Applicable] | [Phases/practices covered] | [Status] | [Role] |
@@ -139,6 +141,7 @@
 
 [Document applicable data protection regulations and privacy frameworks.]
 
+- [ ] Privacy Act of 1974 (US federal systems of records) - [Applicability statement]
 - [ ] GDPR (General Data Protection Regulation) - [Applicability statement]
 - [ ] CCPA (California Consumer Privacy Act) - [Applicability statement]
 - [ ] HIPAA (Health Insurance Portability and Accountability Act) - [Applicability statement]

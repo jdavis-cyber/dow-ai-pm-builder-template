@@ -12,7 +12,7 @@
 | Review Status | [Draft/In Review/Approved/Archived] |
 | Current Phase | Phase III - Data Preparation (or relevant phase) |
 | Project / System Name | [Enter AI system or project name] |
-| Applicable Standards | CSRMC Automated Evidence Package, ISO 42001 Clause 7.5 (Evidence of Conformance), NIST AI RMF (cross-cutting), NIST SP 800-53 CA-2 (System Assessment) |
+| Applicable Standards | CSRMC Automated Evidence Package, ISO 42001 Clause 7.5 (Documented information), NIST AI RMF (cross-cutting), NIST SP 800-53 CA-2 (System Assessment) |
 
 ---
 
@@ -55,7 +55,7 @@ This evidence package is organized by evidence category (Section 2) and then by 
 | Evidence ID | Evidence Category | Title | Description | Source Phase | Date Created | Created By | Storage Location | Access Level | Verification Status | Last Reviewed | Reviewer | Notes |
 |------------|-----------------|-------|-----------|--------------|-------------|-----------|-----------------|--------------|-----------------|---------------|--------|-------|
 | **EV-GOV-001** | Governance & Policy | AI Governance Framework | High-level policy and governance structure for AI systems; defines roles, responsibilities, decision rights | Phase I | [Date] | [Author] | `/directives/ai-governance-framework.md` | Internal | Approved | [Date] | Chief AI Officer | Aligns with ISO 42001 Clause 4-6 |
-| **EV-GOV-002** | Governance & Policy | Data Governance Documentation | Data inventory, quality assessment, lineage, privacy protections | Phase II | [Date] | Data Governance Team | `/directives/templates/data-governance-documentation.md` | Internal | Approved | [Date] | Chief Data Officer | Covers ISO 42001 A.4 |
+| **EV-GOV-002** | Governance & Policy | Data Governance Documentation | Data inventory, quality assessment, lineage, privacy protections | Phase II | [Date] | Data Governance Team | `/directives/templates/data-governance-documentation.md` | Internal | Approved | [Date] | Chief Data Officer | Covers ISO 42001 A.4.3, A.7.2 to A.7.6 |
 | **EV-GOV-003** | Governance & Policy | Telemetry Configuration | Monitoring strategy, metrics, alert thresholds, escalation procedures | Phase II | [Date] | Operations Team | `/directives/templates/telemetry-configuration.md` | Internal | Approved | [Date] | Chief Information Security Officer | Covers CSRMC Telemetry Configuration |
 | **EV-GOV-004** | Governance & Policy | Reciprocity & Inheritance Register | Control inheritance from shared infrastructure; reciprocal agreements with partners | Phase II | [Date] | Compliance Team | `/directives/templates/reciprocity-inheritance-register.md` | Internal | Approved | [Date] | Chief Compliance Officer | Covers CSRMC Reciprocity & Inheritance |
 | **EV-GOV-005** | Governance & Policy | Data Classification & Handling Policy | Policy defining data sensitivity levels, encryption requirements, access controls | Phase I | [Date] | Security Team | `/directives/policies/data-classification-policy.md` | Internal | Approved | [Date] | Chief Information Security Officer | Covers NIST SP 800-53 SC-28 |
@@ -67,24 +67,24 @@ This evidence package is organized by evidence category (Section 2) and then by 
 | **EV-SEC-005** | Risk & Security | Penetration Test Report | Third-party penetration testing results; remediation plan for findings | Phase V | [Date] | Third-party (e.g., CrowdStrike) | `/security/pentest-report-[system]-2025.pdf` | Confidential | Approved | [Date] | Chief Information Security Officer | Covers NIST SP 800-53 CA-8 |
 | **EV-SEC-006** | Risk & Security | Access Control Audit | Review of RBAC configuration; verification of least-privilege principle | Phase V | [Date] | Compliance & Security | `/security/access-control-audit-2025-Q1.pdf` | Confidential | Approved | [Date] | Chief Information Security Officer | Covers NIST SP 800-53 AC-2 to AC-6 |
 | **EV-SEC-007** | Risk & Security | Incident Log (Last 12 Months) | Log of detected security incidents; status and remediation | Phase VI, ongoing | [Date] | Security Operations Center | `/security/incident-logs/2024-2025-incidents.csv` | Confidential | Reviewed | [Date] | Chief Information Security Officer | Covers NIST SP 800-53 IR-4 |
-| **EV-DG-001** | Data Governance | Data Lineage Record (Complete) | Detailed per-dataset lineage; source, transformations, versions, chain of custody | Phase III | [Date] | Data Engineering | `/directives/templates/data-lineage-record.md` | Internal | Approved | [Date] | Chief Data Officer | Covers ISO 42001 A.4, NIST AI RMF MAP-2 |
+| **EV-DG-001** | Data Governance | Data Lineage Record (Complete) | Detailed per-dataset lineage; source, transformations, versions, chain of custody | Phase III | [Date] | Data Engineering | `/directives/templates/data-lineage-record.md` | Internal | Approved | [Date] | Chief Data Officer | Covers ISO 42001 A.7.5, NIST AI RMF MAP-2 |
 | **EV-DG-002** | Data Governance | Data Quality Assessment Report | Quality metrics (completeness, accuracy, consistency); remediation plans | Phase II | [Date] | Data Quality Team | `/data-governance/quality-assessment-2025-Q1.pdf` | Internal | Approved | [Date] | Chief Data Officer | Covers NIST AI RMF MAP-2.2 |
-| **EV-DG-003** | Data Governance | Privacy Impact Assessment (DPIA) | GDPR Article 35 DPIA; PII inventory; legal basis; mitigation measures | Phase II | [Date] | Privacy Officer | `/data-governance/DPIA-[system]-2025.pdf` | Confidential | Approved | [Date] | Chief Privacy Officer | Covers GDPR Art. 35, ISO 42001 A.4 |
+| **EV-DG-003** | Data Governance | Privacy Impact Assessment (PIA) | PII inventory; authority and purpose; safeguards; result | Phase II | [Date] | Privacy Officer | `/data-governance/DPIA-[system]-2025.pdf` | Confidential | Approved | [Date] | Chief Privacy Officer | Covers GDPR Art. 35, ISO 42001 A.5.4 |
 | **EV-DG-004** | Data Governance | Data Access Control Matrix | RBAC for data assets; approved access for each role | Phase II | [Date] | Data Steward | `/data-governance/access-control-matrix-2025.xlsx` | Internal | Approved | [Date] | Chief Data Officer | Covers NIST SP 800-53 AC-2, AC-3 |
 | **EV-DG-005** | Data Governance | Third-party Data Agreement | Contracts & licensing agreements for external datasets | Phase II | [Date] | Legal / Data Procurement | `/contracts/third-party-data-agreements-2025.pdf` | Confidential | Reviewed | [Date] | General Counsel | Covers data ownership & restrictions |
-| **EV-DG-006** | Data Governance | Bias & Fairness Assessment | Demographic analysis; bias identification; mitigation measures per dataset | Phase IV | [Date] | AI Ethics & Data Science | `/data-governance/bias-assessment-[system]-2025.pdf` | Internal | Approved | [Date] | AI Ethics Officer | Covers ISO 42001 A.6, NIST AI RMF MAP-1 |
+| **EV-DG-006** | Data Governance | Bias & Fairness Assessment | Demographic analysis; bias identification; mitigation measures per dataset | Phase IV | [Date] | AI Ethics & Data Science | `/data-governance/bias-assessment-[system]-2025.pdf` | Internal | Approved | [Date] | AI Ethics Officer | Covers ISO 42001 A.5.4, A.7.4, NIST AI RMF MAP-1 |
 | **EV-MD-001** | Model Development | Model Development Plan | Architecture, approach, data sources, success metrics | Phase IV | [Date] | Data Science Lead | `/model-development/model-plan-[system]-2025.md` | Internal | Approved | [Date] | Chief AI Officer | Covers NIST AI RMF DEVELOP & MAP |
-| **EV-MD-002** | Model Development | Model Card / Technical Report | Model documentation: inputs, outputs, performance, fairness, limitations | Phase IV | [Date] | Data Science Team | `/model-development/model-card-[system]-v1.0.md` | Internal | Approved | [Date] | Chief Data Officer | Covers ISO 42001 A.5, NIST AI RMF DEVELOP |
-| **EV-MD-003** | Model Development | Training Data Provenance Log | Training data sources, versions, preprocessing steps, reproducibility information | Phase IV | [Date] | Data Engineering | `/model-development/training-data-log-[system]-v1.0.md` | Internal | Approved | [Date] | Chief Data Officer | Covers ISO 42001 A.4 |
+| **EV-MD-002** | Model Development | Model Card / Technical Report | Model documentation: inputs, outputs, performance, fairness, limitations | Phase IV | [Date] | Data Science Team | `/model-development/model-card-[system]-v1.0.md` | Internal | Approved | [Date] | Chief Data Officer | Covers ISO 42001 A.6.2.7, NIST AI RMF DEVELOP |
+| **EV-MD-003** | Model Development | Training Data Provenance Log | Training data sources, versions, preprocessing steps, reproducibility information | Phase IV | [Date] | Data Engineering | `/model-development/training-data-log-[system]-v1.0.md` | Internal | Approved | [Date] | Chief Data Officer | Covers ISO 42001 A.7.3, A.7.5 |
 | **EV-MD-004** | Model Development | Model Validation Report | Testing results: accuracy, precision, recall, F1; validation methodology | Phase IV | [Date] | Data Science Team | `/model-development/validation-report-[system]-v1.0.pdf` | Internal | Approved | [Date] | Chief Data Officer | Covers NIST AI RMF MEASURE-1 |
-| **EV-MD-005** | Model Development | Fairness Testing Report | Fairness metrics testing; demographic parity, equalized odds, disparate impact analysis | Phase V | [Date] | AI Ethics & Data Science | `/model-development/fairness-testing-[system]-v1.0.pdf` | Internal | Approved | [Date] | AI Ethics Officer | Covers ISO 42001 A.6.1, NIST AI RMF MAP-1 |
-| **EV-MD-006** | Model Development | Explainability Analysis | Feature importance, LIME/SHAP analysis, model interpretability documentation | Phase V | [Date] | Data Science Team | `/model-development/explainability-analysis-[system]-v1.0.pdf` | Internal | Approved | [Date] | Chief Data Officer | Covers ISO 42001 A.6.1.2, NIST AI RMF GOVERN-2 |
+| **EV-MD-005** | Model Development | Fairness Testing Report | Fairness metrics testing; demographic parity, equalized odds, disparate impact analysis | Phase V | [Date] | AI Ethics & Data Science | `/model-development/fairness-testing-[system]-v1.0.pdf` | Internal | Approved | [Date] | AI Ethics Officer | Covers ISO 42001 A.6.2.4, A.5.4, NIST AI RMF MAP-1 |
+| **EV-MD-006** | Model Development | Explainability Analysis | Feature importance, LIME/SHAP analysis, model interpretability documentation | Phase V | [Date] | Data Science Team | `/model-development/explainability-analysis-[system]-v1.0.pdf` | Internal | Approved | [Date] | Chief Data Officer | Covers ISO 42001 A.6.2.7, A.8.2, NIST AI RMF GOVERN-2 |
 | **EV-MD-007** | Model Development | Code Review & Testing Report | Peer review documentation; unit test coverage; integration test results | Phase IV | [Date] | Engineering & QA | `/model-development/code-review-report-[system]-v1.0.pdf` | Internal | Passed QA | [Date] | Engineering Lead | Covers NIST SP 800-53 SI-7 |
 | **EV-OP-001** | Operational & Monitoring | Telemetry Baseline Report | Baseline performance metrics; model behavior baseline in production | Phase VI | [Date] | Operations & Data Science | `/monitoring/telemetry-baseline-[system]-2025-01.pdf` | Internal | Approved | [Date] | Chief Data Officer | Covers NIST AI RMF MEASURE-2 |
 | **EV-OP-002** | Operational & Monitoring | Monitoring Dashboard Screenshots | Evidence of active monitoring; alert configuration; metric collection | Phase VI, ongoing | [Date] | Operations | `/monitoring/dashboard-evidence-[system]-2025-03.pdf` | Internal | Current | [Date] | Operations Lead | Covers CSRMC Telemetry Configuration |
 | **EV-OP-003** | Operational & Monitoring | Alert & Incident Response Log | Alerts triggered in past 90 days; response actions; resolution documentation | Phase VI, ongoing | [Date] | Operations Center | `/monitoring/alert-incident-log-[system]-2025-Q1.csv` | Internal | Reviewed | [Date] | Operations Lead | Covers NIST SP 800-53 AU-6 |
 | **EV-OP-004** | Operational & Monitoring | Model Performance Trends Report | Performance metrics over time (90+ days); drift detection results; trend analysis | Phase VI, ongoing | [Date] | Data Science & Operations | `/monitoring/performance-trends-[system]-2025-Q1.pdf` | Internal | Approved | [Date] | Chief Data Officer | Covers NIST AI RMF MEASURE-2 |
-| **EV-OP-005** | Operational & Monitoring | Fairness Monitoring Report | Fairness metrics over time; drift in protected attribute distribution; bias alerts | Phase VI, ongoing | [Date] | AI Ethics & Data Science | `/monitoring/fairness-report-[system]-2025-Q1.pdf` | Internal | Approved | [Date] | AI Ethics Officer | Covers ISO 42001 A.7, NIST AI RMF MEASURE-2 |
+| **EV-OP-005** | Operational & Monitoring | Fairness Monitoring Report | Fairness metrics over time; drift in protected attribute distribution; bias alerts | Phase VI, ongoing | [Date] | AI Ethics & Data Science | `/monitoring/fairness-report-[system]-2025-Q1.pdf` | Internal | Approved | [Date] | AI Ethics Officer | Covers ISO 42001 A.6.2.6, NIST AI RMF MEASURE-2 |
 | **EV-OP-006** | Operational & Monitoring | Deployment, Change & Maintenance Log | Model versions deployed; deployment dates; rollback history; change approvals; completed maintenance | Phase VI, ongoing | [Date] | DevOps & Engineering | `/deployment/deployment-log-[system]-2025.csv` | Internal | Current | [Date] | Engineering Lead | Covers NIST SP 800-53 CM-3, CM-4 |
 | **EV-OP-007** | Operational & Monitoring | Security & Compliance Audit Log | Access logs; configuration changes; compliance checks; audit trail | Phase VI, ongoing | [Date] | Logging & SIEM | `/security/audit-log-[system]-2025-Q1.json` | Confidential | Reviewed | [Date] | Chief Information Security Officer | Covers NIST SP 800-53 AU-2 to AU-4 |
 | **EV-APP-001** | Gate Approvals & Decision Records | Requirements Review & Approval | Sign-off that requirements are complete and approved before development | Phase I | [Date] | Product Owner & Chief AI Officer | `/approvals/requirements-sign-off-[system]-2024-Q4.pdf` | Internal | Signed | [Date] | Chief Product Officer | Gate: Requirements → Design |
@@ -120,17 +120,17 @@ This category provides evidence that the organization has established governance
    - **Review Cycle**: Annual or upon material organizational change
 
 2. **Data Governance Documentation** (EV-GOV-002)
-   - **Standard Reference**: ISO 42001 A.4 (Data Resources), NIST AI RMF MAP-2 (Data Quality & Usability)
+   - **Standard Reference**: ISO 42001 A.4.3 (Data resources), A.7.2 (Data for development and enhancement of AI system), NIST AI RMF MAP-2 (Data Quality & Usability)
    - **Purpose**: Comprehensive data governance policy covering data inventory, ownership, quality standards, privacy protections
    - **Contents**: Data classification, retention policies, access controls, data stewardship roles, data quality standards
-   - **Compliance Satisfaction**: Demonstrates data governance per ISO 42001 A.4.1; data quality management per NIST AI RMF MAP-2
+   - **Compliance Satisfaction**: Demonstrates data governance per ISO 42001 A.7.2, A.7.4; data quality management per NIST AI RMF MAP-2
    - **Review Cycle**: Semi-annually
 
 3. **Telemetry Configuration** (EV-GOV-003)
    - **Standard Reference**: CSRMC Telemetry Configuration, NIST AI RMF MEASURE-2
    - **Purpose**: Monitoring and measurement policy defining metrics, collection methods, alert thresholds, escalation procedures
    - **Contents**: Metric definitions, collection frequencies, alert conditions, dashboard requirements, data retention
-   - **Compliance Satisfaction**: Demonstrates continuous monitoring per ISO 42001 A.7; monitoring strategy per CSRMC
+   - **Compliance Satisfaction**: Demonstrates continuous monitoring per ISO 42001 A.6.2.6, Clause 9.1; monitoring strategy per CSRMC
    - **Review Cycle**: Quarterly (metrics and thresholds reviewed per alert history)
 
 4. **Reciprocity & Inheritance Register** (EV-GOV-004)
@@ -141,17 +141,17 @@ This category provides evidence that the organization has established governance
    - **Review Cycle**: Semi-annually (controls re-validated per schedule in register)
 
 5. **Data Classification & Handling Policy** (EV-GOV-005)
-   - **Standard Reference**: NIST SP 800-53 SC-28 (Protection of Information at Rest), ISO 42001 A.4.1 (Data Governance)
+   - **Standard Reference**: NIST SP 800-53 SC-28 (Protection of Information at Rest), ISO 27001 5.12 (Classification of information), 8.24 (Use of cryptography)
    - **Purpose**: Policy defining data sensitivity levels and corresponding security controls
    - **Contents**: Classification levels (Public/Internal/Confidential/Restricted), encryption requirements per level, access control requirements
-   - **Compliance Satisfaction**: Demonstrates data protection controls per NIST SP 800-53 SC-28; data governance per ISO 42001 A.4
+   - **Compliance Satisfaction**: Demonstrates data protection controls per NIST SP 800-53 SC-28; data governance per ISO 27001 5.12, 8.24
    - **Review Cycle**: Annually or upon policy change
 
 6. **Incident Response Plan** (EV-GOV-006)
-   - **Standard Reference**: NIST SP 800-53 IR-1 to IR-6 (Incident Response), ISO 42001 A.8 (Operations)
+   - **Standard Reference**: NIST SP 800-53 IR-1 to IR-6 (Incident Response), ISO 42001 A.8.4 (Communication of incidents), ISO 27001 5.24 (Information security incident management planning and preparation), 5.26 (Response to information security incidents)
    - **Purpose**: Procedures for detecting, reporting, investigating, and remediating security incidents
    - **Contents**: Incident types, reporting procedures, escalation paths, investigation steps, remediation authority, post-incident review
-   - **Compliance Satisfaction**: Demonstrates incident response capability per NIST SP 800-53 IR-1; operational procedures per ISO 42001 A.8
+   - **Compliance Satisfaction**: Demonstrates incident response capability per NIST SP 800-53 IR-1; operational procedures per ISO 42001 A.8.4 and ISO 27001 5.24, 5.26
    - **Review Cycle**: Annually; updated upon incidents
 
 ---
@@ -161,7 +161,7 @@ This category provides evidence that the organization has established governance
 *Instructions: Evidence that risks have been identified, assessed, and mitigated; that security controls are implemented and tested.*
 
 ### Purpose
-This category provides evidence that security and risk management processes are implemented per NIST SP 800-53, ISO 42001 A.8, and DoD CSRMC. Evidence includes assessments, test results, and remediation documentation.
+This category provides evidence that security and risk management processes are implemented per NIST SP 800-53, ISO 42001 Clauses 8.2 and 8.3, and DoD CSRMC. Evidence includes assessments, test results, and remediation documentation.
 
 ### Included Evidence
 
@@ -243,34 +243,34 @@ This category provides evidence that security and risk management processes are 
 *Instructions: Evidence that data is properly inventoried, quality-assessed, and protected; that data lineage is documented; that privacy controls are implemented.*
 
 ### Purpose
-This category provides evidence that data governance processes per ISO 42001 A.4 and NIST AI RMF MAP-2 are functioning. Evidence includes data inventory, quality assessments, lineage documentation, and privacy protections.
+This category provides evidence that data governance processes per ISO 42001 A.7 and NIST AI RMF MAP-2 are functioning. Evidence includes data inventory, quality assessments, lineage documentation, and privacy protections.
 
 ### Included Evidence
 
 1. **Data Lineage Record (Complete)** (EV-DG-001)
-   - **Standard Reference**: ISO 42001 A.4 (Data Resources), NIST AI RMF MAP-2.3 (Data Provenance)
+   - **Standard Reference**: ISO 42001 A.7.5 (Data provenance), NIST AI RMF MAP-2.3 (Data Provenance)
    - **Purpose**: Detailed documentation of data origin, transformations, and versions for full traceability
    - **Coverage**: [All datasets used in model training and inference]
    - **Contents**: Source systems, transformation pipeline, version history, chain of custody, quality gates
-   - **Compliance Satisfaction**: Demonstrates data provenance and traceability per ISO 42001 A.4.2; data lineage per NIST AI RMF MAP-2.3
+   - **Compliance Satisfaction**: Demonstrates data provenance and traceability per ISO 42001 A.7.5; data lineage per NIST AI RMF MAP-2.3
    - **Review Cycle**: Updated as data changes; audited semi-annually
 
 2. **Data Quality Assessment Report** (EV-DG-002)
-   - **Standard Reference**: NIST AI RMF MAP-2.2 (Data Quality), ISO 42001 A.4 (Data Resources)
+   - **Standard Reference**: NIST AI RMF MAP-2.2 (Data Quality), ISO 42001 A.7.4 (Quality of data for AI systems)
    - **Purpose**: Evaluation of data quality across dimensions: completeness, accuracy, consistency, timeliness
    - **Assessment Period**: [Date range]
    - **Datasets Assessed**: [List of datasets]
    - **Quality Metrics**: [Completeness %, accuracy %, consistency %, timeliness hours]
    - **Overall Quality Score**: [e.g., 96/100]
    - **Issues Identified**: [Known quality issues and remediation plans]
-   - **Compliance Satisfaction**: Demonstrates data quality management per NIST AI RMF MAP-2.2; data governance per ISO 42001 A.4
+   - **Compliance Satisfaction**: Demonstrates data quality management per NIST AI RMF MAP-2.2; data governance per ISO 42001 A.7.4
    - **Review Cycle**: Quarterly or upon quality issues
 
-3. **Privacy Impact Assessment (DPIA)** (EV-DG-003)
-   - **Standard Reference**: GDPR Article 35 (Data Protection Impact Assessment), ISO 42001 A.4 (Data Resources)
+3. **Privacy Impact Assessment (PIA)** (EV-DG-003)
+   - **Standard Reference**: E-Government Act of 2002, section 208 (Privacy impact assessments), ISO 42001 A.5.4 (Assessing AI system impact on individuals or groups of individuals)
    - **Purpose**: Systematic assessment of privacy risks related to personal data processing
    - **Contents**: PII inventory, processing purposes, legal basis, recipient disclosure, privacy risks, mitigation measures
-   - **Compliance Satisfaction**: Demonstrates GDPR DPIA requirement per Art. 35; privacy governance per ISO 42001 A.4.3
+   - **Compliance Satisfaction**: Demonstrates the privacy impact assessment required by the E-Government Act, section 208; privacy governance per ISO 42001 A.5.4
    - **Review Cycle**: Annually or upon processing change
 
 4. **Data Access Control Matrix** (EV-DG-004)
@@ -281,20 +281,20 @@ This category provides evidence that data governance processes per ISO 42001 A.4
    - **Review Cycle**: Quarterly (access re-certified annually)
 
 5. **Third-party Data Agreements** (EV-DG-005)
-   - **Standard Reference**: ISO 42001 A.4.1 (Data Acquisition), Data governance best practice
+   - **Standard Reference**: ISO 42001 A.7.3 (Acquisition of data), Data governance best practice
    - **Purpose**: Contracts and licensing agreements governing external data sources
    - **Coverage**: [All external data sources]
    - **Key Terms**: [Use restrictions, retention periods, cost, liability, termination clauses]
-   - **Compliance Satisfaction**: Demonstrates control over data sourcing and usage rights per ISO 42001 A.4.1
+   - **Compliance Satisfaction**: Demonstrates control over data sourcing and usage rights per ISO 42001 A.7.3
    - **Review Cycle**: Upon contract renewal or change
 
 6. **Bias & Fairness Assessment** (EV-DG-006)
-   - **Standard Reference**: ISO 42001 A.6 (AI System Assessment), NIST AI RMF MAP-1.1 (Bias & Fairness Assessment)
+   - **Standard Reference**: ISO 42001 A.5.4, A.7.4, NIST AI RMF MAP-1.1 (Bias & Fairness Assessment)
    - **Purpose**: Demographic analysis identifying underrepresentation, bias, and fairness concerns in data
    - **Datasets Assessed**: [List of datasets]
    - **Demographic Analysis**: [Demographic distributions, underrepresentation gaps, bias risks]
    - **Mitigation Measures**: [Specific measures to address identified biases]
-   - **Compliance Satisfaction**: Demonstrates fairness assessment per ISO 42001 A.6.1; bias analysis per NIST AI RMF MAP-1.1
+   - **Compliance Satisfaction**: Demonstrates fairness assessment per ISO 42001 A.5.4, A.7.4; bias analysis per NIST AI RMF MAP-1.1
    - **Review Cycle**: Annually or when data significantly changes
 
 ---
@@ -304,67 +304,67 @@ This category provides evidence that data governance processes per ISO 42001 A.4
 *Instructions: Evidence that models are developed following documented processes, tested rigorously, and validated before deployment.*
 
 ### Purpose
-This category provides evidence that model development processes per NIST AI RMF DEVELOP and MEASURE-1, and ISO 42001 A.5, are properly followed. Evidence includes development plans, technical documentation, and test results.
+This category provides evidence that model development processes per NIST AI RMF DEVELOP and MEASURE-1, and ISO 42001 A.6, are properly followed. Evidence includes development plans, technical documentation, and test results.
 
 ### Included Evidence
 
 1. **Model Development Plan** (EV-MD-001)
-   - **Standard Reference**: NIST AI RMF DEVELOP, ISO 42001 A.5.1 (AI System Design)
+   - **Standard Reference**: NIST AI RMF DEVELOP, ISO 42001 A.6.1.3 (Processes for responsible AI system design and development)
    - **Purpose**: Documented plan for model development including approach, data, success criteria
    - **Contents**: Problem statement, approach, data sources, feature engineering plan, hyperparameters, success metrics, timeline
-   - **Compliance Satisfaction**: Demonstrates planned development per NIST AI RMF DEVELOP; system design per ISO 42001 A.5.1
+   - **Compliance Satisfaction**: Demonstrates planned development per NIST AI RMF DEVELOP; system design per ISO 42001 A.6.1.3, A.6.2.3
    - **Review Cycle**: Upon model update or retrain
 
 2. **Model Card / Technical Report** (EV-MD-002)
-   - **Standard Reference**: ISO 42001 A.5 (AI System Documentation), NIST AI RMF DEVELOP & MAP
+   - **Standard Reference**: ISO 42001 A.6.2.7 (AI system technical documentation), NIST AI RMF DEVELOP & MAP
    - **Purpose**: Comprehensive technical documentation of model characteristics, performance, and limitations
    - **Contents**: Model purpose, inputs, outputs, performance metrics, fairness assessment, training data, known limitations, recommendations for use
-   - **Compliance Satisfaction**: Demonstrates model documentation per ISO 42001 A.5; technical documentation per NIST AI RMF
+   - **Compliance Satisfaction**: Demonstrates model documentation per ISO 42001 A.6.2.7; technical documentation per NIST AI RMF
    - **Review Cycle**: Updated with each model version
 
 3. **Training Data Provenance Log** (EV-MD-003)
-   - **Standard Reference**: ISO 42001 A.4 (Data Resources), NIST AI RMF MAP-2.3 (Data Provenance)
+   - **Standard Reference**: ISO 42001 A.7.5 (Data provenance), NIST AI RMF MAP-2.3 (Data Provenance)
    - **Purpose**: Documentation of training data sources, preprocessing, and reproducibility
    - **Contents**: Data sources, versions, preprocessing steps, feature engineering, dataset size, date range, reproducibility information
-   - **Compliance Satisfaction**: Demonstrates training data documentation per ISO 42001 A.4.2; provenance per NIST AI RMF MAP-2.3
+   - **Compliance Satisfaction**: Demonstrates training data documentation per ISO 42001 A.7.5; provenance per NIST AI RMF MAP-2.3
    - **Review Cycle**: Per model version
 
 4. **Model Validation Report** (EV-MD-004)
-   - **Standard Reference**: NIST AI RMF MEASURE-1 (Model Validation), ISO 42001 A.5.2 (AI System Validation)
+   - **Standard Reference**: NIST AI RMF MEASURE-1 (Model Validation), ISO 42001 A.6.2.4 (AI system verification and validation)
    - **Purpose**: Testing and validation results showing model meets performance requirements
    - **Contents**: Test methodology, accuracy/precision/recall/F1 scores, AUC, confusion matrix, cross-validation results, performance on holdout test set
    - **Target Metrics**: [Model performance targets]
    - **Actual Results**: [Achieved performance metrics]
    - **Pass/Fail**: [Meets all targets or identifies remaining gaps]
-   - **Compliance Satisfaction**: Demonstrates model validation per NIST AI RMF MEASURE-1; system validation per ISO 42001 A.5.2
+   - **Compliance Satisfaction**: Demonstrates model validation per NIST AI RMF MEASURE-1; system validation per ISO 42001 A.6.2.4
    - **Review Cycle**: Per model version
 
 5. **Fairness Testing Report** (EV-MD-005)
-   - **Standard Reference**: ISO 42001 A.6.1 (Fairness & Bias Assessment), NIST AI RMF MAP-1.1 (Fairness Assessment)
+   - **Standard Reference**: ISO 42001 A.6.2.4, A.5.4, NIST AI RMF MAP-1.1 (Fairness Assessment)
    - **Purpose**: Testing and analysis demonstrating model does not exhibit unfair discriminatory outcomes
    - **Contents**: Fairness metrics (demographic parity, equalized odds, disparate impact), stratified performance analysis, mitigation effectiveness
    - **Fairness Thresholds**: [Acceptable gap limits per protected attribute]
    - **Results**: [Pass/fail for each fairness metric]
    - **Remediation**: [If thresholds not met, describe mitigation measures applied]
-   - **Compliance Satisfaction**: Demonstrates fairness testing per ISO 42001 A.6.1; fairness assessment per NIST AI RMF MAP-1.1
+   - **Compliance Satisfaction**: Demonstrates fairness testing per ISO 42001 A.6.2.4, A.5.4; fairness assessment per NIST AI RMF MAP-1.1
    - **Review Cycle**: Per model version
 
 6. **Explainability Analysis** (EV-MD-006)
-   - **Standard Reference**: ISO 42001 A.6.1.2 (Explainability & Interpretability), NIST AI RMF GOVERN-2 (AI System Explainability)
+   - **Standard Reference**: ISO 42001 A.6.2.7, A.8.2, NIST AI RMF GOVERN-2 (AI System Explainability)
    - **Purpose**: Analysis demonstrating model decisions can be explained to stakeholders
    - **Methods**: [LIME, SHAP, feature importance]
    - **Results**: [Feature importance rankings, example explanations for sample predictions]
-   - **Compliance Satisfaction**: Demonstrates model explainability per ISO 42001 A.6.1.2; interpretability per NIST AI RMF GOVERN-2
+   - **Compliance Satisfaction**: Demonstrates model explainability per ISO 42001 A.6.2.7, A.8.2; interpretability per NIST AI RMF GOVERN-2
    - **Review Cycle**: Per model version
 
 7. **Code Review & Testing Report** (EV-MD-007)
-   - **Standard Reference**: NIST SP 800-53 SI-7 (Software Development), ISO 42001 A.5 (System Development)
+   - **Standard Reference**: NIST SP 800-53 SI-7 (Software Development), ISO 42001 A.6.2.3 (Documentation of AI system design and development)
    - **Purpose**: Documentation of code peer review, unit test coverage, integration test results
    - **Code Review**: [Reviewers, comments, sign-off]
    - **Test Coverage**: [Unit test coverage %, integration test results, passing tests]
    - **Issues Found**: [Any defects, remediation]
    - **Sign-off**: [Ready for deployment or issues remain]
-   - **Compliance Satisfaction**: Demonstrates code quality per NIST SP 800-53 SI-7; development practices per ISO 42001 A.5
+   - **Compliance Satisfaction**: Demonstrates code quality per NIST SP 800-53 SI-7; development practices per ISO 42001 A.6.2.3
    - **Review Cycle**: Per code commit / model update
 
 ---
@@ -405,21 +405,21 @@ This category provides evidence that AI systems are continuously monitored per C
    - **Review Cycle**: Monthly
 
 4. **Model Performance Trends Report** (EV-OP-004)
-   - **Standard Reference**: NIST AI RMF MEASURE-2 (Ongoing Monitoring), ISO 42001 A.7 (Monitoring & Measurement)
+   - **Standard Reference**: NIST AI RMF MEASURE-2 (Ongoing Monitoring), ISO 42001 A.6.2.6 (AI system operation and monitoring)
    - **Purpose**: Analysis of model performance metrics over time (90+ days) showing stability or degradation
    - **Metrics Tracked**: [Accuracy, precision, recall, F1, AUC, latency, throughput]
    - **Trends**: [Are metrics stable? Any drift detected?]
    - **Actions Taken**: [If degradation detected, what was done?]
-   - **Compliance Satisfaction**: Demonstrates performance monitoring per NIST AI RMF MEASURE-2; measurement per ISO 42001 A.7
+   - **Compliance Satisfaction**: Demonstrates performance monitoring per NIST AI RMF MEASURE-2; measurement per ISO 42001 A.6.2.6
    - **Review Cycle**: Monthly
 
 5. **Fairness Monitoring Report** (EV-OP-005)
-   - **Standard Reference**: ISO 42001 A.7 (Monitoring & Measurement), NIST AI RMF MEASURE-2 (Fairness Monitoring)
+   - **Standard Reference**: ISO 42001 A.6.2.6 (AI system operation and monitoring), NIST AI RMF MEASURE-2 (Fairness Monitoring)
    - **Purpose**: Analysis of fairness metrics over time showing compliance with fairness thresholds
    - **Metrics Tracked**: [Demographic parity, equalized odds, disparate impact per protected attribute]
    - **Fairness Gaps**: [Current gaps vs. thresholds; trend]
    - **Actions Taken**: [If thresholds breached, what mitigation applied?]
-   - **Compliance Satisfaction**: Demonstrates fairness monitoring per ISO 42001 A.7; fairness measurement per NIST AI RMF MEASURE-2
+   - **Compliance Satisfaction**: Demonstrates fairness monitoring per ISO 42001 A.6.2.6; fairness measurement per NIST AI RMF MEASURE-2
    - **Review Cycle**: Weekly or daily (per telemetry configuration)
 
 6. **Deployment, Change & Maintenance Log** (EV-OP-006)
@@ -453,21 +453,21 @@ This category provides evidence that major decision points in the AI system life
 ### Included Evidence
 
 1. **Requirements Review & Approval** (EV-APP-001)
-   - **Standard Reference**: ISO 42001 A.5.1 (AI System Design & Planning)
+   - **Standard Reference**: ISO 42001 A.6.2.2 (AI system requirements and specification)
    - **Gate Purpose**: Ensure requirements are complete, feasible, and aligned with organizational objectives
    - **Contents**: Functional requirements, non-functional requirements (performance, fairness, security), acceptance criteria, sign-off
    - **Approvers**: Product Owner, Chief AI Officer
    - **Date Approved**: [Date]
-   - **Compliance Satisfaction**: Demonstrates requirements review per ISO 42001 A.5.1
+   - **Compliance Satisfaction**: Demonstrates requirements review per ISO 42001 A.6.2.2
    - **Condition for Advancement**: All requirements approved and baselined
 
 2. **Design Review & Approval** (EV-APP-002)
-   - **Standard Reference**: ISO 42001 A.5.1 (System Design), NIST AI RMF GOVERN-2 (Governance & Design)
+   - **Standard Reference**: ISO 42001 A.6.2.3, NIST AI RMF GOVERN-2 (Governance & Design)
    - **Gate Purpose**: Ensure design is secure, fair, and technically sound
    - **Contents**: Architecture diagram, data flow, security design, fairness considerations, design risks, mitigations, sign-off
    - **Approvers**: Chief Technology Officer, Chief Information Security Officer, AI Ethics Officer
    - **Date Approved**: [Date]
-   - **Compliance Satisfaction**: Demonstrates design review per ISO 42001 A.5.1; governance of design per NIST AI RMF GOVERN-2
+   - **Compliance Satisfaction**: Demonstrates design review per ISO 42001 A.6.2.3; governance of design per NIST AI RMF GOVERN-2
    - **Condition for Advancement**: No critical design flaws remain; security and fairness addressed
 
 3. **Security & Compliance Gate** (EV-APP-003)
@@ -481,43 +481,43 @@ This category provides evidence that major decision points in the AI system life
    - **Condition for Advancement**: All critical vulnerabilities remediated; compliance checklist passed
 
 4. **Fairness & Ethics Gate** (EV-APP-004)
-   - **Standard Reference**: ISO 42001 A.6 (AI System Assessment), NIST AI RMF MAP-1.1 (Bias & Fairness Assessment)
+   - **Standard Reference**: ISO 42001 A.5.4, A.6.2.4, NIST AI RMF MAP-1.1 (Bias & Fairness Assessment)
    - **Gate Purpose**: Ensure model fairness has been tested and does not exhibit unlawful or unfair discrimination
    - **Contents**: Fairness testing report, bias assessment, documented fairness thresholds, mitigation measures, ethics review, sign-off
    - **Approvers**: AI Ethics Officer, Chief Data Officer
    - **Date Approved**: [Date]
    - **Fairness Status**: [Pass/fail on fairness metrics; if fail, describe mitigation]
-   - **Compliance Satisfaction**: Demonstrates fairness assessment per ISO 42001 A.6; bias analysis per NIST AI RMF MAP-1.1
+   - **Compliance Satisfaction**: Demonstrates fairness assessment per ISO 42001 A.5.4, A.6.2.4; bias analysis per NIST AI RMF MAP-1.1
    - **Condition for Advancement**: Fairness testing complete; thresholds met or compensating controls in place
 
 5. **Model Validation & Test Sign-off** (EV-APP-005)
-   - **Standard Reference**: NIST AI RMF MEASURE-1 (Validation Testing), ISO 42001 A.5.2 (System Validation & Testing)
+   - **Standard Reference**: NIST AI RMF MEASURE-1 (Validation Testing), ISO 42001 A.6.2.4
    - **Gate Purpose**: Ensure model meets performance requirements and is ready for deployment
    - **Contents**: Validation test plan, test results, performance metrics vs. targets, sign-off
    - **Approvers**: Chief Data Officer, QA Lead
    - **Date Approved**: [Date]
    - **Performance**: [Achieved vs. target metrics; pass/fail]
-   - **Compliance Satisfaction**: Demonstrates validation per NIST AI RMF MEASURE-1; testing per ISO 42001 A.5.2
+   - **Compliance Satisfaction**: Demonstrates validation per NIST AI RMF MEASURE-1; testing per ISO 42001 A.6.2.4
    - **Condition for Advancement**: All performance targets met; quality gates passed
 
 6. **Production Deployment Approval** (EV-APP-006)
-   - **Standard Reference**: NIST SP 800-53 CM-3 (Configuration Change Control), ISO 42001 A.8.2 (Deployment)
+   - **Standard Reference**: NIST SP 800-53 CM-3 (Configuration Change Control), ISO 42001 A.6.2.5 (AI system deployment)
    - **Gate Purpose**: Final authorization to deploy model to production; confirms readiness, rollback plan, monitoring
    - **Contents**: Pre-deployment checklist, monitoring plan, rollback procedure, deployment plan, sign-off
    - **Approvers**: Chief Technology Officer, Chief AI Officer
    - **Date Approved**: [Date]
    - **Deployment Date**: [When deployed]
-   - **Compliance Satisfaction**: Demonstrates change control per NIST SP 800-53 CM-3; deployment per ISO 42001 A.8.2
+   - **Compliance Satisfaction**: Demonstrates change control per NIST SP 800-53 CM-3; deployment per ISO 42001 A.6.2.5
    - **Condition for Advancement**: All pre-deployment checks pass; rollback procedure ready; monitoring configured
 
 7. **Post-Deployment Review & Sign-off** (EV-APP-007)
-   - **Standard Reference**: ISO 42001 A.8 (Operations), NIST AI RMF MEASURE-2 (Ongoing Monitoring)
+   - **Standard Reference**: ISO 42001 A.6.2.6, NIST AI RMF MEASURE-2 (Ongoing Monitoring)
    - **Gate Purpose**: Verify model is operating as expected in production; confirm monitoring active
    - **Contents**: 30-day performance review, metrics verification, incident summary, monitoring verification, sign-off
    - **Approvers**: Chief Data Officer, Operations Lead
    - **Review Date**: [30 days post-deployment]
    - **Status**: [Passed / Issues to resolve]
-   - **Compliance Satisfaction**: Demonstrates operational oversight per ISO 42001 A.8; monitoring per NIST AI RMF MEASURE-2
+   - **Compliance Satisfaction**: Demonstrates operational oversight per ISO 42001 A.6.2.6; monitoring per NIST AI RMF MEASURE-2
    - **Condition for Advancement**: System performing as expected; no critical issues; monitoring active
 
 ---
@@ -556,11 +556,11 @@ This category provides evidence that major decision points in the AI system life
 | **ISO 42001 Clause 4 (Context)** | Organizational context; stakeholder identification | Y | EV-GOV-001 | Complete | N/A |
 | **ISO 42001 Clause 5 (Leadership)** | Leadership commitment; roles & responsibilities | Y | EV-GOV-001 | Complete | N/A |
 | **ISO 42001 Clause 6 (Planning)** | Risk assessment; objectives; planning | Y | EV-SEC-001, EV-SEC-003 | Complete | N/A |
-| **ISO 42001 A.4 (Data Resources)** | Data inventory; quality; lineage; governance | Y | EV-DG-001, EV-DG-002, EV-GOV-002 | Complete | N/A |
-| **ISO 42001 A.5 (AI System Development)** | Development plan; design; validation; documentation | Y | EV-MD-001 through EV-MD-007 | Complete | N/A |
-| **ISO 42001 A.6 (AI System Assessment)** | Fairness; bias; explainability; performance assessment | Y | EV-MD-005, EV-MD-006, EV-DG-006 | Complete | N/A |
-| **ISO 42001 A.7 (Monitoring & Measurement)** | Monitoring plan; telemetry; metrics collection | Y | EV-GOV-003, EV-OP-001 through EV-OP-005 | Complete | N/A |
-| **ISO 42001 A.8 (Operations)** | Deployment; change management; incident response | Y | EV-GOV-006, EV-OP-006, EV-APP-006 | Complete | N/A |
+| **ISO 42001 A.4.3 (Data resources), A.7 (Data for AI systems)** | Data inventory; quality; lineage; governance | Y | EV-DG-001, EV-DG-002, EV-GOV-002 | Complete | N/A |
+| **ISO 42001 A.6 (AI system life cycle)** | Development plan; design; validation; documentation | Y | EV-MD-001 through EV-MD-007 | Complete | N/A |
+| **ISO 42001 A.5 (Assessing impacts of AI systems), A.6.2.4** | Fairness; bias; explainability; performance assessment | Y | EV-MD-005, EV-MD-006, EV-DG-006 | Complete | N/A |
+| **ISO 42001 A.6.2.6, Clause 9.1** | Monitoring plan; telemetry; metrics collection | Y | EV-GOV-003, EV-OP-001 through EV-OP-005 | Complete | N/A |
+| **ISO 42001 A.6.2.5, A.6.2.6, A.8.4** | Deployment; change management; incident response | Y | EV-GOV-006, EV-OP-006, EV-APP-006 | Complete | N/A |
 | **NIST SP 800-53 RA-3 (Risk Assessment)** | Risk assessment documentation | Y | EV-SEC-001, EV-SEC-003 | Complete | N/A |
 | **NIST SP 800-53 AC-2 to AC-6 (Access Controls)** | Access control policy; RBAC; least privilege | Y | EV-DG-004, EV-SEC-006 | Complete | N/A |
 | **NIST SP 800-53 SC-7, SC-8, SC-28 (Data Protection)** | Encryption controls; boundary protection | Y | EV-SEC-004 | Complete | N/A |
@@ -572,7 +572,7 @@ This category provides evidence that major decision points in the AI system life
 | **NIST AI RMF MEASURE-2 (Ongoing Monitoring)** | Continuous monitoring; telemetry; metrics | Y | EV-OP-001 through EV-OP-005 | Complete | N/A |
 | **CSRMC Telemetry Configuration** | Telemetry strategy; metrics; alert thresholds | Y | EV-GOV-003, EV-OP-001, EV-OP-002 | Complete | N/A |
 | **CSRMC Reciprocity & Inheritance** | Control inheritance documentation; validation | Y | EV-GOV-004 | Complete | N/A |
-| **GDPR Article 35 (DPIA)** | Privacy Impact Assessment | Y | EV-DG-003 | Complete | N/A |
+| **E-Government Act section 208 (PIA)** | Privacy Impact Assessment | Y | EV-DG-003 | Complete | N/A |
 
 ### 5.2 Gap Summary
 

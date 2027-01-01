@@ -11,7 +11,7 @@
 | **Author / Agent** | [Enter Name of Author or AI Agent] |
 | **Status** | [Select: Draft / In Review / Approved / Published] |
 | **Compliance Phase** | Phase VI - Operationalization |
-| **Applicable Standards** | CSRMC Telemetry, NIST AI RMF MANAGE-4, ISO 42001 A.7, Clause 10.1 |
+| **Applicable Standards** | CSRMC Telemetry, NIST AI RMF MANAGE-4, ISO 42001 A.6.2.6, Clause 9.1 |
 
 ---
 
@@ -537,7 +537,7 @@ Decision: Retrain Required?
 
 - **CSRMC Telemetry:** Continuous monitoring of system security and compliance posture via integrated telemetry
 - **NIST AI RMF MANAGE-4:** Continuous monitoring and feedback regarding AI system performance, effectiveness, and safety
-- **ISO 42001 A.7:** Monitoring, measurement, analysis, and evaluation of the AI management system
-- **ISO 42001 Clause 10.1:** General monitoring and measurement to ensure the management system operates effectively
+- **ISO 42001 A.6.2.6 (AI system operation and monitoring):** Monitoring, measurement, analysis, and evaluation of the AI management system
+- **ISO 42001 Clause 9.1 (Monitoring, measurement, analysis and evaluation):** General monitoring and measurement to ensure the management system operates effectively
 
 **End of Document**

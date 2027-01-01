@@ -13,7 +13,7 @@
 | Status | [Draft/Under Review/Approved/Active] |
 | Phase | Phase IV — Model Development |
 | Classification | [Internal/Confidential/Restricted] |
-| Applicable Standards | CSRMC CRPR, NIST AI RMF MANAGE-2, NIST SP 800-53 CA-7, ISO 42001 A.6 |
+| Applicable Standards | CSRMC CRPR, NIST AI RMF MANAGE-2, NIST SP 800-53 CA-7, ISO 42001 Clause 8.3, A.6.2.6 |
 | Review Frequency | [Quarterly/Bi-Annual/Annual] |
 | Next Review Date | [YYYY-MM-DD] |
 

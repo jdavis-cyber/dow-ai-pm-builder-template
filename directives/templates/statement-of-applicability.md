@@ -63,154 +63,98 @@
 
 ---
 
-## 3. Control Applicability Matrix - ISO 42001 Annex A
+## 3. Control Applicability Matrix - ISO/IEC 42001:2023 Annex A
 
-*Instructions: Create a comprehensive control applicability table for all ISO 42001 controls. For each control, document applicability decision and justification. Organize by control clause (A.2 through A.18).*
+*Instructions: All 38 controls in Annex A (A.2 to A.10) are listed below, with the number and title the standard gives them. The control text is in the published standard. The clauses of the standard (4 to 10) are requirements, so they are not listed here.*
 
-### 3.1 ISO 42001 Section A.2 - Governance and Controls
+- **Met by** says who proves the control. **Builder**: the template does it in every project. **Company**: the company's own management system covers it. **Project**: this project proves it by filling in the form named.
+- **Applicable** starts at Yes for every control. Change it to No only with a written reason in the list of controls not applicable.
+- **State** is In place, Partly in place or Planned. Never write In place for a control that is not working yet. For a Company control, copy the state from the company's own record.
+- **Record that proves it** names the blank form. Replace it with the path of the filled-in copy. Forms are in `directives/templates/` unless a folder is given. "No form yet" means the template has no form for that part, so name the project's own record.
+- The Builder rows describe the template this project came from. The Security & Compliance Officer confirms each one at Gate 1.
 
-| Control ID | Control Family | Control Name | Applicable [Y/N] | Justification for Inclusion/Exclusion | Implementation Status | Responsible Agent/Role | Evidence Reference |
-|-----------|---|---|---|---|---|---|---|
-| A.2.1 | Governance | Policy, Processes, Procedures for AI Management System | Y | Core governance requirement for all AI systems | Not Started | AI Governance Lead | [Link to policy documentation] |
-| A.2.2 | Governance | Roles, Responsibilities, and Competencies | Y | Essential for governance execution | In Progress | HR/Compliance | [Org chart, job descriptions] |
-| A.2.3 | Governance | Communication and Stakeholder Engagement | Y | Required for governance effectiveness | In Progress | Communications Lead | [Communication plan] |
+### 3.1 A.2 Policies related to AI
 
-### 3.2 ISO 42001 Section A.3 - Accountability and Decision-Making
+| Control | Title | Met by | Applicable | State | Record that proves it |
+|---|---|---|---|---|---|
+| A.2.2 | AI policy | Company | Yes | [In place / Partly in place / Planned] | [Link to the company's own record] |
+| A.2.3 | Alignment with other organizational policies | Company | Yes | [In place / Partly in place / Planned] | [Link to the company's own record] |
+| A.2.4 | Review of the AI policy | Company | Yes | [In place / Partly in place / Planned] | [Link to the company's own record] |
 
-| Control ID | Control Name | Applicable | Justification | Status | Owner | Evidence |
-|-----------|---|---|---|---|---|---|
-| A.3.1 | Documented Decisions and Rationale | Y | [Why applicable] | [Status] | [Role] | [Evidence] |
-| A.3.2 | Escalation Procedures | Y | [Why applicable] | [Status] | [Role] | [Evidence] |
+### 3.2 A.3 Internal organization
 
-### 3.3 ISO 42001 Section A.4 - Information and Data Governance
+| Control | Title | Met by | Applicable | State | Record that proves it |
+|---|---|---|---|---|---|
+| A.3.2 | AI roles and responsibilities | Builder | Yes | In place | `.agent/AGENT-ROSTER.md`; `subagents/install-config.json` |
+| A.3.3 | Reporting of concerns | Company | Yes | [In place / Partly in place / Planned] | [Link to the company's own record] |
 
-| Control ID | Control Name | Applicable | Justification | Status | Owner | Evidence |
-|-----------|---|---|---|---|---|---|
-| A.4.1 | Data Governance | Y | [Why applicable] | [Status] | [Role] | [Evidence] |
-| A.4.2 | Data Quality | Y | [Why applicable] | [Status] | [Role] | [Evidence] |
-| A.4.3 | Data Lifecycle Management | Y | [Why applicable] | [Status] | [Role] | [Evidence] |
+### 3.3 A.4 Resources for AI systems
 
-### 3.4 ISO 42001 Section A.5 - Design of AI Systems
+| Control | Title | Met by | Applicable | State | Record that proves it |
+|---|---|---|---|---|---|
+| A.4.2 | Resource documentation | Project | Yes | [In place / Partly in place / Planned] | `orchestration/system-spec-template.md` § B. Architecture Specification |
+| A.4.3 | Data resources | Project | Yes | [In place / Partly in place / Planned] | `data-governance-documentation.md` § 1. Data Inventory |
+| A.4.4 | Tooling resources | Builder | Yes | In place | `subagents/specialization-ownership-map.json`; `subagents/install-config.json` |
+| A.4.5 | System and computing resources | Project | Yes | [In place / Partly in place / Planned] | `orchestration/system-spec-template.md` § Technology Stack |
+| A.4.6 | Human resources | Company | Yes | [In place / Partly in place / Planned] | [Link to the company's own record] |
 
-| Control ID | Control Name | Applicable | Justification | Status | Owner | Evidence |
-|-----------|---|---|---|---|---|---|
-| A.5.1 | Requirements Definition | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.5.2 | AI System Design | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.5.3 | Human Oversight | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.5.4 | Bias and Discrimination Prevention | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.5.5 | Robustness and Resilience | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.5.6 | Transparency and Explainability | Y | [Justification] | [Status] | [Role] | [Evidence] |
+### 3.4 A.5 Assessing impacts of AI systems
 
-### 3.5 ISO 42001 Section A.6 - Data Preparation, Processing, and Provenance
+| Control | Title | Met by | Applicable | State | Record that proves it |
+|---|---|---|---|---|---|
+| A.5.2 | AI system impact assessment process | Company | Yes | [In place / Partly in place / Planned] | [Link to the company's own record] |
+| A.5.3 | Documentation of AI system impact assessments | Project | Yes | [In place / Partly in place / Planned] | `ai-impact-assessment.md` |
+| A.5.4 | Assessing AI system impact on individuals or groups of individuals | Project | Yes | [In place / Partly in place / Planned] | `ai-impact-assessment.md` § 3. Effects on People and Groups |
+| A.5.5 | Assessing societal impacts of AI systems | Project | Yes | [In place / Partly in place / Planned] | `ai-impact-assessment.md` § 4. Effects on Society |
 
-| Control ID | Control Name | Applicable | Justification | Status | Owner | Evidence |
-|-----------|---|---|---|---|---|---|
-| A.6.1 | Training Data Quality | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.6.2 | Data Characteristics Documentation | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.6.3 | Data Provenance and Traceability | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.6.4 | Data Provenance Documentation | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.6.5 | Data Access Control | Y | [Justification] | [Status] | [Role] | [Evidence] |
+### 3.5 A.6 AI system life cycle
 
-### 3.6 ISO 42001 Section A.7 - Performance Evaluation
+| Control | Title | Met by | Applicable | State | Record that proves it |
+|---|---|---|---|---|---|
+| A.6.1.2 | Objectives for responsible development of AI system | Company | Yes | [In place / Partly in place / Planned] | [Link to the company's own record] |
+| A.6.1.3 | Processes for responsible AI system design and development | Builder | Yes | In place | `directives/structural-integrity-protocol.md`; `phase-gate-review.md` |
+| A.6.2.2 | AI system requirements and specification | Project | Yes | [In place / Partly in place / Planned] | `orchestration/system-spec-template.md` § A. System Overview |
+| A.6.2.3 | Documentation of AI system design and development | Project | Yes | [In place / Partly in place / Planned] | `architecture-decision-record.md` § 3. Decision; `implementation-plan.md` |
+| A.6.2.4 | AI system verification and validation | Builder | Yes | In place | `orchestration/task-schema.md`; `phase-gate-review.md` § 4. Acceptance Criteria |
+| A.6.2.5 | AI system deployment | Builder | Yes | In place | `automation/gatekeeper.py`; `go-no-go-recommendation.md` § 8. Sign-Off & Authorization |
+| A.6.2.6 | AI system operation and monitoring | Project | Yes | [In place / Partly in place / Planned] | `operational-monitoring-plan.md`; `telemetry-configuration.md` |
+| A.6.2.7 | AI system technical documentation | Project | Yes | [In place / Partly in place / Planned] | `automated-evidence-package.md` § 3.4 Model Development Evidence; `ai-system-user-guide.md` § 9. Technical Documentation |
+| A.6.2.8 | AI system recording of event logs | Builder | Yes | In place | `automation/governed_factory.py`; `orchestration/OPERATING.md` § What a result means |
 
-| Control ID | Control Name | Applicable | Justification | Status | Owner | Evidence |
-|-----------|---|---|---|---|---|---|
-| A.7.1 | Performance Evaluation Requirements | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.7.2 | Monitoring and Evaluation | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.7.3 | Evaluation of Bias and Fairness | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.7.4 | Evaluation Results Documentation | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.7.5 | Evaluation of Human Oversight Effectiveness | Y | [Justification] | [Status] | [Role] | [Evidence] |
+### 3.6 A.7 Data for AI systems
 
-### 3.7 ISO 42001 Section A.8 - Transparency, Explainability, and Documentation
+| Control | Title | Met by | Applicable | State | Record that proves it |
+|---|---|---|---|---|---|
+| A.7.2 | Data for development and enhancement of AI system | Project | Yes | [In place / Partly in place / Planned] | `data-governance-documentation.md`; `data-lineage-record.md` |
+| A.7.3 | Acquisition of data | Project | Yes | [In place / Partly in place / Planned] | `data-lineage-record.md` § 2. Source Documentation |
+| A.7.4 | Quality of data for AI systems | Project | Yes | [In place / Partly in place / Planned] | `data-governance-documentation.md` § 2. Data Quality Assessment |
+| A.7.5 | Data provenance | Project | Yes | [In place / Partly in place / Planned] | `data-lineage-record.md` § 3. Transformation Pipeline; `data-lineage-record.md` § 4. Version History |
+| A.7.6 | Data preparation | Project | Yes | [In place / Partly in place / Planned] | `data-lineage-record.md` § 3.2 Detailed Transformation Steps |
 
-| Control ID | Control Name | Applicable | Justification | Status | Owner | Evidence |
-|-----------|---|---|---|---|---|---|
-| A.8.1 | Transparency and Explainability | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.8.2 | Documentation of AI System | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.8.3 | User Information Requirements | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.8.4 | External Information Sharing | Y | [Justification] | [Status] | [Role] | [Evidence] |
+### 3.7 A.8 Information for interested parties of AI systems
 
-### 3.8 ISO 42001 Section A.9 - Risk Management
+| Control | Title | Met by | Applicable | State | Record that proves it |
+|---|---|---|---|---|---|
+| A.8.2 | System documentation and information for users | Project | Yes | [In place / Partly in place / Planned] | `ai-system-user-guide.md` |
+| A.8.3 | External reporting | Project | Yes | [In place / Partly in place / Planned] | `ai-system-user-guide.md` § 7. Report a Problem |
+| A.8.4 | Communication of incidents | Project | Yes | [In place / Partly in place / Planned] | `incident-response-plan.md` § 6.2 External Communications |
+| A.8.5 | Information for interested parties | Project | Yes | [In place / Partly in place / Planned] | `governance-scope-statement.md` § 6. Stakeholder Register; `governance-scope-statement.md` § Stakeholder Communication Plan |
 
-| Control ID | Control Name | Applicable | Justification | Status | Owner | Evidence |
-|-----------|---|---|---|---|---|---|
-| A.9.1 | Risk Assessment | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.9.2 | Risk Mitigation | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.9.3 | Risk Documentation | Y | [Justification] | [Status] | [Role] | [Evidence] |
+### 3.8 A.9 Use of AI systems
 
-### 3.9 ISO 42001 Section A.10 - Cybersecurity and Security
+| Control | Title | Met by | Applicable | State | Record that proves it |
+|---|---|---|---|---|---|
+| A.9.2 | Processes for responsible use of AI systems | Builder | Yes | In place | `orchestration/OPERATING.md`; `directives/structural-integrity-protocol.md` |
+| A.9.3 | Objectives for responsible use of AI system | Company | Yes | [In place / Partly in place / Planned] | [Link to the company's own record] |
+| A.9.4 | Intended use of the AI system | Project | Yes | [In place / Partly in place / Planned] | `ai-system-user-guide.md` § 2. Intended Use; `mission-risk-profile.md` § 3.2 Purpose & Intended Use |
 
-| Control ID | Control Name | Applicable | Justification | Status | Owner | Evidence |
-|-----------|---|---|---|---|---|---|
-| A.10.1 | Security Objectives and Protection | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.10.2 | Access Control | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.10.3 | Secure Development | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.10.4 | Secure Deployment and Maintenance | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.10.5 | Incident Management and Security Events | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.10.6 | Supply Chain Security | Y | [Justification] | [Status] | [Role] | [Evidence] |
+### 3.9 A.10 Third-party and customer relationships
 
-### 3.10 ISO 42001 Section A.11 - Privacy and Data Protection
-
-| Control ID | Control Name | Applicable | Justification | Status | Owner | Evidence |
-|-----------|---|---|---|---|---|---|
-| A.11.1 | Privacy Objectives and Privacy by Design | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.11.2 | Privacy Compliance | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.11.3 | Data Minimization | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.11.4 | Privacy Impact Assessment | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.11.5 | Individual Rights | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.11.6 | Consent and Opt-Out | Y | [Justification] | [Status] | [Role] | [Evidence] |
-
-### 3.11 ISO 42001 Section A.12 - Human Oversight and Human-Centered Aspects
-
-| Control ID | Control Name | Applicable | Justification | Status | Owner | Evidence |
-|-----------|---|---|---|---|---|---|
-| A.12.1 | Human Oversight and Autonomy | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.12.2 | Human Oversight in High-Risk Areas | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.12.3 | Information for End Users | Y | [Justification] | [Status] | [Role] | [Evidence] |
-
-### 3.12 ISO 42001 Section A.13 - Monitoring and Feedback
-
-| Control ID | Control Name | Applicable | Justification | Status | Owner | Evidence |
-|-----------|---|---|---|---|---|---|
-| A.13.1 | Monitoring and Evaluation Plans | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.13.2 | Monitoring in Operation | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.13.3 | Feedback Mechanisms | Y | [Justification] | [Status] | [Role] | [Evidence] |
-
-### 3.13 ISO 42001 Section A.14 - Incident and Complaint Handling
-
-| Control ID | Control Name | Applicable | Justification | Status | Owner | Evidence |
-|-----------|---|---|---|---|---|---|
-| A.14.1 | Complaint Handling Procedures | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.14.2 | Incident Response and Management | Y | [Justification] | [Status] | [Role] | [Evidence] |
-
-### 3.14 ISO 42001 Section A.15 - Maintenance and Support
-
-| Control ID | Control Name | Applicable | Justification | Status | Owner | Evidence |
-|-----------|---|---|---|---|---|---|
-| A.15.1 | Maintenance and Continuous Improvement | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.15.2 | Versioning and Updating | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.15.3 | Decommissioning and Discontinuation | Y | [Justification] | [Status] | [Role] | [Evidence] |
-
-### 3.15 ISO 42001 Section A.16 - Conformity Assessment and Audit
-
-| Control ID | Control Name | Applicable | Justification | Status | Owner | Evidence |
-|-----------|---|---|---|---|---|---|
-| A.16.1 | Internal Audit | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.16.2 | External Audit and Certification | Y | [Justification] | [Status] | [Role] | [Evidence] |
-
-### 3.16 ISO 42001 Section A.17 - Continual Improvement
-
-| Control ID | Control Name | Applicable | Justification | Status | Owner | Evidence |
-|-----------|---|---|---|---|---|---|
-| A.17.1 | Nonconformity and Corrective Actions | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.17.2 | Continual Improvement | Y | [Justification] | [Status] | [Role] | [Evidence] |
-
-### 3.17 ISO 42001 Section A.18 - Governance of the AI Management System
-
-| Control ID | Control Name | Applicable | Justification | Status | Owner | Evidence |
-|-----------|---|---|---|---|---|---|
-| A.18.1 | Resource Allocation and Planning | Y | [Justification] | [Status] | [Role] | [Evidence] |
-| A.18.2 | Change Management | Y | [Justification] | [Status] | [Role] | [Evidence] |
+| Control | Title | Met by | Applicable | State | Record that proves it |
+|---|---|---|---|---|---|
+| A.10.2 | Allocating responsibilities | Project | Yes | [In place / Partly in place / Planned] | `governance-scope-statement.md` § 4.2 Governance Roles & Project Team; `reciprocity-inheritance-register.md` § 2. Inheritance Sources |
+| A.10.3 | Suppliers | Company | Yes | [In place / Partly in place / Planned] | [Link to the company's own record] |
+| A.10.4 | Customers | Project | Yes | [In place / Partly in place / Planned] | `standards-crosswalk-matrix.md` § Customer Requirements |
 
 ---
 
@@ -376,8 +320,8 @@
 
 ### ISO 42001 Alignment
 
-- **Clause 6.1.3 (Determining Controls and Control Objectives)**: This SoA document determines applicable controls for the AI management system, satisfying ISO 42001 requirements for control selection and applicability.
-- **Clause 6.2 (Information Security Objectives)**: Control applicability matrix supports definition of security objectives by identifying applicable controls.
+- **Clause 6.1.3 (AI risk treatment)**: This SoA document determines applicable controls for the AI management system, satisfying ISO 42001 requirements for control selection and applicability.
+- **Clause 6.2 (AI objectives and planning to achieve them)**: Control applicability matrix supports the AI objectives by identifying the controls that apply.
 
 ### NIST SP 800-53 Alignment
 

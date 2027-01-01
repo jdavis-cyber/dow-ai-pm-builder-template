@@ -13,7 +13,7 @@
 | Status | [Draft/Under Review/Approved/Active] |
 | Phase | Phase IV — Model Development |
 | Classification | [Internal/Confidential/Restricted] |
-| Applicable Standards | NIST AI RMF MAP-5, NIST AI 100-1, ISO 42001 A.6, CSRMC CRPR input |
+| Applicable Standards | NIST AI RMF MAP-5, NIST AI 100-1, ISO 42001 Clauses 6.1.2 and 8.2, CSRMC CRPR input |
 | Threat Modeling Framework | [STRIDE / ATLAS / Other] |
 | Review Frequency | [Annual/Upon System Change] |
 | Next Review Date | [YYYY-MM-DD] |

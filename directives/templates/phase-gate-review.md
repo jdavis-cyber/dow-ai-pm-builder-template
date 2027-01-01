@@ -17,7 +17,7 @@
 | Gate Review Status | [Pending / In Progress / Complete] |
 | Document Status | [Draft / Review / Approved / Active / Archived] |
 | Governance Phase | [Phase 1 / Phase 2 / Phase 3 / Phase 4 / Phase 5 / Phase 6] |
-| Applicable Standards | CPMAI Phase Gates, ISO 42001 Clause 9.3, NIST AI RMF cross-cutting |
+| Applicable Standards | CPMAI Phase Gates, ISO 42001 Clause 8.1, A.6.1.3, NIST AI RMF cross-cutting |
 
 ---
 
@@ -182,7 +182,10 @@ This gate review validates that:
 | Project Plan, covering all six phases | `orchestration/task-board-template.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Mission-Risk Profile (MRP) | `mission-risk-profile.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Governance Scope Statement | `governance-scope-statement.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
-| Statement of Applicability | `statement-of-applicability.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Statement of Applicability, ISO 42001 | `statement-of-applicability.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Statement of Applicability, ISO 27001 | `statement-of-applicability-iso27001.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Personal Information Answer & Statement of Applicability, ISO 27701 | `statement-of-applicability-iso27701.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| AI Impact Assessment | `ai-impact-assessment.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Stakeholder Register | `governance-scope-statement.md` § 6. Stakeholder Register | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Communication Plan | `governance-scope-statement.md` § Stakeholder Communication Plan | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Project Team Roster | `governance-scope-statement.md` § 4.2 Governance Roles & Project Team | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
@@ -244,6 +247,7 @@ This gate review validates that:
 | Model Approval Recommendation | `go-no-go-recommendation.md` § 1. Recommendation Summary | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | CCV Report | `ccv-report.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Automated Evidence Package (AEP) | `automated-evidence-package.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| Updated AI Impact Assessment | `ai-impact-assessment.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Updated Risk Register | `risk-register.md` § 5. Risk Register | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 
 **PHASE 6 - Operationalization Deliverables**
@@ -255,6 +259,7 @@ This gate review validates that:
 | Infrastructure Readiness | `go-no-go-recommendation.md` § 2.1 Technical Readiness | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Operational Readiness | `go-no-go-recommendation.md` § 2.4 Operational Readiness | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | User Training Records | `go-no-go-recommendation.md` § 2.5 Stakeholder Readiness | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
+| User Guide | `ai-system-user-guide.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Monitoring & Maintenance Plan, with Model Owners | `operational-monitoring-plan.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Incident Response Plan | `incident-response-plan.md` | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
 | Performance Monitoring Report (EV-OP-004) | `automated-evidence-package.md` § 3.5 Operational & Monitoring Evidence | Y | [Y/N] | [File path/link] | [Complete/Partial/Missing] | [Notes] |
@@ -298,6 +303,8 @@ This gate review validates that:
 | P1-AC-8 | Communication plan addresses all stakeholder groups | [Y/N/P] | [Plan review] | [Comments] |
 | P1-AC-9 | Project plan covers the remaining phases | [Y/N/P] | [Task board review] | [Comments] |
 | P1-AC-10 | Business, data and execution feasibility support a go decision | [Y/N/P] | [Feasibility answers in the decision rationale] | [Comments] |
+| P1-AC-11 | The personal information question is answered with a reason | [Y/N/P] | [`statement-of-applicability-iso27701.md` section 1] | [Comments] |
+| P1-AC-12 | Every control marked not applicable has a written reason | [Y/N/P] | [Exclusion lists in the three statements] | [Comments] |
 
 **PHASE 2 - Data Understanding Acceptance Criteria**
 
@@ -309,6 +316,7 @@ This gate review validates that:
 | P2-AC-4 | Data quality baseline established (target metrics met) | [Y/N/P] | [Quality metrics, baseline data] | [Comments] |
 | P2-AC-5 | Training, validation and test data requirements specified | [Y/N/P] | [Specification review] | [Comments] |
 | P2-AC-6 | Data access controls implemented and roles assigned | [Y/N/P] | [Access control testing] | [Comments] |
+| P2-AC-7 | Every item in the data inventory is marked customer-owned Yes or No, with the reason | [Y/N/P] | [Data inventory review] | [Comments] |
 
 **PHASE 3 - Data Preparation Acceptance Criteria**
 
@@ -570,7 +578,7 @@ Gate Review Index
 
 ### ISO 42001 Alignment
 
-- **Clause 9.3 (Management Review)**: This gate review supports management review of AI management system implementation and effectiveness.
+- **Clause 8.1 (Operational planning and control)**: Each gate review checks planned work against set criteria before the project moves on. Its results feed the management review (Clause 9.3).
 
 ### NIST AI RMF Alignment
 

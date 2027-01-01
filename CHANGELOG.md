@@ -6,6 +6,33 @@ follows SemVer aligned to the template's major revisions.
 
 ## [Unreleased]
 
+### ISO forms list the real controls and who meets each one (KGS-1415)
+
+Changed
+- `statement-of-applicability.md` lists the 38 controls in ISO/IEC 42001:2023 Annex A. The 60 rows it replaces had numbers
+  or titles that are not in the standard.
+- Each control says who meets it (the Builder, the company or the project), whether it is in place, and the record that proves it.
+- Wrong ISO 42001 control numbers, titles and years are corrected in 16 other forms, the security evidence folder guide and
+  the agent activation matrix.
+- The privacy section of `data-governance-documentation.md` is written for the US Privacy Act and E-Government Act.
+- The data inventory marks each item customer-owned or not, with the reason. Gate 2 checks it, and the incident plan says to tell
+  the customer if a marked item is lost, damaged or misused.
+- The ISO 42001 auditor files the Statement of Applicability in `.governance/Cross_Cutting/SoA/`, where Gate 1 looks for it.
+- The evidence traceability record requires the Security & Compliance Officer's review on every project.
+- `TEMPLATE-INDEX.md` lists all 33 forms, and no longer cites OMB M-24-10, which was rescinded.
+
+Added
+- `statement-of-applicability-iso27001.md` with all 93 controls, and `statement-of-applicability-iso27701.md` with all 78. The
+  privacy controls apply only when Gate 1 finds that the application handles personal information.
+- `ai-impact-assessment.md` for Gates 1 and 5, and `ai-system-user-guide.md` for Gate 6.
+- `standards-crosswalk-matrix.md` names the gate records that support ISO 9001, and where the customer's requirements are kept.
+- `tests/test_iso_forms.py` checks every control number, title, record and citation.
+
+Not claimed yet: ISO 27001 controls 8.8 and 8.28 are marked Planned until security scans run on what the Builder makes. Several
+project controls say "No form yet" until the application security plan and software parts list are added.
+
+Existing projects keep the forms they were created with.
+
 ### Gate reviews ask only for forms that exist (KGS-1416)
 
 Changed

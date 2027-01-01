@@ -50,7 +50,7 @@ This index links gate artifacts to security-compliance review outputs and approv
 |--------------|-----------------|-----------|----------|---------------|-------------------|
 | Program Analyst (Hard-Gate) | `.governance/security-compliance/approvals/gate1-approval-record-[YYYYMMDD].md` | Program Analyst | ⬜ Pending | — | — |
 | Project Sponsor | `.governance/security-compliance/approvals/gate1-approval-record-[YYYYMMDD].md` | Project Sponsor | ⬜ Pending | — | — |
-| Security & Compliance Officer (if regulated) | `.governance/security-compliance/approvals/gate1-approval-record-[YYYYMMDD].md` | Sec & Compliance Officer | ⬜ Pending/N/A | — | — |
+| Security & Compliance Officer (required) | `.governance/security-compliance/approvals/gate1-approval-record-[YYYYMMDD].md` | Security & Compliance Officer | ⬜ Pending | — | — |
 
 ### Residual Risk and Deviations
 
@@ -81,8 +81,12 @@ These authoritative baselines are referenced by gate artifacts but do NOT have s
 | Artifact | Location | Purpose |
 |----------|----------|---------|
 | Risk Register | `.governance/Cross_Cutting/Risk_Register/risk-register.md` | Central project risk ledger (referenced by all gates) |
-| Statement of Applicability | `.governance/Cross_Cutting/SoA/statement-of-applicability.md` | Control applicability baseline (cross-cutting) |
+| Statement of Applicability, ISO 42001 | `.governance/Cross_Cutting/SoA/statement-of-applicability.md` | Control applicability baseline (cross-cutting) |
+| Statement of Applicability, ISO 27001 | `.governance/Cross_Cutting/SoA/statement-of-applicability-iso27001.md` | Information security controls (cross-cutting) |
+| Statement of Applicability, ISO 27701 | `.governance/Cross_Cutting/SoA/statement-of-applicability-iso27701.md` | Personal information answer and privacy controls (cross-cutting) |
 | Evidence Index | `.governance/Cross_Cutting/Evidence_Index/evidence-index.md` | Central artifact manifest (not gate-specific) |
+
+**Reviewer rule:** The Security & Compliance Officer reviews every gate on every project, regulated or not (`directives/agent-activation-matrix.md`). A gate with no review from that role is not complete.
 
 **Rule:** When security-compliance artifacts reference regulatory requirements, they must link to the authoritative SoA rather than copying control requirements.
 
