@@ -308,7 +308,7 @@ CONTROLS = {'42001': {**SECTIONS_42001, **ISO_42001}, '27001': ISO_27001,
             '27701': {'A.1': 'PII controllers', 'A.2': 'PII processors', 'A.3': 'PII controllers and PII processors', **ISO_27701},
             '9001': {}}
 YEARS = {'42001': '2023', '27001': '2022', '27701': '2025', '9001': '2026'}
-CITED = re.compile(r'\s*(?:(?:,|/|;|&|and|to|through|-)\s*)*(?:Annex\s+(?=A\.)|Annex A[\s.]+|controls?\s+|\((?=A\.))?(?P<clause>[Cc]lauses?\s+)?'
+CITED = re.compile(r'\s*(?:(?:,|/|;|&|and|to|through|-)\s*)*(?:\(|\*\*|Annex\s+(?=A\.)|Annex A[\s.]+|[Cc]ontrols?\s+)*(?P<clause>[Cc]lauses?\s+)?'
                    r'(?P<number>A\.\d+(?:\.\d+)*|\d+(?:\.\d+)+|(?<=lause )\d+|(?<=lauses )\d+|(?<=\d-)\d+)(?![\w%])'
                    r'(?:\*\*)?(?:\s*\((?P<title>[^)]*)\))?')
 
@@ -429,7 +429,8 @@ class IsoFormTests(unittest.TestCase):
                       'ISO 27001 5.12 (Data Governance)', 'ISO 27001 5.99', 'ISO 27001 A.12.4', 'ISO 27001:2022 5.12 (Wrong)',
                       'ISO 27001 5.24, 5.77', 'ISO 27701 A.9.9', 'ISO 27701:2019', 'ISO 9001 Clause 8.9',
                       'ISO 27001 control 5.99', 'ISO/IEC 27001:2022 Annex A.5.99', 'ISO 27001 Annex A 5.99', 'ISO 27701 (A.9.9)',
-                      'ISO 42001 clause 12.9', 'ISO 9001 clause 8.99', 'ISO 42001 clauses 3-6']:
+                      'ISO 27001 Control 5.99', 'ISO 27001 Annex A control 5.99', 'ISO 27001 (5.99)', 'ISO 27001 **5.99**',
+                      'ISO 42001 (Clause 12.9)', 'ISO 27701 Annex A (A.9.9)', 'ISO 42001 clause 12.9', 'ISO 9001 clause 8.99', 'ISO 42001 clauses 3-6']:
             with self.subTest(citation=wrong):
                 self.assertNotEqual(bad_citations(wrong), [])
         for right in ['ISO 42001 A.8.4 (Communication of incidents), Clause 10.2', 'ISO 42001 A.4.3, A.7.2 to A.7.6',
@@ -514,15 +515,21 @@ class IsoFormTests(unittest.TestCase):
             count = sum(bool(re.search(pattern, self.read(f))) for f in forms)
             self.assertIn(f'| {standard} | {count} of {len(forms)} forms |', index)
 
-    def test_the_auditor_files_the_statement_where_the_gate_looks(self):
+    def test_the_auditor_checks_the_statement_and_does_not_write_it(self):
+        """The auditor works for the officer who signs the statement, so the draft must come from someone else."""
         auditor = tomllib.loads((ROOT / 'subagents/dod-regulated/iso42001-auditor.toml').read_text(encoding='utf-8'))
         contract = auditor['output_contract']
         filed = [contract['output_base'] + d for d in contract['documents']]
         place = '.governance/Cross_Cutting/SoA/statement-of-applicability.md'
-        self.assertIn(place, filed)
+        self.assertNotIn(place, filed)
+        self.assertTrue(all('/Audit_Records/iso42001/' in f for f in filed), filed)
         for reader in ['.governance/security-compliance/evidence-traceability.md',
                        '.governance/Phase_Gates/Gate1_BusinessUnderstanding/governance-scope-statement.md']:
             self.assertIn(place, (ROOT / reader).read_text(encoding='utf-8'))
+        guide = (ROOT / 'orchestration/OPERATING.md').read_text(encoding='utf-8')
+        for folder in ['.governance/Cross_Cutting/SoA/', '.governance/Cross_Cutting/Risk_Register/',
+                       '.governance/security-compliance/ISO42001_Annex_A/A.5_Impact_Assessment/']:
+            self.assertIn(f'| `{folder}` |', guide)
 
     def test_security_officer_review_is_required_not_optional(self):
         for name in ['.governance/security-compliance/evidence-traceability.md',

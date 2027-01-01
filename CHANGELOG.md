@@ -18,7 +18,8 @@ Changed
 - The privacy section of `data-governance-documentation.md` is written for the US Privacy Act and E-Government Act.
 - The data inventory marks each item customer-owned or not, with the reason. Gate 2 checks it, and the incident plan says to tell
   the customer if a marked item is lost, damaged or misused.
-- The ISO 42001 auditor files the Statement of Applicability in `.governance/Cross_Cutting/SoA/`, where Gate 1 looks for it.
+- The ISO 42001 auditor checks the Statement of Applicability instead of writing it, and files its audit records in
+  `.governance/security-compliance/Audit_Records/iso42001/`.
 - The gate review and the evidence traceability record require the Security & Compliance Officer's review on every project.
 - TASK-011 drafts the three applicability forms, the AI impact assessment and the risk register for Gate 1, and TASK-012 reviews them.
 - `TEMPLATE-INDEX.md` lists all 33 forms, and no longer cites OMB M-24-10, which was rescinded.
