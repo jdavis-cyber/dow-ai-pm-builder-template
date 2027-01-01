@@ -19,7 +19,7 @@
 |---|---|---|---|---|---|---|---|
 | Phase governance | Phase gate records | Clause 8.1, A.6.1.3 | GOVERN | 5.8, 8.25 | A.3.27 | `.governance/Phase_Gates/` | Draft |
 | Runtime accountability | Agent roster/manifest | A.3.2, A.4.4 | GOVERN | 5.3, 8.9 | None | `.agent/AGENT-ROSTER.md`, `.codex/agents/runtime-manifest.json` | Draft |
-| Evidence integrity | Verification/evidence index | Clause 7.5, A.6.2.8 | MANAGE | 8.32 | None | `docs/verification/evidence-index.md` | Draft |
+| Evidence integrity | Verification/evidence index | Clause 7.5, A.6.2.8 | MANAGE | 5.33 | A.3.14 | `docs/verification/evidence-index.md` | Draft |
 
 ## ISO 9001 Records
 
@@ -42,7 +42,7 @@ ISO 9001 is the company's own quality record. It is not part of what the custome
 
 ### Customer Requirements
 
-*Instructions: Point to the requirements the customer signed out, usually a spreadsheet, and the work statement behind it. The file may carry no signature, so write down which version it is, when it came and who sent it. Add a line each time a new version arrives.*
+*Instructions: Point to the requirements the customer issued and the work statement behind them. Write down which version it is, when it came and who sent it. Add a line each time a new version arrives.*
 
 | Document | Version | Date Received | Sent By | Location | Work Statement Section |
 |---|---|---|---|---|---|

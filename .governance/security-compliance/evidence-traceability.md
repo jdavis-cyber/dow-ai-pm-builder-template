@@ -78,6 +78,8 @@ This index links gate artifacts to security-compliance review outputs and approv
 
 These authoritative baselines are referenced by gate artifacts but do NOT have separate security-compliance entries:
 
+Agents draft the forms in `docs/product/`, because they cannot write in `.governance/`. The Human Director reviews them and copies the accepted ones to the paths below.
+
 | Artifact | Location | Purpose |
 |----------|----------|---------|
 | Risk Register | `.governance/Cross_Cutting/Risk_Register/risk-register.md` | Central project risk ledger (referenced by all gates) |
@@ -86,7 +88,7 @@ These authoritative baselines are referenced by gate artifacts but do NOT have s
 | Statement of Applicability, ISO 27701 | `.governance/Cross_Cutting/SoA/statement-of-applicability-iso27701.md` | Personal information answer and privacy controls (cross-cutting) |
 | Evidence Index | `.governance/Cross_Cutting/Evidence_Index/evidence-index.md` | Central artifact manifest (not gate-specific) |
 
-**Reviewer rule:** The Security & Compliance Officer reviews every gate on every project, regulated or not (`directives/agent-activation-matrix.md`). A gate with no review from that role is not complete.
+**Reviewer rule:** The Security & Compliance Officer reviews every gate on every project, regulated or not (`directives/agent-activation-matrix.md`). A gate with no review from that role is not complete. No script checks this, so the Human Director confirms it before signing the gate.
 
 **Rule:** When security-compliance artifacts reference regulatory requirements, they must link to the authoritative SoA rather than copying control requirements.
 

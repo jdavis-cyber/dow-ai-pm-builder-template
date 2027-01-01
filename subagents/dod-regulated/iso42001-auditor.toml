@@ -46,6 +46,7 @@ Focus on:
 - Audit trail completeness across all clauses
 
 Quality checks:
+- Draft documents in docs/product/ when .governance/ is not writable. The Human Director copies the accepted ones to the paths in the output contract
 - Every clause section must have explicit evidence references (file paths)
 - Annex A SoA must account for all controls (include or exclude with rationale)
 - Nonconformities must be logged with severity and corrective action plan

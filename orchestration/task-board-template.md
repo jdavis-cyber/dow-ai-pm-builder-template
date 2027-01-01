@@ -184,10 +184,10 @@ its section of `orchestration/system_spec.md`.
 **Phase**: CPMAI Phase 1 — Business Understanding  
 **Status**: Pending  
 **Owner Agent**: Security & Compliance Officer  
-**Required Inputs**: TASK-010 and TASK-011 evidence; standards applicability record  
+**Required Inputs**: TASK-010 and TASK-011 evidence; standards applicability record; directives/templates/statement-of-applicability.md; directives/templates/statement-of-applicability-iso27001.md; directives/templates/statement-of-applicability-iso27701.md; directives/templates/ai-impact-assessment.md  
 **Dependencies**: TASK-010, TASK-011  
-**Acceptance Criteria**: Applicability is explicit; the ISO 27701 personal information question is answered with a reason; product overlays are conditional; findings are listed for the Gate 1 package  
-**Evidence Required**: `docs/verification/TASK-012/verify.md`  
+**Acceptance Criteria**: The three applicability forms and the AI impact assessment are filled in for this project; the ISO 27701 personal information question is answered with a reason; every control marked not applicable has a reason; product overlays are conditional; findings are listed for the Gate 1 package  
+**Evidence Required**: `docs/verification/TASK-012/verify.md`; `docs/product/statement-of-applicability.md`; `docs/product/statement-of-applicability-iso27001.md`; `docs/product/statement-of-applicability-iso27701.md`; `docs/product/ai-impact-assessment.md`  
 **Verification Command or Method**: Compliance review against `directives/factory-governance-scope.md`  
 **Handoff Target**: Scrum Master; Program Analyst  
 **Gate Impact**: none  

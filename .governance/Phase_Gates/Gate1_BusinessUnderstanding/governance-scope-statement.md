@@ -128,6 +128,8 @@ This document defines the governance boundary and control scope for the AI proje
 
 ### Cross-Cutting Governance References
 
+Agents draft the forms in `docs/product/`, because they cannot write in `.governance/`. The Human Director reviews them and copies the accepted ones to the paths below.
+
 | Artifact | Path | Dependency |
 |----------|------|-----------|
 | Statement of Applicability, ISO 42001 | `.governance/Cross_Cutting/SoA/statement-of-applicability.md` | Control applicability baseline |

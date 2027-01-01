@@ -68,93 +68,95 @@
 *Instructions: All 38 controls in Annex A (A.2 to A.10) are listed below, with the number and title the standard gives them. The control text is in the published standard. The clauses of the standard (4 to 10) are requirements, so they are not listed here.*
 
 - **Met by** says who proves the control. **Builder**: the template does it in every project. **Company**: the company's own management system covers it. **Project**: this project proves it by filling in the form named.
-- **Applicable** starts at Yes for every control. Change it to No only with a written reason in the list of controls not applicable.
+- **Applicable** starts at Yes for every control. Change it to No only with a written reason in section 7.
+- **Why it applies** starts at Baseline: the project applies every control in the standard's list unless it can show that one is not needed. Replace Baseline with the risk ID, law, contract clause or customer requirement when one of them calls for the control.
 - **State** is In place, Partly in place or Planned. Never write In place for a control that is not working yet. For a Company control, copy the state from the company's own record.
 - **Record that proves it** names the blank form. Replace it with the path of the filled-in copy. Forms are in `directives/templates/` unless a folder is given. "No form yet" means the template has no form for that part, so name the project's own record.
-- The Builder rows describe the template this project came from. The Security & Compliance Officer confirms each one at Gate 1.
+- The Builder rows describe the template this project came from. Where a Builder row also names a form, fill the form in for the application. The Security & Compliance Officer confirms each row at Gate 1.
+- **A.6.2.8** is Partly in place because the Builder logs only its own task runs. The application needs its own event log, described in `telemetry-configuration.md`.
 
 ### 3.1 A.2 Policies related to AI
 
-| Control | Title | Met by | Applicable | State | Record that proves it |
-|---|---|---|---|---|---|
-| A.2.2 | AI policy | Company | Yes | [In place / Partly in place / Planned] | [Link to the company's own record] |
-| A.2.3 | Alignment with other organizational policies | Company | Yes | [In place / Partly in place / Planned] | [Link to the company's own record] |
-| A.2.4 | Review of the AI policy | Company | Yes | [In place / Partly in place / Planned] | [Link to the company's own record] |
+| Control | Title | Met by | Applicable | Why it applies | State | Record that proves it |
+|---|---|---|---|---|---|---|
+| A.2.2 | AI policy | Company | Yes | Baseline | [In place / Partly in place / Planned] | [Link to the company's own record] |
+| A.2.3 | Alignment with other organizational policies | Company | Yes | Baseline | [In place / Partly in place / Planned] | [Link to the company's own record] |
+| A.2.4 | Review of the AI policy | Company | Yes | Baseline | [In place / Partly in place / Planned] | [Link to the company's own record] |
 
 ### 3.2 A.3 Internal organization
 
-| Control | Title | Met by | Applicable | State | Record that proves it |
-|---|---|---|---|---|---|
-| A.3.2 | AI roles and responsibilities | Builder | Yes | In place | `.agent/AGENT-ROSTER.md`; `subagents/install-config.json` |
-| A.3.3 | Reporting of concerns | Company | Yes | [In place / Partly in place / Planned] | [Link to the company's own record] |
+| Control | Title | Met by | Applicable | Why it applies | State | Record that proves it |
+|---|---|---|---|---|---|---|
+| A.3.2 | AI roles and responsibilities | Builder | Yes | Baseline | In place | `.agent/AGENT-ROSTER.md`; `subagents/install-config.json` |
+| A.3.3 | Reporting of concerns | Company | Yes | Baseline | [In place / Partly in place / Planned] | [Link to the company's own record] |
 
 ### 3.3 A.4 Resources for AI systems
 
-| Control | Title | Met by | Applicable | State | Record that proves it |
-|---|---|---|---|---|---|
-| A.4.2 | Resource documentation | Project | Yes | [In place / Partly in place / Planned] | `orchestration/system-spec-template.md` § B. Architecture Specification |
-| A.4.3 | Data resources | Project | Yes | [In place / Partly in place / Planned] | `data-governance-documentation.md` § 1. Data Inventory |
-| A.4.4 | Tooling resources | Builder | Yes | In place | `subagents/specialization-ownership-map.json`; `subagents/install-config.json` |
-| A.4.5 | System and computing resources | Project | Yes | [In place / Partly in place / Planned] | `orchestration/system-spec-template.md` § Technology Stack |
-| A.4.6 | Human resources | Company | Yes | [In place / Partly in place / Planned] | [Link to the company's own record] |
+| Control | Title | Met by | Applicable | Why it applies | State | Record that proves it |
+|---|---|---|---|---|---|---|
+| A.4.2 | Resource documentation | Project | Yes | Baseline | [In place / Partly in place / Planned] | `orchestration/system-spec-template.md` § B. Architecture Specification |
+| A.4.3 | Data resources | Project | Yes | Baseline | [In place / Partly in place / Planned] | `data-governance-documentation.md` § 1. Data Inventory |
+| A.4.4 | Tooling resources | Builder | Yes | Baseline | In place | `subagents/specialization-ownership-map.json`; `subagents/install-config.json` |
+| A.4.5 | System and computing resources | Project | Yes | Baseline | [In place / Partly in place / Planned] | `orchestration/system-spec-template.md` § Technology Stack |
+| A.4.6 | Human resources | Company | Yes | Baseline | [In place / Partly in place / Planned] | [Link to the company's own record] |
 
 ### 3.4 A.5 Assessing impacts of AI systems
 
-| Control | Title | Met by | Applicable | State | Record that proves it |
-|---|---|---|---|---|---|
-| A.5.2 | AI system impact assessment process | Company | Yes | [In place / Partly in place / Planned] | [Link to the company's own record] |
-| A.5.3 | Documentation of AI system impact assessments | Project | Yes | [In place / Partly in place / Planned] | `ai-impact-assessment.md` |
-| A.5.4 | Assessing AI system impact on individuals or groups of individuals | Project | Yes | [In place / Partly in place / Planned] | `ai-impact-assessment.md` § 3. Effects on People and Groups |
-| A.5.5 | Assessing societal impacts of AI systems | Project | Yes | [In place / Partly in place / Planned] | `ai-impact-assessment.md` § 4. Effects on Society |
+| Control | Title | Met by | Applicable | Why it applies | State | Record that proves it |
+|---|---|---|---|---|---|---|
+| A.5.2 | AI system impact assessment process | Company | Yes | Baseline | [In place / Partly in place / Planned] | [Link to the company's own record] |
+| A.5.3 | Documentation of AI system impact assessments | Project | Yes | Baseline | [In place / Partly in place / Planned] | `ai-impact-assessment.md` |
+| A.5.4 | Assessing AI system impact on individuals or groups of individuals | Project | Yes | Baseline | [In place / Partly in place / Planned] | `ai-impact-assessment.md` § 3. Effects on People and Groups |
+| A.5.5 | Assessing societal impacts of AI systems | Project | Yes | Baseline | [In place / Partly in place / Planned] | `ai-impact-assessment.md` § 4. Effects on Society |
 
 ### 3.5 A.6 AI system life cycle
 
-| Control | Title | Met by | Applicable | State | Record that proves it |
-|---|---|---|---|---|---|
-| A.6.1.2 | Objectives for responsible development of AI system | Company | Yes | [In place / Partly in place / Planned] | [Link to the company's own record] |
-| A.6.1.3 | Processes for responsible AI system design and development | Builder | Yes | In place | `directives/structural-integrity-protocol.md`; `phase-gate-review.md` |
-| A.6.2.2 | AI system requirements and specification | Project | Yes | [In place / Partly in place / Planned] | `orchestration/system-spec-template.md` § A. System Overview |
-| A.6.2.3 | Documentation of AI system design and development | Project | Yes | [In place / Partly in place / Planned] | `architecture-decision-record.md` § 3. Decision; `implementation-plan.md` |
-| A.6.2.4 | AI system verification and validation | Builder | Yes | In place | `orchestration/task-schema.md`; `phase-gate-review.md` § 4. Acceptance Criteria |
-| A.6.2.5 | AI system deployment | Builder | Yes | In place | `automation/gatekeeper.py`; `go-no-go-recommendation.md` § 8. Sign-Off & Authorization |
-| A.6.2.6 | AI system operation and monitoring | Project | Yes | [In place / Partly in place / Planned] | `operational-monitoring-plan.md`; `telemetry-configuration.md` |
-| A.6.2.7 | AI system technical documentation | Project | Yes | [In place / Partly in place / Planned] | `automated-evidence-package.md` § 3.4 Model Development Evidence; `ai-system-user-guide.md` § 9. Technical Documentation |
-| A.6.2.8 | AI system recording of event logs | Builder | Yes | In place | `automation/governed_factory.py`; `orchestration/OPERATING.md` § What a result means |
+| Control | Title | Met by | Applicable | Why it applies | State | Record that proves it |
+|---|---|---|---|---|---|---|
+| A.6.1.2 | Objectives for responsible development of AI system | Company | Yes | Baseline | [In place / Partly in place / Planned] | [Link to the company's own record] |
+| A.6.1.3 | Processes for responsible AI system design and development | Builder | Yes | Baseline | In place | `directives/structural-integrity-protocol.md`; `phase-gate-review.md` |
+| A.6.2.2 | AI system requirements and specification | Project | Yes | Baseline | [In place / Partly in place / Planned] | `orchestration/system-spec-template.md` § A. System Overview |
+| A.6.2.3 | Documentation of AI system design and development | Project | Yes | Baseline | [In place / Partly in place / Planned] | `architecture-decision-record.md` § 3. Decision; `implementation-plan.md` |
+| A.6.2.4 | AI system verification and validation | Builder | Yes | Baseline | In place | `orchestration/task-schema.md`; `phase-gate-review.md` § 4. Acceptance Criteria |
+| A.6.2.5 | AI system deployment | Builder | Yes | Baseline | In place | `automation/gatekeeper.py`; `go-no-go-recommendation.md` § 8. Sign-Off & Authorization |
+| A.6.2.6 | AI system operation and monitoring | Project | Yes | Baseline | [In place / Partly in place / Planned] | `operational-monitoring-plan.md`; `telemetry-configuration.md` |
+| A.6.2.7 | AI system technical documentation | Project | Yes | Baseline | [In place / Partly in place / Planned] | `automated-evidence-package.md` § 3.4 Model Development Evidence; `ai-system-user-guide.md` § 9. Technical Documentation |
+| A.6.2.8 | AI system recording of event logs | Builder | Yes | Baseline | Partly in place | `automation/governed_factory.py`; `telemetry-configuration.md` § 4. Telemetry Points Inventory |
 
 ### 3.6 A.7 Data for AI systems
 
-| Control | Title | Met by | Applicable | State | Record that proves it |
-|---|---|---|---|---|---|
-| A.7.2 | Data for development and enhancement of AI system | Project | Yes | [In place / Partly in place / Planned] | `data-governance-documentation.md`; `data-lineage-record.md` |
-| A.7.3 | Acquisition of data | Project | Yes | [In place / Partly in place / Planned] | `data-lineage-record.md` § 2. Source Documentation |
-| A.7.4 | Quality of data for AI systems | Project | Yes | [In place / Partly in place / Planned] | `data-governance-documentation.md` § 2. Data Quality Assessment |
-| A.7.5 | Data provenance | Project | Yes | [In place / Partly in place / Planned] | `data-lineage-record.md` § 3. Transformation Pipeline; `data-lineage-record.md` § 4. Version History |
-| A.7.6 | Data preparation | Project | Yes | [In place / Partly in place / Planned] | `data-lineage-record.md` § 3.2 Detailed Transformation Steps |
+| Control | Title | Met by | Applicable | Why it applies | State | Record that proves it |
+|---|---|---|---|---|---|---|
+| A.7.2 | Data for development and enhancement of AI system | Project | Yes | Baseline | [In place / Partly in place / Planned] | `data-governance-documentation.md`; `data-lineage-record.md` |
+| A.7.3 | Acquisition of data | Project | Yes | Baseline | [In place / Partly in place / Planned] | `data-lineage-record.md` § 2. Source Documentation |
+| A.7.4 | Quality of data for AI systems | Project | Yes | Baseline | [In place / Partly in place / Planned] | `data-governance-documentation.md` § 2. Data Quality Assessment |
+| A.7.5 | Data provenance | Project | Yes | Baseline | [In place / Partly in place / Planned] | `data-lineage-record.md` § 3. Transformation Pipeline; `data-lineage-record.md` § 4. Version History |
+| A.7.6 | Data preparation | Project | Yes | Baseline | [In place / Partly in place / Planned] | `data-lineage-record.md` § 3.2 Detailed Transformation Steps |
 
 ### 3.7 A.8 Information for interested parties of AI systems
 
-| Control | Title | Met by | Applicable | State | Record that proves it |
-|---|---|---|---|---|---|
-| A.8.2 | System documentation and information for users | Project | Yes | [In place / Partly in place / Planned] | `ai-system-user-guide.md` |
-| A.8.3 | External reporting | Project | Yes | [In place / Partly in place / Planned] | `ai-system-user-guide.md` § 7. Report a Problem |
-| A.8.4 | Communication of incidents | Project | Yes | [In place / Partly in place / Planned] | `incident-response-plan.md` § 6.2 External Communications |
-| A.8.5 | Information for interested parties | Project | Yes | [In place / Partly in place / Planned] | `governance-scope-statement.md` § 6. Stakeholder Register; `governance-scope-statement.md` § Stakeholder Communication Plan |
+| Control | Title | Met by | Applicable | Why it applies | State | Record that proves it |
+|---|---|---|---|---|---|---|
+| A.8.2 | System documentation and information for users | Project | Yes | Baseline | [In place / Partly in place / Planned] | `ai-system-user-guide.md` |
+| A.8.3 | External reporting | Project | Yes | Baseline | [In place / Partly in place / Planned] | `ai-system-user-guide.md` § 7. Report a Problem |
+| A.8.4 | Communication of incidents | Project | Yes | Baseline | [In place / Partly in place / Planned] | `incident-response-plan.md` § 6.2 External Communications |
+| A.8.5 | Information for interested parties | Project | Yes | Baseline | [In place / Partly in place / Planned] | `governance-scope-statement.md` § 6. Stakeholder Register; `governance-scope-statement.md` § Stakeholder Communication Plan |
 
 ### 3.8 A.9 Use of AI systems
 
-| Control | Title | Met by | Applicable | State | Record that proves it |
-|---|---|---|---|---|---|
-| A.9.2 | Processes for responsible use of AI systems | Builder | Yes | In place | `orchestration/OPERATING.md`; `directives/structural-integrity-protocol.md` |
-| A.9.3 | Objectives for responsible use of AI system | Company | Yes | [In place / Partly in place / Planned] | [Link to the company's own record] |
-| A.9.4 | Intended use of the AI system | Project | Yes | [In place / Partly in place / Planned] | `ai-system-user-guide.md` § 2. Intended Use; `mission-risk-profile.md` § 3.2 Purpose & Intended Use |
+| Control | Title | Met by | Applicable | Why it applies | State | Record that proves it |
+|---|---|---|---|---|---|---|
+| A.9.2 | Processes for responsible use of AI systems | Builder | Yes | Baseline | In place | `orchestration/OPERATING.md`; `directives/structural-integrity-protocol.md` |
+| A.9.3 | Objectives for responsible use of AI system | Company | Yes | Baseline | [In place / Partly in place / Planned] | [Link to the company's own record] |
+| A.9.4 | Intended use of the AI system | Project | Yes | Baseline | [In place / Partly in place / Planned] | `ai-system-user-guide.md` § 2. Intended Use; `mission-risk-profile.md` § 3.2 Purpose & Intended Use |
 
 ### 3.9 A.10 Third-party and customer relationships
 
-| Control | Title | Met by | Applicable | State | Record that proves it |
-|---|---|---|---|---|---|
-| A.10.2 | Allocating responsibilities | Project | Yes | [In place / Partly in place / Planned] | `governance-scope-statement.md` § 4.2 Governance Roles & Project Team; `reciprocity-inheritance-register.md` § 2. Inheritance Sources |
-| A.10.3 | Suppliers | Company | Yes | [In place / Partly in place / Planned] | [Link to the company's own record] |
-| A.10.4 | Customers | Project | Yes | [In place / Partly in place / Planned] | `standards-crosswalk-matrix.md` § Customer Requirements |
+| Control | Title | Met by | Applicable | Why it applies | State | Record that proves it |
+|---|---|---|---|---|---|---|
+| A.10.2 | Allocating responsibilities | Project | Yes | Baseline | [In place / Partly in place / Planned] | `governance-scope-statement.md` § 4.2 Governance Roles & Project Team; `reciprocity-inheritance-register.md` § 2. Inheritance Sources |
+| A.10.3 | Suppliers | Company | Yes | Baseline | [In place / Partly in place / Planned] | [Link to the company's own record] |
+| A.10.4 | Customers | Project | Yes | Baseline | [In place / Partly in place / Planned] | `standards-crosswalk-matrix.md` § Customer Requirements |
 
 ---
 
@@ -357,7 +359,7 @@
 | Role | Name | Organization | Decision | Date | Signature |
 |------|------|--------------|----------|------|-----------|
 | Governance Lead | [Name] | [Org] | Approved / Conditionally Approved / Not Approved | [YYYY-MM-DD] | [Signature] |
-| Compliance Officer | [Name] | [Org] | Approved / Conditionally Approved / Not Approved | [YYYY-MM-DD] | [Signature] |
+| Security & Compliance Officer | [Name] | [Org] | Approved / Conditionally Approved / Not Approved | [YYYY-MM-DD] | [Signature] |
 | Chief Risk Officer | [Name] | [Org] | Approved / Conditionally Approved / Not Approved | [YYYY-MM-DD] | [Signature] |
 
 ### Conditions for Approval (if Conditionally Approved)

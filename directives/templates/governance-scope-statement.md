@@ -189,6 +189,7 @@ AI Governance Board (Leadership)
 | Model Validator | [Name] | [Title] | - Technical validation<br>- Fairness assessment<br>- Performance monitoring | Validate models | [Risk Lead] | [ML expertise, testing, statistics] |
 | Compliance Officer | [Name] | [Title] | - Regulatory compliance<br>- Audit coordination<br>- Documentation | Ensure compliance | [Governance Lead] | [Compliance, regulatory knowledge] |
 | [Project team role, e.g. Data Scientist] | [Name] | [Title] | [Responsibilities] | [Authority] | [Reports to] | [Competencies] |
+| [Outside developer or subcontractor] | [Company and contact] | [Contract reference] | [What they build] | [What they may access and change] | [Who directs and reviews their work] | [Security terms in the contract, and how they are checked] |
 | [Role] | [Name] | [Title] | [Responsibilities] | [Authority] | [Reports to] | [Competencies] |
 
 ### 4.3 Decision Authority Matrix

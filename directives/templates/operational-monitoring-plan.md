@@ -186,6 +186,7 @@ System Logs & Events
 | **OPS-004** | **Feature Engineering Pipeline Health** | Operational | % of feature engineering pipeline completions successful | [e.g., 99.8%] | [e.g., <99.0%] | [e.g., <95%] | [Every 6 hours] | [Pipeline logs] | [Alert: Medium <99%; blocking if <95%] |
 | **OPS-005** | **Data Quality Score** | Operational | % of records with complete, non-anomalous features | [e.g., 98.2%] | [e.g., <96%] | [e.g., <90%] | [Every 4 hours] | [Data validation checks] | [Alert: Medium <96%; high <90%] |
 | **OPS-006** | **Monitoring System Health** | Operational | Monitoring pipeline itself operational | [e.g., 99.5%] | [e.g., <98%] | [e.g., <95%] | [Continuous] | [Monitoring infrastructure] | [Alert: Critical; affects all monitoring] |
+| **OPS-007** | **Capacity** | Operational | % of compute, memory, storage and API quota in use | [e.g., 45%] | [e.g., >70%] | [e.g., >90%] | [Every minute] | [Infrastructure metrics] | [Alert: Medium >70%, plan more capacity; high >90%] |
 
 ### 4.5 Security Metrics
 
@@ -537,7 +538,7 @@ Decision: Retrain Required?
 
 - **CSRMC Telemetry:** Continuous monitoring of system security and compliance posture via integrated telemetry
 - **NIST AI RMF MANAGE-4:** Continuous monitoring and feedback regarding AI system performance, effectiveness, and safety
-- **ISO 42001 A.6.2.6 (AI system operation and monitoring):** Monitoring, measurement, analysis, and evaluation of the AI management system
+- **ISO 42001 A.6.2.6 (AI system operation and monitoring):** Monitoring, repairs, updates and support of the running AI system
 - **ISO 42001 Clause 9.1 (Monitoring, measurement, analysis and evaluation):** General monitoring and measurement to ensure the management system operates effectively
 
 **End of Document**

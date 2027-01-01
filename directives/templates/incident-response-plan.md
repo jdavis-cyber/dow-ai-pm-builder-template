@@ -396,7 +396,7 @@
 - [ ] **Data Protection:** Encrypt sensitive data in transit and at rest
 - [ ] **Access Controls:** Implement least-privilege access; remove unnecessary data access
 - [ ] **Monitoring:** Deploy additional data access monitoring; alerts for suspicious patterns
-- [ ] **Communication Prep:** Prepare external notification if required (regulatory deadline typically 30-60 days)
+- [ ] **Communication Prep:** Prepare external notification if required (use the time limits in `data-governance-documentation.md` section 5.8; if none is written, report as soon as the breach is suspected)
 
 **Investigation:**
 - Scope: How much PII accessed/exposed? Which individuals? What data types?
@@ -848,7 +848,7 @@ Owner: [Incident Commander name]
 - **Updates:** Every 1-2 hours during ongoing incident
 - **Resolution Notice:** Within 30 min of service restoration
 
-**Customer Property:** If an item marked customer-owned in `data-governance-documentation.md` section 1 is lost, damaged, misused or no longer usable, tell the customer and keep a record of what happened (ISO 9001 Clause 8.5.3).
+**Customer Property:** If an item marked customer-owned in `data-governance-documentation.md` section 1 is lost, damaged, misused or no longer usable, tell the customer and keep a record of what happened (ISO 9001 Clause 8.5.3). For an item that belongs to another provider, tell that provider.
 
 **Status Page:**
 - Public status page updated with major incidents

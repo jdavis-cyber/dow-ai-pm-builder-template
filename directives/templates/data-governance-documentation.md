@@ -24,7 +24,10 @@
 - **Yes** when the customer supplied the item, or the contract says it is theirs.
 - **Not clear**: write Yes until the customer confirms.
 - List customer documents, software, equipment and accounts too, not only datasets. Use the next free ID.
+- Items licensed or lent by someone else, such as a data provider, are marked No unless the customer supplied them. Name the provider in Reason, and tell the provider if the item is lost, damaged or misused.
 - Gate 2 checks the mark and the reason. If a marked item is lost, damaged or misused, follow `incident-response-plan.md` section 6.2.
+
+*Labels: say in Notes how each item shows its classification, such as a banner, a file name or a tag.*
 
 | Dataset ID | Dataset Name | Data Source | Format | Size (Records / GB) | Classification | Owner | Customer-Owned | Reason | Steward | Access Controls | Creation Date | Last Updated | Notes |
 |------------|-------------|-----------|--------|-------------------|-----------------|-------|---|---|---------|-----------------|--------------|--------------|-------|
@@ -240,7 +243,7 @@ When the customer decides, confirm each line:
 | [e.g., Improve the AI model] | [e.g., Free text] | [Purpose] | [Cite] | [Link] | [e.g., Opt in, can withdraw at any time] |
 
 - [ ] Only information that is relevant and necessary to the purpose is collected (552a(e)(1))
-- [ ] A Privacy Act Statement appears wherever people are asked for information. It gives the authority, the purpose, the routine uses and what happens if they don't answer (552a(e)(3))
+- [ ] A Privacy Act Statement appears wherever people are asked for information. It gives the authority, whether answering is required or voluntary, the purpose, the routine uses and what happens if they don't answer (552a(e)(3))
 - [ ] The agency has published, or confirmed, a system of records notice that covers this use (552a(e)(4)): [Notice number / Not required, and why]
 - **Consent, where it is used**: [How it is asked for, recorded and withdrawn]
 
@@ -283,8 +286,9 @@ When the customer decides, confirm each line:
 
 | Shared With | Information | Reason and Basis (552a(b)) | Inside or Outside the US | Accounting Kept (552a(c)) |
 |-------------|-------------|----------------------------|--------------------------|---------------------------|
-| [Organization] | [Kind] | [e.g., Need to know, routine use, written consent] | [Country] | [Link to the log] |
+| [Organization] | [Kind] | [e.g., Routine use, written consent] | [Country] | [Link to the log] |
 
+- **When a log entry is needed**: for every disclosure except two kinds: to agency staff who need the record for their work (552a(b)(1)), and under the Freedom of Information Act (552a(b)(2)).
 - **What the log holds**: date, what was shared, why, and with whom. Agencies keep it for at least five years, or for the life of the record if that is longer.
 - **A demand for records, such as a subpoena**: [Goes to the customer and counsel before anything is released]
 - **Corrections**: [How people who received a record are told it was corrected]
@@ -292,10 +296,10 @@ When the customer decides, confirm each line:
 
 ### 5.8 Breach Reporting
 
-- **What counts**: loss of control of personal information, or access by someone who is not allowed, on paper, by voice or electronically. Suspected counts too.
+- **What counts**: loss of control of personal information, access by someone who is not allowed, or use by someone who is allowed for a purpose that is not. Paper and spoken information count too. Suspected counts too.
 - **First step**: follow `incident-response-plan.md` section 3.5.
 - **Who is told, and how fast**: [Customer contact and the time limit in the contract. If none is written, report as soon as the breach is suspected]
-- **For DoD work**: DoDM 5400.11, Volume 2 requires contractors to report a suspected or confirmed breach without unreasonable delay. The component reports it on DD Form 2959.
+- **For DoD work**: DoDM 5400.11, Volume 2 says contracts must have the contractor report a suspected or confirmed breach as soon as possible and without unreasonable delay. Find that clause and its time limit in the contract. The DoD component reports the breach on DD Form 2959.
 - **Who tells the people affected**: [The agency decides. Say who supports it]
 - **Record**: [Where breaches, reports and fixes are logged]
 
@@ -370,6 +374,8 @@ When the customer decides, confirm each line:
 - **Cryptographic Erasure**: Keys used to encrypt data are destroyed; data becomes unrecoverable without re-encryption
 - **Media Destruction**: Any physical media (disks, backups) containing sensitive data are degaussed or shredded per NIST guidelines
 - **Verification**: Deletion is logged and auditable; sample verification of deletions conducted quarterly
+- **Temporary Files**: [Which temporary files and caches the application and its jobs create, how long they last, and what removes them]
+- **Return or Transfer**: [What goes back to the customer, or to a new provider, when the work ends, in what format and by when. Delete the remaining copies after the customer confirms receipt]
 - **Exceptions**: Legal holds may extend retention if litigation is pending; legal counsel notified before deletion
 
 ---

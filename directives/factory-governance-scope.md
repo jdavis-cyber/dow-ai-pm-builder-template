@@ -25,8 +25,8 @@ Generated projects must retain roster, runtime manifest, task assignments, hando
 
 The template ships blank applicability forms for ISO/IEC 42001, 27001 and 27701,
 with control numbers and titles only. It ships no completed assessment of any
-project. The automated tests check that the control lists match the standards and
-that every form and section they name exists. No review date or completed form is
+project. The automated tests check the control lists against
+a list of numbers and titles typed from each standard, and check that every form and section they name exists. No review date or completed form is
 a prerequisite for ordinary template maintenance or a passing build. Framework applicability for a generated
 project is recorded in its own standards applicability record and crosswalk.
 

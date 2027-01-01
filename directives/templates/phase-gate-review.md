@@ -304,7 +304,7 @@ This gate review validates that:
 | P1-AC-9 | Project plan covers the remaining phases | [Y/N/P] | [Task board review] | [Comments] |
 | P1-AC-10 | Business, data and execution feasibility support a go decision | [Y/N/P] | [Feasibility answers in the decision rationale] | [Comments] |
 | P1-AC-11 | The personal information question is answered with a reason | [Y/N/P] | [`statement-of-applicability-iso27701.md` section 1] | [Comments] |
-| P1-AC-12 | Every control marked not applicable has a written reason | [Y/N/P] | [Exclusion lists in the three statements] | [Comments] |
+| P1-AC-12 | Every control marked not applicable has a written reason | [Y/N/P] | [`statement-of-applicability.md` section 7, `statement-of-applicability-iso27001.md` section 3, `statement-of-applicability-iso27701.md` section 6] | [Comments] |
 
 **PHASE 2 - Data Understanding Acceptance Criteria**
 
@@ -490,6 +490,7 @@ This gate review validates that:
 | Name | Title/Role | Organization | Decision | Date Reviewed | Date Approved | Signature | Comments |
 |------|-----------|--------------|----------|--------------|---------------|-----------|----------|
 | [Name] | [Title, e.g., Project Sponsor] | [Org] | [Approved/Conditionally Approved/Not Approved] | [Date] | [Date] | [Signature] | [Any specific comments] |
+| [Name] | Security & Compliance Officer (required at every gate) | [Org] | [Decision] | [Date] | [Date] | [Signature] | [Comments] |
 | [Name] | [Title, e.g., Governance Lead] | [Org] | [Decision] | [Date] | [Date] | [Signature] | [Comments] |
 | [Name] | [Title, e.g., Risk Lead] | [Org] | [Decision] | [Date] | [Date] | [Signature] | [Comments] |
 

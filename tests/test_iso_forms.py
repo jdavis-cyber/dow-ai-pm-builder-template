@@ -222,7 +222,19 @@ ISO_27701 = {
     'A.3.30': 'Outsourced development',
     'A.3.31': 'Test information',
 }
-SECTIONS_42001 = {'A.2', 'A.3', 'A.4', 'A.5', 'A.6', 'A.6.1', 'A.6.2', 'A.7', 'A.8', 'A.9', 'A.10'}
+SECTIONS_42001 = {
+    'A.2': 'Policies related to AI',
+    'A.3': 'Internal organization',
+    'A.4': 'Resources for AI systems',
+    'A.5': 'Assessing impacts of AI systems',
+    'A.6': 'AI system life cycle',
+    'A.7': 'Data for AI systems',
+    'A.8': 'Information for interested parties of AI systems',
+    'A.9': 'Use of AI systems',
+    'A.10': 'Third-party and customer relationships',
+    'A.6.1': 'Management guidance for AI system development',
+    'A.6.2': 'AI system life cycle',
+}
 # The agreed split: who meets each control. Every control not named here is the company's.
 BUILDER_42001 = 'A.3.2 A.4.4 A.6.1.3 A.6.2.4 A.6.2.5 A.6.2.8 A.9.2'.split()
 COMPANY_42001 = 'A.2.2 A.2.3 A.2.4 A.3.3 A.4.6 A.5.2 A.6.1.2 A.9.3 A.10.3'.split()
@@ -236,11 +248,11 @@ STATES = {'In place', 'Partly in place', 'Planned'}
 
 
 def control_rows(text):
-    """(number, title, met by, applicable, state, ..., record) for each control line."""
+    """(number, title, met by, applicable, why, state, ..., record) for each control line."""
     rows = []
     for line in text.splitlines():
         cells = [cell.strip() for cell in line.strip('|').split('|')]
-        if re.fullmatch(r'(?:A\.)?\d+(?:\.\d+)+', cells[0]) and len(cells) >= 6:
+        if re.fullmatch(r'(?:A\.)?\d+(?:\.\d+)+', cells[0]) and len(cells) >= 7:
             rows.append(cells)
     return rows
 
@@ -264,22 +276,79 @@ def bad_records(record, root=ROOT):
     return bad
 
 
-def bad_citations(text):
-    """ISO citations in ``text`` that do not exist in the standard, with the wrong title or year."""
-    bad = []
+# Clause numbers and titles. 42001, 27001 and 27701 share one layout; {} is each standard's own subject.
+SHARED_CLAUSES = {
+    '4': 'Context of the organization', '4.1': 'Understanding the organization and its context',
+    '4.2': 'Understanding the needs and expectations of interested parties',
+    '4.3': 'Determining the scope of the {} management system',
+    '4.4': '{} management system', '5': 'Leadership', '5.1': 'Leadership and commitment', '5.2': '{} policy',
+    '5.3': 'Roles, responsibilities and authorities', '6': 'Planning', '6.1': 'Actions to address risks and opportunities',
+    '6.1.1': 'General', '6.1.2': '{} risk assessment', '6.1.3': '{} risk treatment', '6.2': '{} objectives and planning to achieve them',
+    '6.3': 'Planning of changes', '7': 'Support', '7.1': 'Resources', '7.2': 'Competence', '7.3': 'Awareness',
+    '7.4': 'Communication', '7.5': 'Documented information', '7.5.1': 'General',
+    '7.5.2': 'Creating and updating documented information', '7.5.3': 'Control of documented information', '8': 'Operation',
+    '8.1': 'Operational planning and control', '8.2': '{} risk assessment', '8.3': '{} risk treatment',
+    '9': 'Performance evaluation', '9.1': 'Monitoring, measurement, analysis and evaluation', '9.2': 'Internal audit',
+    '9.2.1': 'General', '9.2.2': 'Internal audit programme', '9.3': 'Management review', '9.3.1': 'General',
+    '9.3.2': 'Management review inputs', '9.3.3': 'Management review results', '10': 'Improvement',
+    '10.1': 'Continual improvement', '10.2': 'Nonconformity and corrective action'}
+CLAUSES = {std: {n: t.format(subject) for n, t in SHARED_CLAUSES.items()}
+           for std, subject in {'42001': 'AI', '27001': 'Information security', '27701': 'Privacy'}.items()}
+CLAUSES['42001'] |= {'6.1.4': 'AI system impact assessment', '8.4': 'AI system impact assessment'}
+CLAUSES['27701'] |= {'4.3': 'Determining the scope of the privacy information management system',
+                     '4.4': 'Privacy information management system'}
+CLAUSES['9001'] = {'8': 'Operation', '8.1': 'Operational planning and control',
+                   '8.2': 'Requirements for products and services', '8.3': 'Design and development of products and services',
+                   '8.4': 'Control of externally provided processes, products and services', '8.5': 'Production and service provision',
+                   '8.5.1': 'Control of production and service provision', '8.5.2': 'Identification and traceability',
+                   '8.5.3': 'Property belonging to customers or external providers', '8.5.4': 'Preservation',
+                   '8.5.5': 'Post-delivery activities', '8.5.6': 'Control of changes', '8.6': 'Release of products and services',
+                   '8.7': 'Control of nonconforming outputs'}
+CONTROLS = {'42001': {**SECTIONS_42001, **ISO_42001}, '27001': ISO_27001,
+            '27701': {'A.1': 'PII controllers', 'A.2': 'PII processors', 'A.3': 'PII controllers and PII processors', **ISO_27701},
+            '9001': {}}
+YEARS = {'42001': '2023', '27001': '2022', '27701': '2025', '9001': '2026'}
+CITED = re.compile(r'\s*(?:(?:,|/|;|&|and|to|through|-)\s*)*(?:Annex A\s+)?(?P<clause>Clauses?\s+)?'
+                   r'(?P<number>A\.\d+(?:\.\d+)*|\d+(?:\.\d+)+|(?<=Clause )\d+|(?<=Clauses )\d+|(?<=\d-)\d+)(?![\w%])'
+                   r'(?:\*\*)?(?:\s*\((?P<title>[^)]*)\))?')
+
+
+def citations(text):
+    """(standard, 'clause' or 'control', number, title or None) for each ISO citation, following lists like "A.4.3, A.7.2"."""
     for line in text.splitlines():
-        if re.search(r'42001:(?!2023)\d{4}|27001:(?!2022)\d{4}|27701:(?!2025)\d{4}|9001:(?!2026)\d{4}', line):
-            bad.append(line.strip())
-        mentions = '42001' in line
-        if mentions and re.search(r'(?<![\w.])A\.\d', line) and '27701' not in line:
-            for number, title in re.findall(r'(?<![\w.])(A\.\d+(?:\.\d+)*)(?: \(([^)]*)\))?', line):
-                if number not in ISO_42001 and number not in SECTIONS_42001:
-                    bad.append(f'{number}: {line.strip()[:120]}')
-                elif title and number in ISO_42001 and title != ISO_42001[number]:
-                    bad.append(f'{number} is "{ISO_42001[number]}", not "{title}"')
-        for number, title in re.findall(r'27001 (\d+\.\d+) \(([^)]*)\)', line):
-            if ISO_27001.get(number) != title:
-                bad.append(f'ISO 27001 {number} ({title})')
+        for name in re.finditer(r'(?<![\w.])(42001|27001|27701|9001)(?::(\d{4}))?(?![\w-])', line):
+            standard, year = name.groups()
+            if year:
+                yield standard, 'year', year, None
+            at, clause = name.end(), False
+            while cited := CITED.match(line, at):
+                number = cited['number']
+                clause = bool(cited['clause']) or (clause and not number.startswith('A.'))
+                many = cited['clause'] == 'Clauses ' or line[cited.start('number') - 1] == '-'
+                # In 42001 and 9001 a bare number is a clause. In 27001 it is a control.
+                kind = 'clause' if clause or (standard != '27001' and not number.startswith('A.')) else 'control'
+                yield standard, kind, number, None if many else cited['title']
+                at = cited.end()
+
+
+def bad_citations(text):
+    """ISO citations in ``text`` with a number the standard does not have, or the wrong title or year."""
+    bad = []
+    for standard, kind, number, title in citations(text):
+        if kind == 'year':
+            if number != YEARS[standard]:
+                bad.append(f'ISO {standard}:{number}')
+            continue
+        known = (CLAUSES if kind == 'clause' else CONTROLS)[standard]
+        if number not in known:
+            bad.append(f'ISO {standard} has no {kind} {number}')
+        elif title and not known[number].lower().startswith(title.lower()):
+            bad.append(f'ISO {standard} {number} is "{known[number]}", not "{title}"')
+    # A control number further along a line that names only ISO 42001 is still a citation of it.
+    for line in text.splitlines():
+        if set(re.findall(r'42001|27001|27701|(?<!\d)9001', line)) == {'42001'}:
+            bad += [f'ISO 42001 has no control {n}' for n in re.findall(r'(?<![\w.])A\.\d+(?:\.\d+)*', line)
+                    if n not in CONTROLS['42001']]
     return bad
 
 
@@ -304,14 +373,14 @@ class IsoFormTests(unittest.TestCase):
             for row in control_rows(self.read(name)):
                 with self.subTest(form=name, control=row[0]):
                     self.assertIn(row[2], {'Builder', 'Company', 'Project'})
-                    self.assertEqual(row[3], 'Yes')
+                    self.assertEqual(row[3:5], ['Yes', 'Baseline'])  # the standards ask why each control is included
                     if row[2] == 'Builder':
-                        self.assertIn(row[4], STATES)
+                        self.assertIn(row[5], STATES)
                     else:
-                        self.assertEqual(row[4], '[In place / Partly in place / Planned]')
+                        self.assertEqual(row[5], '[In place / Partly in place / Planned]')
                     self.assertEqual(bad_records(row[-1]), [])
                     if 'No form yet' in row[-1]:
-                        self.assertNotEqual(row[4], 'In place')
+                        self.assertNotEqual(row[5], 'In place')
                     self.assertEqual(row[2] == 'Company', row[-1] == "[Link to the company's own record]")
 
     def test_who_meets_each_control_is_the_agreed_split(self):
@@ -330,30 +399,65 @@ class IsoFormTests(unittest.TestCase):
         self.assertEqual(len(shared), 29)
         for row in shared:
             with self.subTest(control=row[0]):
-                twin = security[row[5]]
+                twin = security[row[6]]
                 same = lambda t: t.lower().replace('end point', 'endpoint')
                 self.assertEqual(same(row[1]), same(twin[1]))
-                self.assertEqual([row[2], row[4], row[6]], [twin[2], twin[4], twin[5]])
+                self.assertEqual([row[2], row[5], row[7]], [twin[2], twin[5], twin[6]])
 
-    def test_scans_the_builder_does_not_run_are_not_claimed(self):
+    def test_the_builder_claims_only_what_it_does(self):
         rows = {r[0]: r for r in control_rows(self.read('statement-of-applicability-iso27001.md'))}
-        workflow = (ROOT / '.github/workflows/validate.yml').read_text(encoding='utf-8')
-        if not re.search(r'gitleaks|osv-scanner|semgrep', workflow, re.I):
-            self.assertEqual([rows['8.8'][4], rows['8.28'][4]], ['Planned', 'Planned'])
+        self.assertEqual({k: rows[k][5] for k in ['8.8', '8.28']}, {'8.8': 'Planned', '8.28': 'Planned'})
+        for control in ['5.3', '8.4', '8.9', '8.25', '8.29']:
+            self.assertEqual(rows[control][5], 'Partly in place', control)
+        events = {r[0]: r for r in control_rows(self.read('statement-of-applicability.md'))}['A.6.2.8']
+        self.assertEqual(events[5], 'Partly in place')
 
     def test_every_iso_citation_names_a_real_control(self):
-        places = [*FORMS.glob('*.md'), *(ROOT / '.governance').rglob('*.md'), *(ROOT / 'directives').glob('*.md'),
-                  *(ROOT / 'orchestration').glob('*.md')]
+        listed = subprocess.run(['git', 'ls-files', '-z', '*.md', '*.toml', '*.json'], cwd=ROOT, capture_output=True, text=True,
+                                encoding='utf-8', check=True).stdout.split('\0')
+        places = [ROOT / p for p in listed if p and not p.startswith(('docs/verification/', 'subagents/global/voltagent/'))]
+        self.assertGreater(len(places), 60)
         for path in places:
             with self.subTest(file=path.relative_to(ROOT).as_posix()):
                 self.assertEqual(bad_citations(path.read_text(encoding='utf-8')), [])
 
     def test_the_citation_check_catches_the_errors_it_replaced(self):
-        for wrong in ['ISO 42001 A.16', 'ISO 42001 A.4.1', 'ISO 42001:2024 Clause 9.3', 'ISO 42001 A.8.2 (Deployment)',
-                      'ISO 42001 A.5.6', 'ISO 27001 5.12 (Data Governance)']:
+        for wrong in ['ISO 42001 A.16', 'ISO 42001 A.16 and ISO 27701 A.3.27', 'ISO 42001 A.4.1', 'ISO 42001:2024 Clause 9.3',
+                      'ISO 42001 A.8.2 (Deployment)', 'ISO 42001 A.5.6', 'ISO 42001 A.5 (AI System Documentation)',
+                      'ISO 42001 A.7 (Monitoring & Measurement)', 'ISO 42001 A.6.1 (Fairness & Bias Assessment)',
+                      'ISO 42001 A.7.5, A.9.9', 'ISO 42001 deployment controls (A.13)', 'ISO 42001 Clause 12.9', 'ISO 42001 Clause 9.1 (Management review)',
+                      'ISO 27001 5.12 (Data Governance)', 'ISO 27001 5.99', 'ISO 27001 A.12.4', 'ISO 27001:2022 5.12 (Wrong)',
+                      'ISO 27001 5.24, 5.77', 'ISO 27701 A.9.9', 'ISO 27701:2019', 'ISO 9001 Clause 8.9']:
             with self.subTest(citation=wrong):
                 self.assertNotEqual(bad_citations(wrong), [])
-        self.assertEqual(bad_citations('ISO 42001 A.8.4 (Communication of incidents), Clause 10.2'), [])
+        for right in ['ISO 42001 A.8.4 (Communication of incidents), Clause 10.2', 'ISO 42001 A.4.3, A.7.2 to A.7.6',
+                      'ISO 27001 5.24, 5.26', 'ISO 27001 Clause 6.1.3', 'ISO/IEC 42001, 27001 and 27701',
+                      'ISO 42001 Clauses 4-6 (Context, Leadership, Planning)', 'ISO 42001 Clause 4.3/5.1', 'ISO 9001 Clause 8.5.3']:
+            with self.subTest(citation=right):
+                self.assertEqual(bad_citations(right), [])
+
+    def test_crosswalk_rows_name_real_controls(self):
+        text = self.read('standards-crosswalk-matrix.md')
+        table = text[text.index('## Crosswalk Rows'):text.index('## ISO 9001 Records')]
+        rows = [[c.strip() for c in line.strip('|').split('|')] for line in table.splitlines() if line.startswith('|')]
+        self.assertEqual([rows[0][2], rows[0][4], rows[0][5]], ['ISO/IEC 42001', 'ISO/IEC 27001', 'ISO/IEC 27701'])
+        for row in rows[2:]:
+            for cell, standard in ((2, '42001'), (4, '27001'), (5, '27701')):
+                with self.subTest(topic=row[0], standard=standard):
+                    self.assertEqual(bad_citations(f'ISO {standard} {row[cell]}'), [])
+
+    def test_gate_1_has_a_task_that_drafts_its_forms(self):
+        """Gate 1 asks for these forms, so the board must give someone the job of filling them in."""
+        for board in ['orchestration/tasks.md', 'orchestration/task-board-template.md']:
+            text = (ROOT / board).read_text(encoding='utf-8')
+            task = text[text.index('#### TASK-012'):text.index('#### TASK-013')]
+            for form in [*SOA, 'ai-impact-assessment.md']:
+                self.assertIn(f'directives/templates/{form}', task)
+                self.assertIn(f'`docs/product/{form}`', task)
+
+    def test_the_gate_review_has_a_line_for_the_security_officer(self):
+        self.assertRegex(self.read('phase-gate-review.md'),
+                         r'(?m)^\| \[Name\] \| Security & Compliance Officer \(required at every gate\) \|')
 
     def test_crosswalk_records_exist(self):
         text = self.read('standards-crosswalk-matrix.md')
