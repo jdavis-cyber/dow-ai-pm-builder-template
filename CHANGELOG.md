@@ -6,6 +6,38 @@ follows SemVer aligned to the template's major revisions.
 
 ## [Unreleased]
 
+### ISO forms list the real controls and who meets each one (KGS-1415)
+
+Changed
+- `statement-of-applicability.md` lists the 38 controls in ISO/IEC 42001:2023 Annex A. The 60 rows it replaces had numbers
+  or titles that are not in the standard.
+- Each control says why it applies, who meets it (the Builder, the company or the project), whether it is in place, and the record
+  that proves it.
+- Wrong ISO 42001 control numbers, titles and years are corrected in 16 other forms, the security evidence folder guide and
+  the agent activation matrix.
+- The privacy section of `data-governance-documentation.md` is written for the US Privacy Act and E-Government Act.
+- The data inventory marks each item customer-owned or not, with the reason. Gate 2 checks it, and the incident plan says to tell
+  the customer if a marked item is lost, damaged or misused.
+- The ISO 42001 auditor checks the Statement of Applicability instead of writing it, and files its audit records in
+  `.governance/security-compliance/Audit_Records/iso42001/`.
+- The gate review and the evidence traceability record require the Security & Compliance Officer's review on every project.
+- TASK-011 drafts the three applicability forms, the AI impact assessment and the risk register for Gate 1, and TASK-012 reviews them.
+- `TEMPLATE-INDEX.md` lists all 33 forms, and no longer cites OMB M-24-10, which was rescinded.
+
+Added
+- `statement-of-applicability-iso27001.md` with all 93 controls, and `statement-of-applicability-iso27701.md` with all 78. The
+  privacy controls apply only when Gate 1 finds that the application handles personal information.
+- `ai-impact-assessment.md` for Gates 1 and 5, and `ai-system-user-guide.md` for Gate 6.
+- `standards-crosswalk-matrix.md` names the gate records that support ISO 9001, and where the customer's requirements are kept.
+- `tests/test_iso_forms.py` checks every control number, title, record and citation.
+
+Not claimed yet: ISO 27001 controls 8.8 and 8.28 are marked Planned, and 5.3, 8.4, 8.9, 8.25 and 8.29 Partly in place. Several
+controls say "No form yet" until security scans, the application security plan and the software parts list are added.
+
+Existing projects keep the forms they were created with until someone follows the upgrade steps in `orchestration/OPERATING.md`,
+which copy `directives/` and, before Gate 1, the two tasks that fill the forms in. Those steps do not copy `subagents/`, so an
+upgraded project keeps its old ISO 42001 auditor.
+
 ### Gate reviews ask only for forms that exist (KGS-1416)
 
 Changed

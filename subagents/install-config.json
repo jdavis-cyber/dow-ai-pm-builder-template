@@ -32,8 +32,8 @@
     "cpmai": "baseline",
     "iso_42001": "baseline",
     "nist_ai_rmf": "baseline",
-    "iso_27001": "crosswalk-candidate",
-    "iso_27701": "reference-needed"
+    "iso_27001": "baseline",
+    "iso_27701": "conditional"
   },
   "mandatory_agents": [
     "security-compliance-officer"

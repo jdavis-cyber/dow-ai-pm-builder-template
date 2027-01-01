@@ -66,6 +66,8 @@ This document defines the governance boundary and control scope for the AI proje
 | Framework | Applicable | Coverage | Notes |
 |-----------|-----------|----------|-------|
 | ISO 42001 (AI Management System) | ⬜ Yes / No | *Partial/Full* | *To be populated* |
+| ISO 27001 (Information Security) | ⬜ Yes / No | *Partial/Full* | *To be populated* |
+| ISO 27701 (Privacy) | ⬜ Yes / No | *Partial/Full* | *Yes when the application handles personal information. Give the reason* |
 | DoD RMF (if applicable) | ⬜ Yes / No | *Partial/Full* | *To be populated* |
 | NIST AI RMF | ⬜ Yes / No | *Partial/Full* | *To be populated* |
 | Project-Specific Standards | ⬜ Yes / No | *Partial/Full* | *To be populated* |
@@ -99,7 +101,7 @@ This document defines the governance boundary and control scope for the AI proje
 | Gate Owner | *To be assigned* | Gate execution and artifact completeness | Project Sponsor |
 | Program Analyst | *To be assigned* | Control compliance verification | Gate Owner |
 | Scrum Master / Delivery Lead | *To be assigned* | Sequencing and execution readiness | Program Manager |
-| Security & Compliance Officer | *To be assigned (if regulated)* | Regulatory alignment and control mapping | Compliance Authority |
+| Security & Compliance Officer | *To be assigned (required on every project)* | Regulatory alignment and control mapping | Compliance Authority |
 | Risk Officer | *To be assigned* | Risk identification and acceptance | CISO / CRO |
 
 ### Decision Authority Matrix
@@ -126,9 +128,14 @@ This document defines the governance boundary and control scope for the AI proje
 
 ### Cross-Cutting Governance References
 
+Agents draft the applicability forms, the AI impact assessment and the risk register in `docs/product/`, because they cannot write in `.governance/`. The Human Director copies the accepted ones to the paths below (`orchestration/OPERATING.md`, Gates).
+
 | Artifact | Path | Dependency |
 |----------|------|-----------|
-| Statement of Applicability | `.governance/Cross_Cutting/SoA/statement-of-applicability.md` | Control applicability baseline |
+| Statement of Applicability, ISO 42001 | `.governance/Cross_Cutting/SoA/statement-of-applicability.md` | Control applicability baseline |
+| Statement of Applicability, ISO 27001 | `.governance/Cross_Cutting/SoA/statement-of-applicability-iso27001.md` | Information security controls |
+| Statement of Applicability, ISO 27701 | `.governance/Cross_Cutting/SoA/statement-of-applicability-iso27701.md` | Personal information answer and privacy controls |
+| AI Impact Assessment | `.governance/security-compliance/ISO42001_Annex_A/A.5_Impact_Assessment/ai-impact-assessment.md` | Effects on people and society |
 | Risk Register | `.governance/Cross_Cutting/Risk_Register/risk-register.md` | Project risk ledger |
 | Evidence Index | `.governance/Cross_Cutting/Evidence_Index/evidence-index.md` | Artifact manifest |
 

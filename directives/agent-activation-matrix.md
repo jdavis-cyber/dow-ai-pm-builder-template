@@ -157,7 +157,7 @@ The Security & Compliance Officer (Agent 15) activates at every CPMAI Phase Gate
 | Phase 1 — Business Understanding | ISO/IEC 42001 Clauses 4-6 initiation audit; DoW CSRMC Mission Risk Profile start; regulatory applicability determination |
 | Phase 2 — Data Understanding | Data classification audit (CUI/PII/PHI); DoD data handling requirements; initial privacy impact assessment |
 | Phase 3 — Data Preparation | Data handling compliance verification; NIST SP 800-53 data control applicability; FedRAMP data boundary confirmation |
-| Phase 4 — Model Development | AI bias assessment (NIST SP 1270); model card generation (ISO 42001 Annex A); NIST AI RMF MAP+MEASURE |
+| Phase 4 — Model Development | AI bias assessment (NIST SP 1270); model card generation (ISO 42001 A.6.2.7); NIST AI RMF MAP+MEASURE |
 | Phase 5 — Model Evaluation | Full CMMC 2.0 assessment; complete RMF waterfall; ATO package initiation; SOC 2 evidence collection |
 | Phase 6 — Operationalization | Final compliance certification; ISO/IEC 42001 full audit; ATO package completion; DoW CSRMC Automated Evidence Package |
 

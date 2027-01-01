@@ -11,7 +11,7 @@
 | **Author / Agent** | [Enter Name of Author or Independent Evaluator] |
 | **Status** | [Select: Draft / Under Review / Approved / Published] |
 | **Compliance Phase** | Phase V - Model Evaluation |
-| **Applicable Standards** | NIST AI RMF MEASURE-1 through MEASURE-4, ISO 42001 A.8/A.9/A.10 |
+| **Applicable Standards** | NIST AI RMF MEASURE-1 through MEASURE-4, ISO 42001 A.6.2.4 |
 | **Evaluation Independence** | [Select: Independent / Internal] |
 
 ---
@@ -613,8 +613,8 @@
 ## Standards Alignment Reference
 
 - **NIST AI RMF MEASURE-1 through MEASURE-4:** Comprehensive measurement of model performance, fairness, robustness, and explainability
-- **ISO 42001 A.8 (Data Governance):** Evaluation on representative, high-quality data
-- **ISO 42001 A.9 (Management of ML Risks):** Robustness and fairness evaluation
-- **ISO 42001 A.10 (Monitoring & Measurement):** Post-deployment monitoring recommendations
+- **ISO 42001 A.7.4 (Quality of data for AI systems):** Evaluation on representative, high-quality data
+- **ISO 42001 A.6.2.4 (AI system verification and validation):** Robustness and fairness evaluation
+- **ISO 42001 A.6.2.6 (AI system operation and monitoring):** Post-deployment monitoring recommendations
 
 **End of Document**

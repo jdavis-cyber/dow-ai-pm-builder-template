@@ -50,7 +50,7 @@ This index links gate artifacts to security-compliance review outputs and approv
 |--------------|-----------------|-----------|----------|---------------|-------------------|
 | Program Analyst (Hard-Gate) | `.governance/security-compliance/approvals/gate1-approval-record-[YYYYMMDD].md` | Program Analyst | ⬜ Pending | — | — |
 | Project Sponsor | `.governance/security-compliance/approvals/gate1-approval-record-[YYYYMMDD].md` | Project Sponsor | ⬜ Pending | — | — |
-| Security & Compliance Officer (if regulated) | `.governance/security-compliance/approvals/gate1-approval-record-[YYYYMMDD].md` | Sec & Compliance Officer | ⬜ Pending/N/A | — | — |
+| Security & Compliance Officer (required) | `.governance/security-compliance/approvals/gate1-approval-record-[YYYYMMDD].md` | Security & Compliance Officer | ⬜ Pending | — | — |
 
 ### Residual Risk and Deviations
 
@@ -78,11 +78,18 @@ This index links gate artifacts to security-compliance review outputs and approv
 
 These authoritative baselines are referenced by gate artifacts but do NOT have separate security-compliance entries:
 
+Agents draft the applicability forms, the AI impact assessment and the risk register in `docs/product/`, because they cannot write in `.governance/`. The Human Director copies the accepted ones to the paths below (`orchestration/OPERATING.md`, Gates).
+
 | Artifact | Location | Purpose |
 |----------|----------|---------|
 | Risk Register | `.governance/Cross_Cutting/Risk_Register/risk-register.md` | Central project risk ledger (referenced by all gates) |
-| Statement of Applicability | `.governance/Cross_Cutting/SoA/statement-of-applicability.md` | Control applicability baseline (cross-cutting) |
+| Statement of Applicability, ISO 42001 | `.governance/Cross_Cutting/SoA/statement-of-applicability.md` | Control applicability baseline (cross-cutting) |
+| Statement of Applicability, ISO 27001 | `.governance/Cross_Cutting/SoA/statement-of-applicability-iso27001.md` | Information security controls (cross-cutting) |
+| Statement of Applicability, ISO 27701 | `.governance/Cross_Cutting/SoA/statement-of-applicability-iso27701.md` | Personal information answer and privacy controls (cross-cutting) |
+| AI Impact Assessment | `.governance/security-compliance/ISO42001_Annex_A/A.5_Impact_Assessment/ai-impact-assessment.md` | Effects on people and society (Gates 1 and 5) |
 | Evidence Index | `.governance/Cross_Cutting/Evidence_Index/evidence-index.md` | Central artifact manifest (not gate-specific) |
+
+**Reviewer rule:** The Security & Compliance Officer reviews every gate on every project, regulated or not (`directives/agent-activation-matrix.md`). A gate with no review from that role is not complete. No script checks this, so the Human Director confirms it before signing the gate.
 
 **Rule:** When security-compliance artifacts reference regulatory requirements, they must link to the authoritative SoA rather than copying control requirements.
 

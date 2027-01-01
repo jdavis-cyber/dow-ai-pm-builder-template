@@ -215,7 +215,7 @@ This register uses a 5x5 risk matrix combining likelihood and impact ratings to 
 ## 10. Satisfies
 
 **Standards Alignment:**
-- ISO 42001:2024 Clause 6.1 (Risk Assessment and Management)
+- ISO/IEC 42001:2023 Clauses 6.1.2 (AI risk assessment) and 6.1.3 (AI risk treatment)
 - NIST AI RMF Function: GOVERN-5 (Establish and Communicate Risk Appetite and Risk Tolerance)
 - NIST AI RMF Function: MANAGE-2 (Develop Risk Mitigation Plans)
 - NIST SP 800-53 Control RA-3 (Risk Assessment)

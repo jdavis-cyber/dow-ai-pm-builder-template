@@ -14,7 +14,7 @@
 | Status | [Draft/Under Review/Approved/Active] |
 | Phase | Phase IV — Model Development |
 | Classification | [Internal/Confidential/Restricted] |
-| Applicable Standards | NIST SP 1270, NIST AI RMF MEASURE-2.6, ISO 42001 A.10 |
+| Applicable Standards | NIST SP 1270, NIST AI RMF MEASURE-2.6, ISO 42001 A.5.4, A.7.4 |
 | Scope | [System/model name, scope of assessment] |
 | Review Frequency | [Before deployment, annually] |
 | Next Assessment Date | [YYYY-MM-DD] |

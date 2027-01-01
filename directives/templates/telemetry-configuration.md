@@ -11,7 +11,7 @@
 | Author/Agent | [Enter responsible AI agent or team name] |
 | Review Status | [Draft/In Review/Approved] |
 | Current Phase | Phase II - Data Understanding |
-| Applicable Standards | CSRMC Telemetry Configuration, NIST AI RMF MEASURE-2, ISO 42001 Section A.7, NIST SP 800-53 AU-6, DoD CSRMC |
+| Applicable Standards | CSRMC Telemetry Configuration, NIST AI RMF MEASURE-2, ISO 42001 A.6.2.6, A.6.2.8, NIST SP 800-53 AU-6, DoD CSRMC |
 
 ---
 
@@ -29,7 +29,7 @@
 
 | Objective ID | Objective Statement | Primary Standard | Link to Mission Risk | Success Metric |
 |--------------|-------------------|-----------------|---------------------|----------------|
-| OBJ-001 | [Enter objective] | [e.g., ISO 42001 A.7] | [e.g., Mitigation of model drift risk] | [e.g., Detect drift within 4 hours] |
+| OBJ-001 | [Enter objective] | [e.g., ISO 42001 A.6.2.6] | [e.g., Mitigation of model drift risk] | [e.g., Detect drift within 4 hours] |
 | OBJ-002 | [Enter objective] | [e.g., NIST AI RMF MEASURE-2] | [e.g., Prevent unfair outcomes] | [e.g., Fairness metrics tracked hourly] |
 | OBJ-003 | [Enter objective] | [e.g., CSRMC] | [e.g., Maintain operational continuity] | [e.g., 99.9% uptime of monitoring] |
 | OBJ-004 | [Enter objective] | [e.g., NIST SP 800-53 AU-6] | [e.g., Detect security threats] | [e.g., Alert on anomalies within 15 min] |
@@ -395,11 +395,11 @@
 
 | Compliance Requirement | Source Telemetry | CCV Check | Frequency | Owner |
 |------------------------|-----------------|-----------|-----------|-------|
-| ISO 42001 A.7 (Monitoring & Measurement) | All telemetry metrics in Section 4 | Verify all required metrics are actively collected and within thresholds | Daily | Compliance Officer |
+| ISO 42001 A.6.2.6 (AI system operation and monitoring) | All telemetry metrics in Section 4 | Verify all required metrics are actively collected and within thresholds | Daily | Compliance Officer |
 | NIST AI RMF MEASURE-2 (Ongoing Monitoring) | Performance, fairness, security metrics | Verify monitoring frequency meets NIST guidance | Weekly | AI Risk Officer |
 | NIST SP 800-53 AU-6 (Audit Review) | Security logs, access logs, anomaly alerts | Verify audit logs are complete and reviewed timely | Daily | Chief Information Security Officer |
 | Fairness & Non-discrimination | Fairness metrics (Section 7) | Verify fairness thresholds are not breached; generate fairness impact assessment | Daily | AI Ethics Officer |
-| Data Governance (ISO 42001 A.4) | Data quality metrics, lineage logs | Verify data quality scores and lineage documentation are complete | Daily | Data Steward |
+| Data Governance (ISO 42001 A.7.4, A.7.5) | Data quality metrics, lineage logs | Verify data quality scores and lineage documentation are complete | Daily | Data Steward |
 
 ### 12.2 Alert Escalation to CCV
 

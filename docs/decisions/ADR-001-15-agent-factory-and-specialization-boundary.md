@@ -13,9 +13,9 @@ The template must instantiate a governed AI software factory with clear accounta
 - Always install Security & Compliance Officer.
 - Treat the 136 VoltAgent TOMLs as specialization/capability packages mapped to accountable owners.
 - Govern the factory behavior itself as an AI Management System demonstration.
-- Keep ISO/IEC 27701 gap-labeled as Reference Needed / Not Authoritatively Mapped until an authoritative reference is available.
+- Ship blank applicability forms that list every ISO/IEC 42001, 27001 and 27701 control, and claim a control only with a record that proves it. ISO/IEC 27701 applies when the application handles personal information.
 - Treat product frameworks such as CMMC, FedRAMP, HIPAA, and SOC 2 as conditional overlays.
 
 ## Consequences
 
-Validation can prove the same accountable roster exists in SOULs, runtime manifests, docs, and generated projects. Specialization packages add capability without diluting accountability. Some framework mappings remain intentionally incomplete until authoritative references are available.
+Validation can prove the same accountable roster exists in SOULs, runtime manifests, docs, and generated projects. Specialization packages add capability without diluting accountability. A control with no record stays unclaimed.

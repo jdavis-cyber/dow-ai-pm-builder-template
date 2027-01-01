@@ -13,8 +13,8 @@ Baseline factory-governance frameworks:
 - CPMAI — lifecycle backbone and discovery-first phase structure.
 - ISO/IEC 42001 — AIMS management-system target for factory behavior.
 - NIST AI RMF — AI risk-function overlay for trustworthy factory operation.
-- ISO/IEC 27001 — crosswalk candidate when authoritative source clauses are supplied/confirmed.
-- ISO/IEC 27701 — **Reference Needed / Not Authoritatively Mapped** until a full authoritative reference is available.
+- ISO/IEC 27001 — information security controls, tracked in `directives/templates/statement-of-applicability-iso27001.md`.
+- ISO/IEC 27701 — privacy controls. They apply when the application handles personal information, tracked in `directives/templates/statement-of-applicability-iso27701.md`.
 
 Product overlays such as CMMC, FedRAMP, HIPAA, SOC 2, and other sector frameworks are conditional. Activate them only after project classification establishes applicability. Do not advertise or infer universal product compliance.
 
@@ -49,7 +49,8 @@ Before issuing any phase-gate compliance review, verify:
 - [ ] Required gate artifact exists and identifies approval state.
 - [ ] Required verification evidence exists under `docs/verification/` or `.governance/`.
 - [ ] Security/privacy/compliance applicability is explicit.
-- [ ] ISO 27701 entries remain Reference Needed / Not Authoritatively Mapped.
+- [ ] The personal information question is answered with a reason, and the ISO 27701 controls follow that answer.
+- [ ] Every Builder row in the applicability forms is still true for this project, and no control is marked In place without a record.
 - [ ] Product overlays are marked applicable, not applicable, or pending classification.
 - [ ] Critical findings are remediated or have an approved override register entry.
 

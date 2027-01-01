@@ -77,7 +77,7 @@
 **Standards Represented:**
 - [ ] NIST SP 800-53 Revision 5
 - [ ] CSRMC Controls
-- [ ] ISO 42001 Clause 9 (Evaluation)
+- [ ] ISO 42001 Clause 9 (Performance evaluation)
 - [ ] DoD 5220.22-M
 - [ ] Additional: [List any supplementary standards]
 
@@ -372,6 +372,6 @@
 
 - **CSRMC CCV:** Continuous Compliance Validation cycle documented per DoD Cloud Security Requirements Management System
 - **NIST SP 800-53 CA-7:** System Monitoring [CONTINUOUS] provides the foundation for CCV activities
-- **ISO 42001 Clause 9.1:** Monitoring & Measurement of the AI management system—CCV validates controls supporting this requirement
+- **ISO 42001 Clause 9.1:** Monitoring, measurement, analysis and evaluation of the AI management system—CCV validates controls supporting this requirement
 
 **End of Document**

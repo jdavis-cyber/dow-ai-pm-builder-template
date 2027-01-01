@@ -12,11 +12,15 @@
 .governance/security-compliance/
 ├── README.md (this file)
 ├── ISO42001_Annex_A/          # ISO 42001 Annex A AI-specific control evidence
-│   ├── A.2_AI_Governance/      # Governance structure, policies, decision authority
-│   ├── A.3_System_Identification/ # AI systems in scope (Phase II+)
-│   ├── A.4_Risk_Management/    # AI-specific risk assessments (Phase IV+)
-│   ├── A.5_Data_Governance/    # Data quality, lineage, privacy (Phase III+)
-│   └── ... (A.6–A.18 controls deferred to Phases III–VI)
+│   ├── A.2_Policies/           # Policies related to AI (Phase I+)
+│   ├── A.3_Internal_Organization/ # Roles, responsibilities, reporting of concerns (Phase I+)
+│   ├── A.4_Resources/          # Data, tools, computing and people (Phase II+)
+│   ├── A.5_Impact_Assessment/  # Effects on people and society (Phase I+, updated in Phase V)
+│   ├── A.6_Life_Cycle/         # Requirements, design, testing, deployment, monitoring (Phase I+)
+│   ├── A.7_Data/               # Acquisition, quality, provenance, preparation (Phase II+)
+│   ├── A.8_Information/        # User guide, external reporting, incident communication (Phase VI)
+│   ├── A.9_Use/                # Responsible and intended use (Phase I+)
+│   └── A.10_Third_Parties/     # Suppliers and customers (Phase I+)
 │
 ├── NIST_AI_RMF/                # NIST AI Risk Management Framework evidence
 │   ├── Govern/                 # Governance policies, structures, decision-making
@@ -50,13 +54,13 @@
 
 ## Phase I Content (What's Populated Now)
 
-### ISO42001_Annex_A/A.2_AI_Governance/
+### ISO42001_Annex_A/A.2_Policies/
 
 - **Framework Directive**: `../../directives/ai-governance-framework.md`
 - **Governance Structure**: Stakeholder matrix and decision authority (Governance Scope Statement)
 - **Policy Evidence**: Phase gate templates, governance cadence definition
 
-*Populated in Phase I; A.3–A.18 prepared in Phases II–VI*
+*Populated in Phase I; A.3 to A.10 follow the phases shown above*
 
 ### NIST_AI_RMF/Govern/
 
@@ -84,7 +88,7 @@
 ### Audit_Records/Compliance_Checklists/
 
 - **Phase I Checklist**: Gate 1 exit criteria verification (`gate-status.md`, produced per gate)
-- **SoA Mapping**: ISO 42001 control applicability (per-gate SoA from `directives/templates/statement-of-applicability.md`)
+- **SoA Mapping**: ISO 42001 control applicability (`.governance/Cross_Cutting/SoA/`, from `directives/templates/statement-of-applicability.md`)
 
 *Will be expanded annually and per external audits*
 
@@ -98,22 +102,22 @@
 - Begin Phase 1 audit trail (gate documentation)
 
 ### Phase II–III (Data Understanding and Data Preparation)
-- Add ISO 42001 data governance controls (A.5–A.8)
+- Add ISO 42001 data controls (A.7)
 - Populate data lineage, quality, and privacy evidence
 - Initialize CSRMC Reciprocity & Inheritance Register
 
 ### Phase IV (Model Development)
-- Add ISO 42001 AI-specific risk (A.4) and transparency (A.12) controls
+- Add ISO 42001 life cycle controls for design and development (A.6.1, A.6.2.2, A.6.2.3)
 - Populate threat assessment, explainability, bias evaluation
 - Complete CSRMC Cyber Resilience Posture Report (CRPR)
 
 ### Phase V (Model Evaluation)
-- Add ISO 42001 performance evaluation (A.9–A.11) controls
+- Add ISO 42001 verification and validation (A.6.2.4) evidence and update the impact assessment (A.5)
 - Populate CCV records and Automated Evidence Package (AEP)
 - Complete ACVR (Automated Control Validation Rulesets)
 
 ### Phase VI (Operationalization)
-- Add ISO 42001 operational controls (A.13–A.18)
+- Add ISO 42001 deployment, operation, user information, use and third-party controls (A.6.2.5 to A.6.2.8, A.8, A.9, A.10)
 - Populate operational telemetry, incident response, resilience
 - Complete external audit and certification evidence
 

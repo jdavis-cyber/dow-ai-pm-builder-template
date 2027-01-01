@@ -380,7 +380,7 @@ When updating Risk Register, link to related CARs:
 ## 11. Satisifes
 
 **Standards Alignment:**
-- ISO 42001:2024 Clause 10.2 (Nonconformity and Corrective Action)
+- ISO/IEC 42001:2023 Clause 10.2 (Nonconformity and Corrective Action)
 - NIST SP 800-53 Control CA-5 (Corrective Action Program)
 - NIST AI RMF Function: MANAGE-6 (Manage Incidents)
 - CPMAI Phase: Phase III-VI (with ongoing capability during operations)

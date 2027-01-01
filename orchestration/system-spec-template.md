@@ -54,6 +54,7 @@ This document is the **Single Source of Truth** for the project. When operating 
 - **Backend**: [e.g., FastAPI, Python 3.11]
 - **Database**: [e.g., PostgreSQL 16]
 - **Infrastructure**: [e.g., AWS ECS, Terraform managed]
+- **Environments**: [e.g., Separate development, test and production accounts, and who can reach each]
 
 ### Architecture Diagram / Boundaries
 

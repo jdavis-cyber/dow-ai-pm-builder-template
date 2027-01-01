@@ -164,15 +164,15 @@ its section of `orchestration/system_spec.md`.
 **Requires Authority**: none  
 **Human Gate**: no
 
-#### TASK-011: Author the Mission Risk Profile and Governance Scope Statement
+#### TASK-011: Author the Gate 1 documents
 **Task ID**: TASK-011  
 **Phase**: CPMAI Phase 1 — Business Understanding  
 **Status**: Pending  
 **Owner Agent**: Program Analyst  
-**Required Inputs**: TASK-010 classification; directives/templates/mission-risk-profile.md; directives/templates/governance-scope-statement.md  
+**Required Inputs**: TASK-010 classification; directives/templates/mission-risk-profile.md; directives/templates/governance-scope-statement.md; directives/templates/statement-of-applicability.md; directives/templates/statement-of-applicability-iso27001.md; directives/templates/statement-of-applicability-iso27701.md; directives/templates/ai-impact-assessment.md; directives/templates/risk-register.md  
 **Dependencies**: TASK-010  
-**Acceptance Criteria**: Both documents are complete for this project and cite the classification inputs  
-**Evidence Required**: `docs/product/mission-risk-profile.md`; `docs/product/governance-scope-statement.md`  
+**Acceptance Criteria**: The Mission Risk Profile, Governance Scope Statement, three applicability forms, AI impact assessment and risk register are complete for this project and cite the classification inputs  
+**Evidence Required**: `docs/product/mission-risk-profile.md`; `docs/product/governance-scope-statement.md`; `docs/product/statement-of-applicability.md`; `docs/product/statement-of-applicability-iso27001.md`; `docs/product/statement-of-applicability-iso27701.md`; `docs/product/ai-impact-assessment.md`; `docs/product/risk-register.md`  
 **Verification Command or Method**: Program Analyst self-check plus Scrum Master review  
 **Handoff Target**: Security & Compliance Officer  
 **Gate Impact**: none  
@@ -186,7 +186,7 @@ its section of `orchestration/system_spec.md`.
 **Owner Agent**: Security & Compliance Officer  
 **Required Inputs**: TASK-010 and TASK-011 evidence; standards applicability record  
 **Dependencies**: TASK-010, TASK-011  
-**Acceptance Criteria**: Applicability is explicit; ISO 27701 remains Reference Needed / Not Authoritatively Mapped; product overlays are conditional; findings are listed for the Gate 1 package  
+**Acceptance Criteria**: The review covers every document from TASK-011; the ISO 27701 personal information question is answered with a reason; every control marked not applicable has a reason; product overlays are conditional; findings are listed for the Gate 1 package  
 **Evidence Required**: `docs/verification/TASK-012/verify.md`  
 **Verification Command or Method**: Compliance review against `directives/factory-governance-scope.md`  
 **Handoff Target**: Scrum Master; Program Analyst  
